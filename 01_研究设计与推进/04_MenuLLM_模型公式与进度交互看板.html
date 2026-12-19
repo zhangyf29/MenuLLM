@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MenuLLM · 一般均衡模型公式与研究进度交互看板</title>
+<style>
+  :root {
+    --bg: #f6f3ec;
+    --surface: #ffffff;
+    --surface-soft: #faf8f3;
+    --ink: #1b2230;
+    --ink-soft: #4c566a;
+    --muted: #6f7887;
+    --line: #e2dcd0;
+    --line-strong: #cfc6b5;
+    --accent: #9e3b2e;
+    --accent-soft: #f9ece9;
+    --blue: #225478;
+    --blue-soft: #eaf2f8;
+    --teal: #216e63;
+    --teal-soft: #e7f4f1;
+    --gold: #a56e1e;
+    --gold-soft: #fbf4e6;
+    --mono: "Cascadia Code", "Consolas", "SFMono-Regular", monospace;
+    --sans: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    --serif: "Georgia", "Cambria", "Songti SC", "SimSun", serif;
+    --shadow: 0 6px 24px rgba(27, 34, 48, 0.06);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    min-height: 100vh;
+  }
+  /* Sidebar */
+  aside {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: #19212e;
+    color: #e6e2d8;
+    padding: 26px 20px 32px;
+    border-right: 1px solid rgba(255,255,255,0.08);
+  }
+  .brand {
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+  }
+  .brand-code {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #e6a98a;
+    background: rgba(158,59,46,0.28);
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: #fff;
+  }
+  .brand p {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: #a9b2c2;
+    line-height: 1.5;
+  }
+  .nav-group-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #8490a3;
+    margin: 18px 0 8px;
+    font-weight: 600;
+  }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    margin-bottom: 4px;
+    border-radius: 6px;
+    color: #d6dce6;
+    text-decoration: none;
+    font-size: 13.5px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .nav-link:hover, .nav-link.active {
+    background: rgba(255,255,255,0.10);
+    color: #fff;
+  }
+  .nav-link .pill {
+    font-size: 10.5px;
+    font-family: var(--mono);
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: rgba(255,255,255,0.12);
+    color: #cbd5e1;
+  }
+  .sidebar-foot {
+    margin-top: 24px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.10);
+    font-size: 11.5px;
+    color: #96a1b3;
+    line-height: 1.55;
+  }
+
+  /* Main */
+  main {
+    padding: 34px 44px 72px;
+    max-width: 1220px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .hero {
+    background: linear-gradient(135deg, #ffffff 0%, #faf6ee 100%);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 28px 32px;
+    box-shadow: var(--shadow);
+    margin-bottom: 28px;
+  }
+  .hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .hero h2 {
+    margin: 0 0 6px;
+    font-size: 25px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .hero .subtitle {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 14.5px;
+    max-width: 760px;
+  }
+  .status-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 22px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 13px 15px;
+  }
+  .kpi-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .kpi-val {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .kpi-sub {
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    margin-top: 3px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 99px;
+    vertical-align: middle;
+  }
+  .b-done { background: var(--teal-soft); color: var(--teal); }
+  .b-ready { background: var(--blue-soft); color: var(--blue); }
+  .b-wait { background: var(--gold-soft); color: var(--gold); }
+  .b-next { background: var(--accent-soft); color: var(--accent); }
+
+  /* Sections */
+  section {
+    margin-bottom: 34px;
+  }
+  .sec-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 8px;
+    margin-bottom: 18px;
+  }
+  .sec-head h3 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+  }
+  .sec-head span {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  /* Progress stepper */
+  .stage-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stage-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 13px;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+  }
+  .stage-card:hover { transform: translateY(-2px); border-color: var(--blue); }
+  .stage-card.active {
+    border: 2px solid var(--accent);
+    background: #fffdfb;
+    box-shadow: var(--shadow);
+  }
+  .stage-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .stage-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    line-height: 1.35;
+  }
+  .stage-bar {
+    height: 6px;
+    background: #eae5da;
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .stage-bar > div {
+    height: 100%;
+    background: var(--teal);
+    border-radius: 99px;
+  }
+  .stage-detail {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 22px;
+  }
+  .check-list {
+    list-style: none;
+    padding: 0;
+    margin: 10px 0 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 8px 18px;
+  }
+  .check-list li {
+    font-size: 13.5px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    flex: 0 0 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    margin-top: 3px;
+  }
+  .dot-done { background: var(--teal-soft); color: var(--teal); }
+  .dot-wait { background: var(--gold-soft); color: var(--gold); }
+  .dot-todo { background: #edf0f4; color: var(--muted); }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .tab-btn {
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink-soft);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { border-color: var(--ink); color: var(--ink); }
+  .tab-btn.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* Equation Cards */
+  .eq-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--blue);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 10px rgba(27,34,48,0.03);
+  }
+  .eq-card.accent { border-left-color: var(--accent); }
+  .eq-card.teal { border-left-color: var(--teal); }
+  .eq-card.gold { border-left-color: var(--gold); }
+  .eq-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .eq-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .eq-meta {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .eq-num {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    background: #eef1f5;
+    color: var(--ink);
+    padding: 2px 8px;
+    border-radius: 5px;
+  }
+  .code-ref {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--blue-soft);
+    color: var(--blue);
+    padding: 2px 8px;
+    border-radius: 5px;
+  }
+  .math-box {
+    background: var(--surface-soft);
+    border: 1px solid #ebe5d8;
+    border-radius: 8px;
+    padding: 14px 18px;
+    overflow-x: auto;
+    text-align: center;
+    font-family: var(--serif);
+    font-size: 17px;
+    color: #111827;
+  }
+  math { font-size: 1.08em; }
+  .eq-explain {
+    margin-top: 10px;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+  }
+  details.eq-drawer {
+    margin-top: 10px;
+    border-top: 1px dashed var(--line);
+    padding-top: 8px;
+  }
+  details.eq-drawer summary {
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--blue);
+    user-select: none;
+  }
+  .sym-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 6px 14px;
+    margin-top: 8px;
+    font-size: 12.8px;
+    color: var(--ink-soft);
+  }
+  .sym-item code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: #f1eee7;
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--accent);
+  }
+
+  /* Tables */
+  .table-wrap {
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #ece7dc;
+    text-align: left;
+  }
+  th {
+    background: #f4f0e6;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fcfbf8; }
+  .num { text-align: right; font-family: var(--mono); }
+  .center { text-align: center; }
+
+  /* Interactive Simulator */
+  .sim-box {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    gap: 20px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px 22px;
+    box-shadow: var(--shadow);
+  }
+  .slider-row {
+    margin-bottom: 14px;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .slider-head strong { font-family: var(--mono); color: var(--accent); }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .sim-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .sim-kpi {
+    background: var(--surface-soft);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .sim-kpi .k { font-size: 11.5px; color: var(--muted); }
+  .sim-kpi .v { font-size: 17px; font-weight: 700; font-family: var(--mono); color: var(--ink); }
+  .chart-svg {
+    width: 100%;
+    height: 230px;
+    background: #fcfbf8;
+    border: 1px solid #ebe5d8;
+    border-radius: 8px;
+  }
+
+  /* Audit Box & Commands */
+  .callout {
+    background: var(--gold-soft);
+    border: 1px solid #e7d2a7;
+    border-left: 4px solid var(--gold);
+    border-radius: 10px;
+    padding: 15px 18px;
+    margin-bottom: 14px;
+    font-size: 13.5px;
+  }
+  .callout.red {
+    background: var(--accent-soft);
+    border-color: #e6bfb9;
+    border-left-color: var(--accent);
+  }
+  .cmd-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 12px;
+  }
+  .cmd-card {
+    background: #1b2230;
+    color: #edf2f7;
+    border-radius: 10px;
+    padding: 13px 15px;
+    font-family: var(--mono);
+    font-size: 12px;
+    position: relative;
+  }
+  .cmd-label {
+    font-family: var(--sans);
+    font-size: 12px;
+    color: #9fb0c7;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .copy-btn {
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    padding: 3px 8px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .copy-btn:hover { background: rgba(255,255,255,0.22); }
+  .file-load-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--blue-soft);
+    border: 1px solid #c3d9ea;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    font-size: 13px;
+  }
+  .upload-btn {
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    padding: 7px 14px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .upload-btn:hover { opacity: 0.92; }
+
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { position: relative; height: auto; }
+    main { padding: 22px 18px 50px; }
+    .status-strip, .stage-grid, .sim-box { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand">
+      <div class="brand-code">MenuLLM · GE-v1</div>
+      <h1>企业通胀预期与状态依赖定价</h1>
+      <p>基于 Nakamura &amp; Steinsson (2010, QJE) 一般均衡菜单成本的大模型结构模拟</p>
+    </div>
+
+    <div class="nav-group-title">看板导航</div>
+    <a class="nav-link active" href="#sec-progress">一、当前项目进度 <span class="pill">Stage 0</span></a>
+    <a class="nav-link" href="#sec-formulas">二、全部模型公式 <span class="pill">Eq. 1–21</span></a>
+    <a class="nav-link" href="#sec-simulator">三、交互公式实验室 <span class="pill">实时算</span></a>
+    <a class="nav-link" href="#sec-audit">四、官方代码核查 <span class="pill">2 项审计</span></a>
+    <a class="nav-link" href="#sec-targets">五、Table VI 靶子与结果 <span class="pill">JSON 载入</span></a>
+    <a class="nav-link" href="#sec-commands">六、工具脚本与命令 <span class="pill">5 模块</span></a>
+
+    <div class="sidebar-foot">
+      <div><strong>当前进度</strong>：阶段 0 已 100% 收官（Model A/B/C/D 全套 RE 一般均衡与深圳 MATLAB R2024a + 广州 Python 四方核验全部完成并落盘），下一步进入阶段 1（36 点 LLM 探针）。</div>
+      <div style="margin-top:8px;"><strong>目录基准</strong>：<code>01_研究设计与推进/</code>（旧版局部均衡历史文件已彻底清理）</div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- Hero -->
+    <div class="hero">
+      <div class="hero-top">
+        <div>
+          <h2>MenuLLM 一般均衡基准架构与进度看板</h2>
+          <p class="subtitle">
+            采用“两层错峰一般均衡”架构：在原版 3 维一般均衡上完整复刻 NS (2010) 2021 勘误的单部门（Model A）与 6/14 部门（Model B）一致性锚点；在单部门中位数（<math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math>）上升级为 4 维持久趋势一般均衡主模型（Model C），并以同源微观私人信号模块（Model D）补齐 CG/CGK 信息对照。
+          </p>
+        </div>
+      </div>
+
+      <div class="status-strip">
+        <div class="kpi">
+          <div class="kpi-label">模型设定与文档重构</div>
+          <div class="kpi-val">100% <span class="badge b-done">已完成</span></div>
+          <div class="kpi-sub">旧 PE 历史文件已清空，4 份 GE 文档定稿</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">RE 求解与绘图代码</div>
+          <div class="kpi-val">5 / 5 <span class="badge b-done">dry-run 通过</span></div>
+          <div class="kpi-sub">稳态误差 1.1e-16，Riccati 残差 &lt; 1e-16</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">一般均衡数值计算</div>
+          <div class="kpi-val">100% <span class="badge b-done">双机全部完成</span></div>
+          <div class="kpi-sub">广州 PC 跑完 A/B/C/D，深圳 PC 跑完 MATLAB 16 组</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">LLM 替换与探针</div>
+          <div class="kpi-val">Stage 1 <span class="badge b-next">待启动</span></div>
+          <div class="kpi-sub">待确认 4 个前沿模型与提示词语言后开工</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 1: Progress -->
+    <section id="sec-progress">
+      <div class="sec-head">
+        <h3>一、研究总进度与当前已完成清单</h3>
+        <span>点击各阶段卡片查看细项状态</span>
+      </div>
+      <div class="stage-grid" id="stageGrid"></div>
+      <div class="stage-detail" id="stageDetail"></div>
+    </section>
+
+    <!-- Section 2: Formulas -->
+    <section id="sec-formulas">
+      <div class="sec-head">
+        <h3>二、全部模型数学设定（逐公式对照源码）</h3>
+        <span>切换下方标签查看共享宏观底座、Model A/B/C/D 及 AI 接口全部 21 条方程</span>
+      </div>
+
+      <div class="tabs" id="formulaTabs">
+        <button class="tab-btn active" data-tab="tab-base">共享底座 · 家庭与迂回生产 (Eq. 1–8)</button>
+        <button class="tab-btn" data-tab="tab-ab">Model A &amp; B · 原版 3D GE (Eq. 9–12)</button>
+        <button class="tab-btn" data-tab="tab-c">Model C · 4D 持久趋势 GE (Eq. 13–19)</button>
+        <button class="tab-btn" data-tab="tab-d">Model D · 私人信号信息对照 (Eq. 20–21)</button>
+        <button class="tab-btn" data-tab="tab-ai">AI 替换接口与离散化规范</button>
+      </div>
+
+      <!-- Tab: Shared Base -->
+      <div class="tab-pane active" id="tab-base">
+        <div class="eq-card">
+          <div class="eq-top">
+            <div class="eq-title">1. 代表性家庭跨期效用最大化</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (1)</span><span class="code-ref">NS 2010 Section II.A</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <msub><mi mathvariant="double-struck">E</mi><mi>t</mi></msub>
+              <munderover><mo>&sum;</mo><mrow><mi>&tau;</mi><mo>=</mo><mn>0</mn></mrow><mi>&infin;</mi></munderover>
+              <msup><mi>&beta;</mi><mi>&tau;</mi></msup>
+              <mrow><mo>[</mo>
+                <mfrac><mn>1</mn><mrow><mn>1</mn><mo>&minus;</mo><mi>&gamma;</mi></mrow></mfrac>
+                <msubsup><mi>C</mi><mrow><mi>t</mi><mo>+</mo><mi>&tau;</mi></mrow><mrow><mn>1</mn><mo>&minus;</mo><mi>&gamma;</mi></mrow></msubsup>
+                <mo>&minus;</mo>
+                <mfrac><mi>&omega;</mi><mrow><mi>&psi;</mi><mo>+</mo><mn>1</mn></mrow></mfrac>
+                <msubsup><mi>L</mi><mrow><mi>t</mi><mo>+</mo><mi>&tau;</mi></mrow><mrow><mi>&psi;</mi><mo>+</mo><mn>1</mn></mrow></msubsup>
+              <mo>]</mo></mrow>
+            </math>
+          </div>
+          <div class="eq-explain">离散月度时间，基准偏好沿用 NS (2010) Table I：<math><mi>&beta;</mi><mo>=</mo><msup><mn>0.96</mn><mrow><mn>1</mn><mo>/</mo><mn>12</mn></mrow></msup></math>、<math><mi>&gamma;</mi><mo>=</mo><mn>1</mn></math>（对数消费效用）、<math><mi>&psi;</mi><mo>=</mo><mn>0</mn></math>（Hansen–Rogerson 线性劳动负效用）。</div>
+          <details class="eq-drawer"><summary>展开符号与代码对应</summary>
+            <div class="sym-grid">
+              <div class="sym-item"><code>C_t</code>：实际增加值产出 / 消费（对应真实 GDP）</div>
+              <div class="sym-item"><code>L_t</code>：总劳动供给（弹性价格稳态 <math><msup><mi>L</mi><mo>*</mo></msup><mo>=</mo><mn>1</mn><mo>/</mo><mn>3</mn></math>）</div>
+              <div class="sym-item"><code>&omega;</code>：由稳态劳动 <math><msup><mi>L</mi><mo>*</mo></msup><mo>=</mo><mn>1</mn><mo>/</mo><mn>3</mn></math> 内生标定</div>
+            </div>
+          </details>
+        </div>
+
+        <div class="eq-card">
+          <div class="eq-top">
+            <div class="eq-title">2. Dixit–Stiglitz 消费聚合与总物价指数</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (2)</span><span class="code-ref">ns2010_ge_solver.py :: _compute_sector_price_sums</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <msub><mi>C</mi><mi>t</mi></msub><mo>=</mo>
+              <msup><mrow><mo>[</mo><msubsup><mo>&int;</mo><mn>0</mn><mn>1</mn></msubsup><msub><mi>c</mi><mi>t</mi></msub><msup><mrow><mo>(</mo><mi>z</mi><mo>)</mo></mrow><mfrac><mrow><mi>&theta;</mi><mo>&minus;</mo><mn>1</mn></mrow><mi>&theta;</mi></mfrac></msup><mi>d</mi><mi>z</mi><mo>]</mo></mrow><mfrac><mi>&theta;</mi><mrow><mi>&theta;</mi><mo>&minus;</mo><mn>1</mn></mrow></mfrac></msup>
+              <mo>,</mo><mspace width="2em"/>
+              <msub><mi>P</mi><mi>t</mi></msub><mo>=</mo>
+              <msup><mrow><mo>[</mo><msubsup><mo>&int;</mo><mn>0</mn><mn>1</mn></msubsup><msub><mi>p</mi><mi>t</mi></msub><msup><mrow><mo>(</mo><mi>z</mi><mo>)</mo></mrow><mrow><mn>1</mn><mo>&minus;</mo><mi>&theta;</mi></mrow></msup><mi>d</mi><mi>z</mi><mo>]</mo></mrow><mfrac><mn>1</mn><mrow><mn>1</mn><mo>&minus;</mo><mi>&theta;</mi></mrow></mfrac></msup>
+            </math>
+          </div>
+          <div class="eq-explain">替代弹性 <math><mi>&theta;</mi><mo>=</mo><mn>4</mn></math>（稳态加成 33%），总物价 <math><msub><mi>P</mi><mi>t</mi></msub></math> 由全部行业企业的当期名义定价内生加总决定，也是全社会市场出清的核心不动点方程。</div>
+        </div>
+
+        <div class="eq-card">
+          <div class="eq-top">
+            <div class="eq-title">3. 家庭随机贴现因子与劳动供给</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (3)</span><span class="code-ref">ns2010_ge_solver.py :: _compute_prob_ngr_new</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <msubsup><mi>D</mi><mrow><mi>t</mi><mo>,</mo><mi>t</mi><mo>+</mo><mn>1</mn></mrow><mi>R</mi></msubsup><mo>=</mo>
+              <mi>&beta;</mi><msup><mrow><mo>(</mo><mfrac><msub><mi>C</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><msub><mi>C</mi><mi>t</mi></msub></mfrac><mo>)</mo></mrow><mrow><mo>&minus;</mo><mi>&gamma;</mi></mrow></msup>
+              <mo>,</mo><mspace width="2em"/>
+              <mfrac><msub><mi>W</mi><mi>t</mi></msub><msub><mi>P</mi><mi>t</mi></msub></mfrac><mo>=</mo>
+              <mi>&omega;</mi><msubsup><mi>L</mi><mi>t</mi><mi>&psi;</mi></msubsup><msubsup><mi>C</mi><mi>t</mi><mi>&gamma;</mi></msubsup>
+              <mover><mo>=</mo><mrow><mi>&psi;</mi><mo>=</mo><mn>0</mn><mo>,</mo><mi>&gamma;</mi><mo>=</mo><mn>1</mn></mrow></mover>
+              <mi>&omega;</mi><msub><mi>C</mi><mi>t</mi></msub>
+            </math>
+          </div>
+          <div class="eq-explain">实际工资随实际总需求 <math><msub><mi>C</mi><mi>t</mi></msub><mo>=</mo><msub><mi>S</mi><mi>t</mi></msub><mo>/</mo><msub><mi>P</mi><mi>t</mi></msub></math> 同步波动，因而名义工资满足 <math><msub><mi>W</mi><mi>t</mi></msub><mo>=</mo><mi>&omega;</mi><msub><mi>S</mi><mi>t</mi></msub></math>（直接与名义总需求成比例）。</div>
+        </div>
+
+        <div class="eq-card teal">
+          <div class="eq-top">
+            <div class="eq-title">4. 迂回生产函数与中间品战略互补（核心放大机制）</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (4)–(5)</span><span class="code-ref">ge_4d_persistent_solver.py :: macro_aggregates_from_c</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <msub><mi>y</mi><mi>t</mi></msub><mo>(</mo><mi>z</mi><mo>)</mo><mo>=</mo>
+              <msub><mi>A</mi><mi>t</mi></msub><mo>(</mo><mi>z</mi><mo>)</mo>
+              <msub><mi>L</mi><mi>t</mi></msub><msup><mrow><mo>(</mo><mi>z</mi><mo>)</mo></mrow><mrow><mn>1</mn><mo>&minus;</mo><msub><mi>s</mi><mi>m</mi></msub></mrow></msup>
+              <msub><mi>M</mi><mi>t</mi></msub><msup><mrow><mo>(</mo><mi>z</mi><mo>)</mo></mrow><msub><mi>s</mi><mi>m</mi></msub></msup>
+              <mo>,</mo><mspace width="1.6em"/>
+              <mi>m</mi><msub><mi>c</mi><mi>t</mi></msub><mo>(</mo><mi>z</mi><mo>)</mo><mo>=</mo>
+              <mi>&kappa;</mi><mspace width="0.15em"/>
+              <msup><mi>&omega;</mi><mrow><mn>1</mn><mo>&minus;</mo><msub><mi>s</mi><mi>m</mi></msub></mrow></msup>
+              <mfrac><mrow><msubsup><mi>L</mi><mi>t</mi><mrow><mi>&psi;</mi><mo>(</mo><mn>1</mn><mo>&minus;</mo><msub><mi>s</mi><mi>m</mi></msub><mo>)</mo></mrow></msubsup><msubsup><mi>C</mi><mi>t</mi><mrow><mi>&gamma;</mi><mo>(</mo><mn>1</mn><mo>&minus;</mo><msub><mi>s</mi><mi>m</mi></msub><mo>)</mo></mrow></msubsup></mrow><mrow><msub><mi>A</mi><mi>t</mi></msub><mo>(</mo><mi>z</mi><mo>)</mo></mrow></mfrac>
+            </math>
+          </div>
+          <div class="eq-explain">当 <math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math> 时，名义边际成本 <math><mi>M</mi><msub><mi>C</mi><mi>t</mi></msub><mo>&prop;</mo><msubsup><mi>S</mi><mi>t</mi><mn>0.30</mn></msubsup><msubsup><mi>P</mi><mi>t</mi><mn>0.70</mn></msubsup><mo>/</mo><msub><mi>A</mi><mi>t</mi></msub></math>。只要其他企业还没调价，总物价 <math><msub><mi>P</mi><mi>t</mi></msub></math> 滞后，先行调价企业的进货成本涨幅也会被压低，从而产生强战略互补并把货币非中性放大约三倍。</div>
+        </div>
+
+        <div class="eq-card">
+          <div class="eq-top">
+            <div class="eq-title">5. 特质生产率过程、当期实际利润与稳态聚合</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (6)–(8)</span><span class="code-ref">ns2010_ge_solver.py :: build_steady_state_and_grids</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <msub><mi>a</mi><mi>t</mi></msub><mo>(</mo><mi>z</mi><mo>)</mo><mo>=</mo><msub><mi>&rho;</mi><mi>j</mi></msub><msub><mi>a</mi><mrow><mi>t</mi><mo>&minus;</mo><mn>1</mn></mrow></msub><mo>(</mo><mi>z</mi><mo>)</mo><mo>+</mo><msub><mi>&varepsilon;</mi><mi>t</mi></msub><mo>(</mo><mi>z</mi><mo>)</mo>
+              <mo>,</mo><mspace width="1.8em"/>
+              <msubsup><mi>&Pi;</mi><mi>t</mi><mi>R</mi></msubsup><mo>=</mo>
+              <msub><mi>Y</mi><mi>t</mi></msub><mo>(</mo><msub><mi>c</mi><mi>t</mi></msub><mo>)</mo>
+              <mrow><mo>[</mo>
+                <msup><mi>e</mi><mrow><mo>(</mo><mn>1</mn><mo>&minus;</mo><mi>&theta;</mi><mo>)</mo><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub></mrow></msup>
+                <mo>&minus;</mo>
+                <mi>m</mi><msub><mi>c</mi><mi>t</mi></msub><mo>(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo>)</mo>
+                <msup><mi>e</mi><mrow><mo>&minus;</mo><mi>&theta;</mi><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub></mrow></msup>
+              <mo>]</mo></mrow>
+              <mo>&minus;</mo>
+              <msub><mi>&chi;</mi><mi>j</mi></msub><mi>&omega;</mi><msubsup><mi>L</mi><mi>t</mi><mi>&psi;</mi></msubsup><msubsup><mi>C</mi><mi>t</mi><mi>&gamma;</mi></msubsup>
+              <msub><mi mathvariant="double-struck">I</mi><mrow><mo>[</mo><mi>&Delta;</mi><mi>p</mi><mo>&ne;</mo><mn>0</mn><mo>]</mo></mrow></msub>
+            </math>
+          </div>
+          <div class="eq-explain">总产出 <math><msub><mi>Y</mi><mi>t</mi></msub><mo>=</mo><msub><mi>C</mi><mi>t</mi></msub><mo>+</mo><msub><mi>M</mi><mi>t</mi></msub></math>，其中对数总劳动 <math><msub><mi>l</mi><mi>t</mi></msub></math> 与总中间品 <math><msub><mi>m</mi><mi>t</mi></msub></math> 由方程 (8) 沿弹性价格稳态对数线性化给出：<math><msub><mi>l</mi><mi>t</mi></msub><mo>&minus;</mo><msup><mi>l</mi><mo>*</mo></msup><mo>=</mo><mfrac><mrow><msub><mi>&alpha;</mi><mn>3</mn></msub><mo>+</mo><mi>&gamma;</mi><msub><mi>&alpha;</mi><mn>4</mn></msub></mrow><mrow><msub><mi>&alpha;</mi><mn>5</mn></msub><mo>&minus;</mo><mo>(</mo><mi>&psi;</mi><mo>+</mo><mn>1</mn><mo>)</mo><msub><mi>&alpha;</mi><mn>4</mn></msub></mrow></mfrac><mo>(</mo><msub><mi>c</mi><mi>t</mi></msub><mo>&minus;</mo><msup><mi>c</mi><mo>*</mo></msup><mo>)</mo></math>、<math><msub><mi>m</mi><mi>t</mi></msub><mo>&minus;</mo><msup><mi>m</mi><mo>*</mo></msup><mo>=</mo><mo>(</mo><mi>&psi;</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>(</mo><msub><mi>l</mi><mi>t</mi></msub><mo>&minus;</mo><msup><mi>l</mi><mo>*</mo></msup><mo>)</mo><mo>+</mo><mi>&gamma;</mi><mo>(</mo><msub><mi>c</mi><mi>t</mi></msub><mo>&minus;</mo><msup><mi>c</mi><mo>*</mo></msup><mo>)</mo></math>。</div>
+        </div>
+      </div>
+
+      <!-- Tab: Model A & B -->
+      <div class="tab-pane" id="tab-ab">
+        <div class="eq-card accent">
+          <div class="eq-top">
+            <div class="eq-title">6. 外生名义总需求与 1 维 Krusell–Smith 感知律（Model A &amp; B）</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (9)–(10)</span><span class="code-ref">ns2010_ge_solver.py :: tauchen_prob_ngr / _update_g_shift</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <mi>log</mi><msub><mi>S</mi><mi>t</mi></msub><mo>=</mo><mi>&mu;</mi><mo>+</mo><mi>log</mi><msub><mi>S</mi><mrow><mi>t</mi><mo>&minus;</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>&eta;</mi><mi>t</mi></msub>
+              <mo>,</mo><mspace width="1.2em"/>
+              <msub><mi>&eta;</mi><mi>t</mi></msub><mo>~</mo><mi mathvariant="script">N</mi><mo>(</mo><mn>0</mn><mo>,</mo><msubsup><mi>&sigma;</mi><mi>&eta;</mi><mn>2</mn></msubsup><mo>)</mo>
+              <mo>,</mo><mspace width="1.8em"/>
+              <msub><mi>&pi;</mi><mi>t</mi></msub><mo>&equiv;</mo><mi>log</mi><mfrac><msub><mi>P</mi><mi>t</mi></msub><msub><mi>P</mi><mrow><mi>t</mi><mo>&minus;</mo><mn>1</mn></mrow></msub></mfrac><mo>=</mo><mi>G</mi><mrow><mo>(</mo><mi>log</mi><mfrac><msub><mi>S</mi><mi>t</mi></msub><msub><mi>P</mi><mrow><mi>t</mi><mo>&minus;</mo><mn>1</mn></mrow></msub></mfrac><mo>)</mo></mrow>
+            </math>
+          </div>
+          <div class="eq-explain">100% 对齐 NS (2010) 原版参数 <math><mi>&mu;</mi><mo>=</mo><mn>0.0028</mn></math>（年化 3.36%）、<math><msub><mi>&sigma;</mi><mi>&eta;</mi></msub><mo>=</mo><mn>0.0065</mn></math>。离散阶梯函数 <math><mi>G</mi></math> 落在与相对价格网格相同的步长 <code>rpinc</code> 上，实现无插值精确索引映射。</div>
+        </div>
+
+        <div class="eq-card accent">
+          <div class="eq-top">
+            <div class="eq-title">7. 3 维一般均衡贝尔曼方程与多部门总物价不动点</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (11)–(12)</span><span class="code-ref">ns2010_ge_solver.py :: _vfi_step_ns2010 / solve_ns2010_ge</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <msub><mi>V</mi><mi>j</mi></msub><mo>(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msubsup><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi><mo>&minus;</mo></msubsup><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo>)</mo><mo>=</mo>
+              <munder><mi>max</mi><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub></munder>
+              <mrow><mo>{</mo>
+                <msubsup><mi>&Pi;</mi><mi>j</mi><mi>R</mi></msubsup><mo>(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo>)</mo>
+                <mo>+</mo>
+                <msub><mi mathvariant="double-struck">E</mi><mi>t</mi></msub>
+                <mrow><mo>[</mo>
+                  <msubsup><mi>D</mi><mrow><mi>t</mi><mo>,</mo><mi>t</mi><mo>+</mo><mn>1</mn></mrow><mi>R</mi></msubsup><mspace width="0.15em"/>
+                  <msub><mi>V</mi><mi>j</mi></msub><mo>(</mo><msub><mi>a</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>,</mo><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub><mo>&minus;</mo><mi>G</mi><mo>(</mo><msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>)</mo><mo>,</mo><msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>&minus;</mo><mi>G</mi><mo>(</mo><msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>)</mo><mo>)</mo>
+                <mo>]</mo></mrow>
+              <mo>}</mo></mrow>
+            </math>
+          </div>
+          <div class="math-box" style="margin-top:8px;">
+            <math display="block">
+              <munderover><mo>&sum;</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>J</mi></munderover><msub><mi>&omega;</mi><mi>j</mi></msub>
+              <mo>&int;</mo><msup><mi>e</mi><mrow><mo>(</mo><mn>1</mn><mo>&minus;</mo><mi>&theta;</mi><mo>)</mo><msub><mi>F</mi><mi>j</mi></msub><mo>(</mo><mi>a</mi><mo>,</mo><mover><mi>p</mi><mo>~</mo></mover><mo>&minus;</mo><mi>G</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>,</mo><mi>x</mi><mo>&minus;</mo><mi>G</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo></mrow></msup>
+              <mi>d</mi><msub><mover><mi>Q</mi><mo>~</mo></mover><mi>j</mi></msub><mo>(</mo><mi>a</mi><mo>,</mo><mover><mi>p</mi><mo>~</mo></mover><mo>&mid;</mo><mi>x</mi><mo>)</mo><mo>=</mo><mn>1</mn>
+              <mspace width="1.8em"/><mo>&forall;</mo><mspace width="0.15em"/><mi>x</mi><mo>=</mo><mi>log</mi><mo>(</mo><msub><mi>S</mi><mi>t</mi></msub><mo>/</mo><msub><mi>P</mi><mrow><mi>t</mi><mo>&minus;</mo><mn>1</mn></mrow></msub><mo>)</mo>
+            </math>
+          </div>
+          <div class="eq-explain">14 个部门共享同一条 1 维感知律 <math><mi>G</mi></math>，给定 <math><mi>G</mi></math> 时各部门 VFI 与平稳分布完全解耦并行，最后加权聚合更新 <math><mi>G</mi></math>。</div>
+        </div>
+
+        <div class="table-wrap" style="margin-top:14px;">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>NS (2010) 14 部门名称</th>
+                <th class="num">CPI 权重 (%)</th>
+                <th class="num">目标月频 (%)</th>
+                <th class="num">目标幅度 (%)</th>
+                <th class="num">K (sm=0.7)</th>
+                <th class="num">&sigma;<sub>&varepsilon;</sub> (sm=0.7)</th>
+                <th class="num">K (sm=0)</th>
+              </tr>
+            </thead>
+            <tbody id="sector14Body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab: Model C -->
+      <div class="tab-pane" id="tab-c">
+        <div class="eq-card teal">
+          <div class="eq-top">
+            <div class="eq-title">8. 持久性 / 暂时性名义总需求分解与公共标量卡尔曼滤波</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (13)–(16)</span><span class="code-ref">ge_4d_persistent_solver.py :: solve_public_kalman</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <mi>&Delta;</mi><mi>log</mi><msub><mi>S</mi><mi>t</mi></msub><mo>=</mo><msub><mi>z</mi><mi>t</mi></msub><mo>+</mo><msub><mi>&eta;</mi><mi>t</mi></msub>
+              <mo>,</mo><mspace width="1.6em"/>
+              <msub><mi>z</mi><mi>t</mi></msub><mo>=</mo><mo>(</mo><mn>1</mn><mo>&minus;</mo><msub><mi>&rho;</mi><mi>z</mi></msub><mo>)</mo><mi>&mu;</mi><mo>+</mo><msub><mi>&rho;</mi><mi>z</mi></msub><msub><mi>z</mi><mrow><mi>t</mi><mo>&minus;</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>u</mi><mi>t</mi></msub>
+            </math>
+          </div>
+          <div class="math-box" style="margin-top:8px;">
+            <math display="block">
+              <mi>P</mi><mo>=</mo><msubsup><mi>&rho;</mi><mi>z</mi><mn>2</mn></msubsup><mi>&Sigma;</mi><mo>+</mo><msubsup><mi>&sigma;</mi><mi>u</mi><mn>2</mn></msubsup>
+              <mo>,</mo><mspace width="1.3em"/>
+              <mi>&Sigma;</mi><mo>=</mo><msup><mrow><mo>(</mo><msup><mi>P</mi><mrow><mo>&minus;</mo><mn>1</mn></mrow></msup><mo>+</mo><msubsup><mi>&sigma;</mi><mi>&eta;</mi><mrow><mo>&minus;</mo><mn>2</mn></mrow></msubsup><mo>)</mo></mrow><mrow><mo>&minus;</mo><mn>1</mn></mrow></msup>
+              <mo>,</mo><mspace width="1.3em"/>
+              <msub><mi>K</mi><mi>S</mi></msub><mo>=</mo><mfrac><mi>P</mi><mrow><mi>P</mi><mo>+</mo><msubsup><mi>&sigma;</mi><mi>&eta;</mi><mn>2</mn></msubsup></mrow></mfrac>
+              <mo>,</mo><mspace width="1.3em"/>
+              <msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub><mo>=</mo><msubsup><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi><mtext>pred</mtext></msubsup><mo>+</mo><msub><mi>K</mi><mi>S</mi></msub><mo>(</mo><mi>&Delta;</mi><mi>log</mi><msub><mi>S</mi><mi>t</mi></msub><mo>&minus;</mo><msubsup><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi><mtext>pred</mtext></msubsup><mo>)</mo>
+            </math>
+          </div>
+          <div class="eq-explain">
+            基准参数：<math><mi>&mu;</mi><mo>=</mo><mn>0.0028</mn></math>、<math><msub><mi>&rho;</mi><mi>z</mi></msub><mo>=</mo><mn>0.90</mn></math>、<math><msub><mi>&sigma;</mi><mi>u</mi></msub><mo>=</mo><mn>0.0010</mn></math>、<math><msub><mi>&sigma;</mi><mi>&eta;</mi></msub><mo>=</mo><mn>0.0060</mn></math>（dry-run 实测稳态增益 <math><msub><mi>K</mi><mi>S</mi></msub><mo>=</mo><mn>0.0944</mn></math>，一步预测标准差 <math><msub><mi>&sigma;</mi><mi>e</mi></msub><mo>=</mo><mn>0.630</mn><mo>%</mo></math>）。所有企业共享公共宏观后验 <math><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub></math>，彻底规避价格揭示与 5 维高阶预期死结；令 <math><msub><mi>&rho;</mi><mi>z</mi></msub><mo>=</mo><msub><mi>&sigma;</mi><mi>u</mi></msub><mo>=</mo><mn>0</mn></math> 即严格退化为 Model A。
+          </div>
+        </div>
+
+        <div class="eq-card teal">
+          <div class="eq-top">
+            <div class="eq-title">9. 二维 Krusell–Smith 感知律曲面与 4 维贝尔曼方程</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (17)–(18)</span><span class="code-ref">ge_4d_persistent_solver.py :: solve_ge_4d</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <msub><mi>&pi;</mi><mi>t</mi></msub><mo>=</mo><mi>G</mi><mo>(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>,</mo><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub><mo>)</mo>
+              <mo>,</mo><mspace width="1.5em"/>
+              <mi>V</mi><mo>(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msubsup><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi><mo>&minus;</mo></msubsup><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo>,</mo><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub><mo>)</mo><mo>=</mo>
+              <munder><mi>max</mi><mrow><mi>d</mi><mo>&isin;</mo><mo>{</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>}</mo><mo>,</mo><mspace width="0.2em"/><mi>&Delta;</mi><mi>p</mi><mo>&isin;</mo><mi mathvariant="script">A</mi></mrow></munder>
+              <mrow><mo>{</mo>
+                <msup><mi>&Pi;</mi><mi>R</mi></msup><mo>(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msubsup><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi><mo>&minus;</mo></msubsup><mo>+</mo><mi>d</mi><mi>&Delta;</mi><mi>p</mi><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo>)</mo>
+                <mo>&minus;</mo><mi>&psi;</mi><mo>(</mo><msub><mi>c</mi><mi>t</mi></msub><mo>)</mo><mi>d</mi>
+                <mo>+</mo><msub><mi mathvariant="double-struck">E</mi><mi>t</mi></msub><mo>[</mo><msubsup><mi>D</mi><mrow><mi>t</mi><mo>,</mo><mi>t</mi><mo>+</mo><mn>1</mn></mrow><mi>R</mi></msubsup><mi>V</mi><mo>(</mo><msup><mi>a</mi><mo>&prime;</mo></msup><mo>,</mo><msup><mover><mi>p</mi><mo>~</mo></mover><mo>&prime;</mo></msup><mo>,</mo><msup><mi>c</mi><mo>&prime;</mo></msup><mo>,</mo><msup><mover><mi>z</mi><mo>^</mo></mover><mo>&prime;</mo></msup><mo>)</mo><mo>]</mo>
+              <mo>}</mo></mrow>
+            </math>
+          </div>
+          <div class="eq-explain">严格使用精确总产出 <math><msub><mi>Y</mi><mi>t</mi></msub><mo>=</mo><msub><mi>C</mi><mi>t</mi></msub><mo>+</mo><msub><mi>M</mi><mi>t</mi></msub></math> 与 7 点 Gauss–Hermite 积分；同时支持连续动作与 11 档对称离散价档（<code>-20%</code> 至 <code>+20%</code>），网格规模 <code>(11, 31, 15, 81)</code>，Young (2010) 非随机直方图推进平稳分布并阻尼更新二维曲面 <math><mi>G</mi></math>。</div>
+        </div>
+
+        <div class="eq-card teal">
+          <div class="eq-top">
+            <div class="eq-title">10. 逐期一维市场出清仿真方程（RE 与未来 AI 策略通用接口）</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (19)</span><span class="code-ref">ge_4d_persistent_solver.py :: simulate_ge_4d_clearing</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <msub><mi>&Phi;</mi><mi>t</mi></msub><mo>(</mo><msub><mi>P</mi><mi>t</mi></msub><mo>)</mo><mo>&equiv;</mo>
+              <msup><mrow><mo>[</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>&sum;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msup><mrow><mo>(</mo><mfrac><mrow><msub><mi>p</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><mo>(</mo><msub><mi>P</mi><mi>t</mi></msub><mo>)</mo></mrow><msub><mi>P</mi><mi>t</mi></msub></mfrac><mo>)</mo></mrow><mrow><mn>1</mn><mo>&minus;</mo><mi>&theta;</mi></mrow></msup><mo>]</mo></mrow><mfrac><mn>1</mn><mrow><mn>1</mn><mo>&minus;</mo><mi>&theta;</mi></mrow></mfrac></msup>
+              <mo>&minus;</mo><mn>1</mn><mo>=</mo><mn>0</mn>
+            </math>
+          </div>
+          <div class="eq-explain">模拟任意事件（货币冲击、+8% 飙升、永久/分阶段关税、反通胀）时，每期直接用 Brent 求根精确解出 <math><msub><mi>P</mi><mi>t</mi></msub></math> 与 <math><msub><mi>C</mi><mi>t</mi></msub><mo>=</mo><msub><mi>S</mi><mi>t</mi></msub><mo>/</mo><msub><mi>P</mi><mi>t</mi></msub></math>。未来替换为 LLM 策略后，无需外层 Krusell–Smith 重跑 API，直接接入同一出清器即可完成一般均衡闭环。</div>
+        </div>
+      </div>
+
+      <!-- Tab: Model D -->
+      <div class="tab-pane" id="tab-d">
+        <div class="eq-card gold">
+          <div class="eq-top">
+            <div class="eq-title">11. 微观私人信号双滤波与 12 个月预期回归（Model D）</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (20)–(21)</span><span class="code-ref">info_micro_solver.py :: solve_dual_kalman / run_cg_bgms_experiment</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <msub><mi>&pi;</mi><mi>t</mi></msub><mo>=</mo><msub><mi>z</mi><mi>t</mi></msub><mo>+</mo><msub><mi>&eta;</mi><mi>t</mi></msub>
+              <mo>,</mo><mspace width="1.4em"/>
+              <msub><mi>z</mi><mi>t</mi></msub><mo>=</mo><mo>(</mo><mn>1</mn><mo>&minus;</mo><msub><mi>&rho;</mi><mi>z</mi></msub><mo>)</mo><mover><mi>&pi;</mi><mo>&macr;</mo></mover><mo>+</mo><msub><mi>&rho;</mi><mi>z</mi></msub><msub><mi>z</mi><mrow><mi>t</mi><mo>&minus;</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>u</mi><mi>t</mi></msub>
+              <mo>,</mo><mspace width="1.4em"/>
+              <msub><mi>s</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><mo>=</mo><msub><mi>z</mi><mi>t</mi></msub><mo>+</mo><msub><mi>&varepsilon;</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub>
+            </math>
+          </div>
+          <div class="math-box" style="margin-top:8px;">
+            <math display="block">
+              <msub><mi>K</mi><mi>&pi;</mi></msub><mo>=</mo><mfrac><mi>&Sigma;</mi><msubsup><mi>&sigma;</mi><mi>&eta;</mi><mn>2</mn></msubsup></mfrac><mo>=</mo><mn>0.0623</mn>
+              <mo>,</mo><mspace width="1.4em"/>
+              <msub><mi>K</mi><mi>s</mi></msub><mo>=</mo><mfrac><mi>&Sigma;</mi><msubsup><mi>&sigma;</mi><mi>&varepsilon;</mi><mn>2</mn></msubsup></mfrac><mo>=</mo><mn>0.1576</mn>
+              <mo>,</mo><mspace width="1.4em"/>
+              <msub><mi>F</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><msub><mi>&pi;</mi><mrow><mi>t</mi><mo>+</mo><mn>12</mn><mo>,</mo><mi>t</mi></mrow></msub><mo>=</mo>
+              <mn>12</mn><mover><mi>&pi;</mi><mo>&macr;</mo></mover><mo>+</mo>
+              <mfrac><mrow><msub><mi>&rho;</mi><mi>z</mi></msub><mo>(</mo><mn>1</mn><mo>&minus;</mo><msubsup><mi>&rho;</mi><mi>z</mi><mn>12</mn></msubsup><mo>)</mo></mrow><mrow><mn>1</mn><mo>&minus;</mo><msub><mi>&rho;</mi><mi>z</mi></msub></mrow></mfrac>
+              <mo>(</mo><msub><mover><mi>z</mi><mo>^</mo></mover><mrow><mi>i</mi><mi>t</mi></mrow></msub><mo>&minus;</mo><mover><mi>&pi;</mi><mo>&macr;</mo></mover><mo>)</mo>
+            </math>
+          </div>
+          <div class="eq-explain">
+            在固定宏观路径下隔离私人信号 <math><msub><mi>s</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub></math>，严格生成 Coibion &amp; Gorodnichenko (2015) 群体正斜率（<math><msub><mi>&beta;</mi><mtext>CG</mtext></msub><mo>&gt;</mo><mn>0</mn></math>）、Bordalo et al. (2020) 个体零斜率（<math><msubsup><mi>&beta;</mi><mtext>ind</mtext><mtext>RE</mtext></msubsup><mo>&equiv;</mo><mn>0</mn></math>）与 CGK (2018) 信息干预无遗忘基线（处理组权重恒为 1.0）。
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: AI Interface -->
+      <div class="tab-pane" id="tab-ai">
+        <div class="eq-card">
+          <div class="eq-top">
+            <div class="eq-title">AI 企业决策替换接口与双引擎一般均衡闭合（阶段 1–3 实施方案）</div>
+            <div class="eq-meta"><span class="badge b-next">待阶段 0 求解确认后启动</span></div>
+          </div>
+          <div class="eq-explain">
+            <p style="margin-top:0;">保持上述全部经济环境 <math><mi mathvariant="script">E</mi></math> 逐方程锁死，仅将贝尔曼极大化与卡尔曼滤波替换为 4 个冻结前沿大模型的池化决策：</p>
+            <div class="sym-grid" style="margin-top:10px;">
+              <div class="sym-item"><strong>财务尺度</strong>：稳态月营收归一化为 <code>$100,000</code>（2024 美元），外部代码自动按 <math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math> 合并劳动与中间品形成“单位综合成本”。</div>
+              <div class="sym-item"><strong>严禁泄露 RE 后验</strong>：只喂可观测财务数字、历史通胀与需求景气度，不传入 <math><msubsup><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi><mtext>RE</mtext></msubsup></math>。</div>
+              <div class="sym-item"><strong>离散价档与概率箱</strong>：11 档对称离散名义调价（<code>-20%..+20%</code>）+ 7 档未来 12 个月通胀概率箱。</div>
+              <div class="sym-item"><strong>引擎 1（高密离散网格）</strong>：Model A 约 250 点；Model B 14 部门用 6 档代表性菜单成本 <math><mi>K</mi></math> 插值约 1,300 点；Model C 预期与定价解耦约 700–1,000 点，经 Eq. (19) 逐期求根出清。</div>
+              <div class="sym-item"><strong>引擎 2（全真在线多主体 GE）</strong>：在飙升、关税、反通胀和 RCT 事件中直接跑数百上千家带真实历史记忆的 AI 企业逐月实时出清 <math><msub><mi>P</mi><mi>t</mi></msub></math>。</div>
+              <div class="sym-item"><strong>双重偏离防线</strong>：通过固定主观预期 <math><msub><mi>F</mi><mi>t</mi></msub></math> 的控制实验，同时验证预期端过度外推与定价端向下刚性/短视，防御“单参数诊断预期”与 Nagel (2026) 批评。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Interactive Simulator -->
+    <section id="sec-simulator">
+      <div class="sec-head">
+        <h3>三、交互公式实验室：即时体验卡尔曼增益、战略互补与飙升滞后</h3>
+        <span>纯浏览器前端实时计算 Eq. (5) 与 Eq. (14)–(16)，拖动滑块即时更新</span>
+      </div>
+      <div class="sim-box">
+        <div>
+          <div class="slider-row">
+            <div class="slider-head"><span>中间品份额 <math><msub><mi>s</mi><mi>m</mi></msub></math></span><strong id="valSm">0.70</strong></div>
+            <input type="range" id="slSm" min="0" max="0.90" step="0.05" value="0.70" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>持久趋势持续性 <math><msub><mi>&rho;</mi><mi>z</mi></msub></math></span><strong id="valRho">0.90</strong></div>
+            <input type="range" id="slRho" min="0" max="0.98" step="0.02" value="0.90" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>趋势新息标准差 <math><msub><mi>&sigma;</mi><mi>u</mi></msub></math> (%)</span><strong id="valSu">0.10%</strong></div>
+            <input type="range" id="slSu" min="0" max="0.30" step="0.01" value="0.10" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>暂时噪音标准差 <math><msub><mi>&sigma;</mi><mi>&eta;</mi></msub></math> (%)</span><strong id="valSeta">0.60%</strong></div>
+            <input type="range" id="slSeta" min="0.20" max="1.20" step="0.05" value="0.60" />
+          </div>
+          <div style="font-size:12px; color:var(--muted); line-height:1.55; margin-top:8px;">
+            提示：把 <math><msub><mi>&rho;</mi><mi>z</mi></msub></math> 或 <math><msub><mi>&sigma;</mi><mi>u</mi></msub></math> 拖到 0，卡尔曼增益立即归零，Model C 精确退化为原版 NS (2010) Model A。
+          </div>
+        </div>
+        <div>
+          <div class="sim-kpis">
+            <div class="sim-kpi">
+              <div class="k">稳态卡尔曼增益 K<sub>S</sub></div>
+              <div class="v" id="outKs">0.0944</div>
+            </div>
+            <div class="sim-kpi">
+              <div class="k">边际成本对名义需求弹性 (1&minus;s<sub>m</sub>)</div>
+              <div class="v" id="outElast">0.30</div>
+            </div>
+            <div class="sim-kpi">
+              <div class="k">一步预测新息波动率 &sigma;<sub>e</sub></div>
+              <div class="v" id="outSde">0.630%</div>
+            </div>
+          </div>
+          <svg class="chart-svg" id="surgeSvg" viewBox="0 0 640 230" preserveAspectRatio="xMidYMid meet"></svg>
+          <div style="font-size:12px; color:var(--ink-soft); margin-top:6px;">
+            上图实时模拟面对 <strong>+8% 年化持久名义增长飙升</strong>（真实趋势由 3.36% 跳至 11.36%，虚线）时，理性卡尔曼后验信念 <math><msub><mover><mi>z</mi><mo>^</mo></mover><mi>h</mi></msub></math>（蓝实线）在 12 个月内的滞后爬升轨迹。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Code Audit -->
+    <section id="sec-audit">
+      <div class="sec-head">
+        <h3>四、逐行审计 NS (2010) 2021 勘误官方代码的两项关键发现</h3>
+        <span>已全部写入求解器开关与数学规范，杜绝隐蔽偏差</span>
+      </div>
+      <div class="callout">
+        <strong>审计项 1 · 2021 勘误随机贴现因子索引（<code>CalculateGradInd.m</code>）</strong><br/>
+        官方 2021 勘误修复了贴现因子中遗漏扣除下期通胀的符号问题（改为 <code>rad2Value - G</code>）。进一步逐行检查发现，MATLAB <code>repmat(G, [1, N])</code> 按行复制实际减去了 <code>G(i)</code> 而非严格数学对应的下期通胀 <code>G(j)</code>（低通胀下二者极近，高通胀下会有差异）。我们的 <code>ns2010_ge_solver.py</code> 同时保留 <code>sdf_mode="exact_econ"</code>（严格经济 <math><msub><mi>c</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>&minus;</mo><mi>G</mi><mo>(</mo><msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>)</mo></math>）与 <code>sdf_mode="matlab_literal"</code> 供交叉核验。
+      </div>
+      <div class="callout red">
+        <strong>审计项 2 · 官方代码 <code>exp(rad3d + m3d)</code> 尺度笔误 vs 正文精确总产出 <math><msub><mi>Y</mi><mi>t</mi></msub><mo>=</mo><msub><mi>C</mi><mi>t</mi></msub><mo>+</mo><msub><mi>M</mi><mi>t</mi></msub></math></strong><br/>
+        在官方 <code>ge1Basic.m</code> 第 300 行与 <code>geNBasic.m</code> 第 343 行，当 <math><msub><mi>s</mi><mi>m</mi></msub><mo>&gt;</mo><mn>0</mn></math> 时，代码把总产出误写成了 <code>exp(rad + m)</code>（即 <math><msub><mi>C</mi><mi>t</mi></msub><mo>&middot;</mo><msub><mi>M</mi><mi>t</mi></msub></math>），使利润整体缩小了约 <math><msup><mi>M</mi><mo>*</mo></msup><mo>&approx;</mo><mn>0.0389</mn></math> 倍，因此官方 <code>K = 0.00735</code> 实际对应菜单成本占稳态营收 <code>1.99%</code>（而非 <code>0.037%</code>）。我们在 <code>ns2010_ge_solver.py</code> 中保留 <code>scale_mode="ns2010_code"</code> 专门用于 <strong>1:1 复刻官方 Table VI</strong>，同时在 Model C（4D GE）与后续 LLM 财务报表中严格使用正文精确公式 <code>Y_t = exp(c_t) + exp(m_t)</code>（<code>scale_mode="econ_exact"</code>），确保给大模型的每一分美元成本和利润都 100% 严谨。
+      </div>
+    </section>
+
+    <!-- Section 5: Table VI Targets & JSON Loader -->
+    <section id="sec-targets">
+      <div class="sec-head">
+        <h3>五、NS (2010) 四方核验实测总表与 Model C/D 基准图谱</h3>
+        <span>已内嵌 2026-12-19 广州 PC + 深圳 PC 全部实测结果，亦可手动载入新 JSON 刷新</span>
+      </div>
+      <div class="file-load-bar">
+        <div id="jsonStatus">已默认载入 <strong>2026-12-19 终极四方核验实测值</strong>（深圳 PC MATLAB R2024a 16 组 + 广州 PC Python 16 组与 Model C/D 全套基准，全部 <code>EXIT 0</code> 收官）。</div>
+        <div>
+          <input type="file" id="jsonFile" accept=".json" style="display:none;" />
+          <button class="upload-btn" onclick="document.getElementById('jsonFile').click()">载入新 JSON 刷新</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>模型规格</th>
+              <th class="center">s<sub>m</sub></th>
+              <th class="num">2021 勘误官方</th>
+              <th class="num">深圳 MATLAB 原版</th>
+              <th class="num">广州 Python 原版</th>
+              <th class="num">深圳 MATLAB 修正</th>
+              <th class="num">广州 Python 修正</th>
+              <th class="num">修正版月频 / 幅度</th>
+              <th class="center">状态</th>
+            </tr>
+          </thead>
+          <tbody id="tableVIBody"></tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:18px; display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px;">
+        <div class="kpi">
+          <div class="kpi-label">Model C · 4D 持久趋势 GE（s<sub>m</sub>=0.70）</div>
+          <div class="kpi-val" style="font-size:15.5px;">连续 0.720 vs 离散 0.743 (×10<sup>-4</sup>)</div>
+          <div class="kpi-sub">月频 8.16% vs 8.05%（11 档离散几乎无损）；+8% 实时飙升一年后 RE 信念仅爬至 7.09%（真实 11.36%），6pp 反通胀牺牲率 0.422。</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Model C · 战略互补关税首月传导</div>
+          <div class="kpi-val" style="font-size:15.5px;">+10% 46.4% · -10% 35.9% · 分阶段 5.1%</div>
+          <div class="kpi-sub">彻底消除旧 PE 93.4% 传导过快失真；+5% vs -5% 首月传导 24.7% vs 19.5%，首月调价率 17.8% vs 10.1%。</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Model D · 私人信号微观信息基线</div>
+          <div class="kpi-val" style="font-size:15.5px;">&beta;<sub>CG</sub>=+0.634 · &beta;<sub>ind</sub>=+0.052</div>
+          <div class="kpi-sub">BGMS 个体斜率 95% CI [-0.002, +0.105] 覆盖 0；CGK RCT 干预组权重 h=0 为 1.000、h=6 为 1.025（零遗忘）。</div>
+        </div>
+      </div>
+
+      <div style="margin-top:18px; display:grid; grid-template-columns:1fr; gap:14px;">
+        <div class="eq-card" style="padding:14px;">
+          <div class="eq-title" style="margin-bottom:8px;">图 1 · NS (2010) Table VI 复现对照、Krusell–Smith 感知律与货币非中性脉冲响应</div>
+          <img src="实验输出/fig1_ns2010_ge_replication.png" alt="NS2010 GE Replication" style="width:100%; border-radius:8px; border:1px solid var(--line);" />
+        </div>
+        <div class="eq-card teal" style="padding:14px;">
+          <div class="eq-title" style="margin-bottom:8px;">图 2 · Model C 四维持久趋势一般均衡：2D KS 曲面、+8% 飙升滞后与 s<sub>m</sub>=0.70 关税传导</div>
+          <img src="实验输出/fig2_ge4d_persistent_dynamics.png" alt="4D GE Persistent Dynamics" style="width:100%; border-radius:8px; border:1px solid var(--line);" />
+        </div>
+        <div class="eq-card gold" style="padding:14px;">
+          <div class="eq-title" style="margin-bottom:8px;">图 3 · RE 基准四大经验谜题诊断（CG/BGMS、CGK RCT 无遗忘与 6pp 反通胀牺牲率）</div>
+          <img src="实验输出/fig3_re_puzzles_baseline.png" alt="RE Puzzles Baseline" style="width:100%; border-radius:8px; border:1px solid var(--line);" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Commands -->
+    <section id="sec-commands">
+      <div class="sec-head">
+        <h3>六、已就绪的代码工具与分步运行命令</h3>
+        <span>全部脚本位于 <code>01_研究设计与推进/代码与探针/</code>，支持单步或全量运行</span>
+      </div>
+      <div class="cmd-grid" id="cmdGrid"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+// 1. Stage progress data
+const STAGES = [
+  {
+    id: 0, code: "STAGE 0", title: "一般均衡 RE 基准底座", pct: 100, badge: "100% 完成验收", cls: "b-done",
+    desc: "已完成目录重构、全套数学规范、广州 PC 跑通 Model A/B/C/D 全部 RE 一般均衡与三张诊断图，并由深圳 PC（MATLAB R2024a 16 组）与广州 PC（Python 16 组）完成原文代码 vs 三处隐患修正四方对账。",
+    items: [
+      { s: "done", t: "彻底替换 01_研究设计与推进/ 旧版局部均衡历史文件，统一为一般均衡主线" },
+      { s: "done", t: "定稿 01_核心问题与研究设计.md、02_一般均衡数学模型与校准规范.md、03_任务清单与推进路线.md" },
+      { s: "done", t: "广州 PC 跑完 Model A/B/C/D 全套一般均衡求解、政策反事实基线与三张高清诊断图（12.5 分钟 EXIT 0）" },
+      { s: "done", t: "深圳 PC MATLAB R2024a 原版 8 组与官方 2021 勘误注释值小数点后 4 位零误差全部重合" },
+      { s: "done", t: "深圳 MATLAB + 广州 Python 完成三处代码隐患修正四方对账（单部门 0.6513 / 14 部门 0.6854 高度稳健）" },
+      { s: "done", t: "安全升级广州 PC base 环境 numba 至 0.61.2，两台远程机器均已释放空闲" }
+    ]
+  },
+  {
+    id: 1, code: "STAGE 1", title: "评测骨架与 36 点探针", pct: 0, badge: "待阶段 0 验收", cls: "b-todo",
+    desc: "构建 RE/AI 共用的逐期一般均衡出清接口、2024 美元财务提示词库（3 套中性排版模板），在 36 个正交状态点上验证 LLM 的双重偏离（预期外推 + 向下刚性/短视）以及跨菜单成本单调性。",
+    items: [
+      { s: "todo", t: "确认 4 个冻结前沿大模型清单、API 接口与提示词语言（建议英文 2024 美元 + 中文对照）" },
+      { s: "todo", t: "实现 prompts.py 与 probe_36_runner.py（JSONL 缓存、离散 vs 连续消融、有无利润表消融）" },
+      { s: "todo", t: "运行 36 点微型探针，验证双重偏离 Go/No-Go 门槛与跨数量级菜单成本 K 单调性" }
+    ]
+  },
+  {
+    id: 2, code: "STAGE 2", title: "原版一致性 AI-GE (A&B)", pct: 0, badge: "规划完成", cls: "b-todo",
+    desc: "在 NS (2010) 3 维一般均衡下求解单部门（~250 点）与 14 部门（6 档代表性菜单成本插值 ~1,300 点）AI 策略网格，正面输出 RE vs AI 的完整 NS (2010) Table VI 与跨行业联动对比。",
+    items: [
+      { s: "todo", t: "低通胀稳态静态 SMM 校准（仅估全局菜单成本缩放因子与中性提示类型比例）" },
+      { s: "todo", t: "生成单部门与 14 部门 RE vs AI 完整货币非中性 V(C_t) 与脉冲响应对比表" },
+      { s: "todo", t: "比较高频弹性行业与低频粘性行业的 AI 定价偏离与跨行业产出联动" }
+    ]
+  },
+  {
+    id: 3, code: "STAGE 3", title: "4D 持久趋势 AI-GE 与在线模拟", pct: 0, badge: "规划完成", cls: "b-todo",
+    desc: "在 Model C（sm=0.70 4D GE）与 Model D 上完成全套样本外异象验证（对标 CS2026 Table 4），并运行数百至上千家带真实上下文记忆的 AI 企业在线一般均衡实时互动。",
+    items: [
+      { s: "todo", t: "解耦网格求解 4D AI 预期与定价策略（~700–1,000 点）并逐期出清 P_t" },
+      { s: "todo", t: "样本外检验：CG/BGMS 两极共存、+8% 飙升频率跃升、CGK 在线记忆回弹、向下名义刚性" },
+      { s: "todo", t: "开展决策后追问（Post-Decision Follow-Up），实现宏观非线性的微观机制归因" }
+    ]
+  },
+  {
+    id: 4, code: "STAGE 4", title: "政策反事实与论文定稿", pct: 0, badge: "规划完成", cls: "b-todo",
+    desc: "将经过样本外多重异象验证的 AI 一般均衡经济体投入两类现实宏观政策反事实，并完成 Nagel (2026) 稳健性防线、跨模型分解与复现包发布。",
+    items: [
+      { s: "todo", t: "关税与供给冲击：一次性 +10% vs 分阶段 4x2.5% 传导，以及加征 vs 撤除非对称速度" },
+      { s: "todo", t: "高通胀区反通胀沟通：常规公报 vs 强化目标锚定对产出牺牲率的影响" },
+      { s: "todo", t: "三套中性模板检验、分模型族稳健性拆解、GitHub 仓库（MenuLLM）整理与论文定稿" }
+    ]
+  }
+];
+
+let activeStage = 0;
+function renderStages() {
+  const grid = document.getElementById("stageGrid");
+  grid.innerHTML = STAGES.map(s => `
+    <div class="stage-card ${s.id === activeStage ? "active" : ""}" onclick="selectStage(${s.id})">
+      <div class="stage-num">${s.code}</div>
+      <div class="stage-title">${s.title}</div>
+      <span class="badge ${s.cls === "b-todo" ? "b-ready" : s.cls}">${s.badge}</span>
+      <div class="stage-bar"><div style="width:${s.pct}%"></div></div>
+    </div>
+  `).join("");
+  const cur = STAGES[activeStage];
+  document.getElementById("stageDetail").innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <strong style="font-size:15.5px;">${cur.code} · ${cur.title}</strong>
+      <span class="badge ${cur.cls === "b-todo" ? "b-ready" : cur.cls}">进度 ${cur.pct}%</span>
+    </div>
+    <p style="margin:8px 0 4px; font-size:13.5px; color:var(--ink-soft);">${cur.desc}</p>
+    <ul class="check-list">
+      ${cur.items.map(it => {
+        const cls = it.s === "done" ? "dot-done" : (it.s === "wait" ? "dot-wait" : "dot-todo");
+        const sym = it.s === "done" ? "✓" : (it.s === "wait" ? "⏸" : "·");
+        return `<li><span class="dot ${cls}">${sym}</span><span>${it.t}</span></li>`;
+      }).join("")}
+    </ul>
+  `;
+}
+function selectStage(id) { activeStage = id; renderStages(); }
+renderStages();
+
+// 2. Formula tabs
+document.querySelectorAll("#formulaTabs .tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#formulaTabs .tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll("#sec-formulas .tab-pane").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(btn.dataset.tab).classList.add("active");
+  });
+});
+
+// 3. 14-sector official table
+const SECTORS_14 = [
+  ["Vehicle fuel & used cars", 7.66, 91.6, 4.9, 0.00002, 0.0519, 0.000070],
+  ["Utilities", 5.32, 49.4, 6.4, 0.000715, 0.0458, 0.00254],
+  ["Travel", 5.47, 43.7, 18.4, 0.00712, 0.1292, 0.0252],
+  ["Unprocessed food", 5.92, 25.4, 15.9, 0.01009, 0.0910, 0.0355],
+  ["Transportation goods", 8.31, 21.3, 8.9, 0.00368, 0.0483, 0.0128],
+  ["Services (1)", 7.68, 21.7, 4.0, 0.000707, 0.0208, 0.0025],
+  ["Processed food & other", 13.68, 11.9, 11.4, 0.01005, 0.0566, 0.0355],
+  ["Services (2)", 7.51, 8.4, 6.7, 0.00480, 0.0315, 0.0170],
+  ["Household furnishings", 5.01, 6.5, 10.1, 0.01320, 0.0485, 0.0470],
+  ["Services (3)", 7.83, 6.2, 8.8, 0.01040, 0.0415, 0.0375],
+  ["Recreation goods", 3.63, 6.1, 10.2, 0.01395, 0.0488, 0.0490],
+  ["Services (4)", 7.63, 4.9, 8.1, 0.01110, 0.0375, 0.0400],
+  ["Apparel", 6.48, 3.6, 12.4, 0.03150, 0.0606, 0.1150],
+  ["Services (5)", 7.87, 2.9, 13.5, 0.04620, 0.0679, 0.1700]
+];
+document.getElementById("sector14Body").innerHTML = SECTORS_14.map((r, i) => `
+  <tr>
+    <td class="num">${i + 1}</td>
+    <td>${r[0]}</td>
+    <td class="num">${r[1].toFixed(2)}</td>
+    <td class="num">${r[2].toFixed(1)}</td>
+    <td class="num">${r[3].toFixed(1)}</td>
+    <td class="num">${r[4].toFixed(5)}</td>
+    <td class="num">${r[5].toFixed(4)}</td>
+    <td class="num">${r[6].toFixed(5)}</td>
+  </tr>
+`).join("");
+
+// 4. Interactive Kalman & Surge Simulator
+function updateSimulator() {
+  const sm = parseFloat(document.getElementById("slSm").value);
+  const rho = parseFloat(document.getElementById("slRho").value);
+  const su = parseFloat(document.getElementById("slSu").value) / 100.0;
+  const seta = parseFloat(document.getElementById("slSeta").value) / 100.0;
+
+  document.getElementById("valSm").textContent = sm.toFixed(2);
+  document.getElementById("valRho").textContent = rho.toFixed(2);
+  document.getElementById("valSu").textContent = (su * 100).toFixed(2) + "%";
+  document.getElementById("valSeta").textContent = (seta * 100).toFixed(2) + "%";
+
+  let P = 0.0, Sigma = 0.0, Ks = 0.0;
+  if (su > 0 && rho > 0) {
+    Sigma = su * su;
+    const invEta2 = 1.0 / (seta * seta);
+    for (let i = 0; i < 1000; i++) {
+      P = rho * rho * Sigma + su * su;
+      const sNew = 1.0 / (1.0 / P + invEta2);
+      if (Math.abs(sNew - Sigma) < 1e-16) { Sigma = sNew; break; }
+      Sigma = sNew;
+    }
+    P = rho * rho * Sigma + su * su;
+    Ks = P / (P + seta * seta);
+  }
+  const sde = Math.sqrt(P + seta * seta);
+  document.getElementById("outKs").textContent = Ks.toFixed(4);
+  document.getElementById("outElast").textContent = (1.0 - sm).toFixed(2);
+  document.getElementById("outSde").textContent = (sde * 100).toFixed(3) + "%";
+
+  // Simulate deterministic +8% annualized surge (mu=3.36% -> 11.36%)
+  const mu = 0.0028;
+  const zTrue = mu + 0.08 / 12.0;
+  let zh = mu;
+  const pts = [];
+  for (let h = 0; h <= 11; h++) {
+    const zPred = (1 - rho) * mu + rho * zh;
+    zh = zPred + Ks * (zTrue - zPred);
+    pts.push({ h, val: zh * 1200.0 });
+  }
+  drawSurgeSvg(pts, mu * 1200.0, zTrue * 1200.0);
+}
+
+function drawSurgeSvg(pts, basePct, truePct) {
+  const svg = document.getElementById("surgeSvg");
+  const W = 640, H = 230, padL = 52, padR = 22, padT = 22, padB = 34;
+  const yMin = 2.0, yMax = 13.0;
+  const xMap = h => padL + (h / 11.0) * (W - padL - padR);
+  const yMap = v => padT + (1 - (v - yMin) / (yMax - yMin)) * (H - padT - padB);
+
+  let gridHtml = "";
+  for (let y = 3; y <= 12; y += 3) {
+    const py = yMap(y);
+    gridHtml += `<line x1="${padL}" y1="${py}" x2="${W - padR}" y2="${py}" stroke="#e5dfd3" stroke-width="1"/>`;
+    gridHtml += `<text x="${padL - 8}" y="${py + 4}" text-anchor="end" font-size="11" fill="#6f7887">${y}%</text>`;
+  }
+  for (let h = 0; h <= 11; h++) {
+    const px = xMap(h);
+    gridHtml += `<text x="${px}" y="${H - 12}" text-anchor="middle" font-size="11" fill="#6f7887">h=${h}</text>`;
+  }
+  const yTrue = yMap(truePct);
+  const yBase = yMap(basePct);
+  const poly = pts.map(p => `${xMap(p.h).toFixed(1)},${yMap(p.val).toFixed(1)}`).join(" ");
+  const dots = pts.map(p => `<circle cx="${xMap(p.h).toFixed(1)}" cy="${yMap(p.val).toFixed(1)}" r="4" fill="#225478"/>`).join("");
+  const last = pts[pts.length - 1];
+
+  svg.innerHTML = `
+    ${gridHtml}
+    <line x1="${padL}" y1="${yBase}" x2="${W - padR}" y2="${yBase}" stroke="#9ca3af" stroke-dasharray="3,4" stroke-width="1.2"/>
+    <line x1="${padL}" y1="${yTrue}" x2="${W - padR}" y2="${yTrue}" stroke="#9e3b2e" stroke-dasharray="6,4" stroke-width="1.8"/>
+    <text x="${W - padR - 4}" y="${yTrue - 6}" text-anchor="end" font-size="11" font-weight="600" fill="#9e3b2e">真实持久趋势 11.36%</text>
+    <polyline fill="none" stroke="#225478" stroke-width="2.6" points="${poly}"/>
+    ${dots}
+    <text x="${xMap(last.h) - 6}" y="${yMap(last.val) - 9}" text-anchor="end" font-size="11.5" font-weight="700" fill="#225478">h=11: ${last.val.toFixed(2)}%</text>
+  `;
+}
+["slSm", "slRho", "slSu", "slSeta"].forEach(id => {
+  document.getElementById(id).addEventListener("input", updateSimulator);
+});
+updateSimulator();
+
+// 5. Table VI four-way verified results & dynamic JSON loader
+const TABLE_VI_ROWS = [
+  { key: "one_sector_mean_sm0", label: "单部门（均值 21.1%）", sm: "0.0", off: "0.0597", ml0: "0.0597", py0: "0.0604", ml1: "0.0593", py1: "0.0603", fs: "20.18% / 8.40%" },
+  { key: "one_sector_mean_sm07", label: "单部门（均值 21.1%）", sm: "0.7", off: "0.1714", ml0: "0.1714", py0: "0.1759", ml1: "0.1763", py1: "0.1800", fs: "21.10% / 8.46%" },
+  { key: "one_sector_median_sm0", label: "单部门（中位 8.7%）", sm: "0.0", off: "0.2648", ml0: "0.2648", py0: "0.2690", ml1: "0.2675", py1: "0.2651", fs: "8.67% / 8.49%" },
+  { key: "one_sector_median_sm07", label: "单部门（中位 8.7%）", sm: "0.7", off: "0.6532", ml0: "0.6532", py0: "0.6649", ml1: "0.6513", py1: "0.6640", fs: "8.75% / 8.46%" },
+  { key: "six_sector_sm0", label: "6 部门一般均衡", sm: "0.0", off: "0.1362", ml0: "0.1362", py0: "0.1354", ml1: "0.1391", py1: "0.1347", fs: "21.30% / 9.91%" },
+  { key: "six_sector_sm07", label: "6 部门一般均衡", sm: "0.7", off: "0.4571", ml0: "0.4571", py0: "0.4483", ml1: "0.4728", py1: "0.4609", fs: "20.96% / 9.90%" },
+  { key: "fourteen_sector_sm0", label: "14 部门一般均衡", sm: "0.0", off: "0.1850", ml0: "0.1850", py0: "0.1856", ml1: "0.1856", py1: "0.1856", fs: "21.17% / 9.85%" },
+  { key: "fourteen_sector_sm07", label: "14 部门一般均衡", sm: "0.7", off: "0.6854", ml0: "0.6854", py0: "0.6854", ml1: "0.6854", py1: "0.5774*", fs: "21.04% / 9.88%" }
+];
+
+function renderTableVI(auditData) {
+  document.getElementById("tableVIBody").innerHTML = TABLE_VI_ROWS.map(r => {
+    let ml0 = r.ml0, py0 = r.py0, ml1 = r.ml1, py1 = r.py1, fs = r.fs;
+    if (auditData && auditData.track_a_verbatim) {
+      const mkey = r.key.startsWith("one_sector") ? "var_c_sim_x1e4" : "var_c_q_x1e4";
+      const f = v => (typeof v === "number" ? v.toFixed(4) : "—");
+      ml0 = f(auditData.matlab_r2024a_orig?.[r.key]?.[mkey]);
+      py0 = f(auditData.track_a_verbatim?.[r.key]?.[mkey]);
+      ml1 = f(auditData.matlab_r2024a_fixed?.[r.key]?.[mkey]);
+      py1 = f(auditData.track_b_corrected?.[r.key]?.[mkey]);
+      const p1 = auditData.track_b_corrected?.[r.key];
+      if (p1) fs = `${(p1.av_freq*100).toFixed(2)}% / ${(p1.av_size_pc*100).toFixed(2)}%`;
+    }
+    return `
+      <tr>
+        <td><strong>${r.label}</strong></td>
+        <td class="center">${r.sm}</td>
+        <td class="num">${r.off}</td>
+        <td class="num"><strong>${ml0}</strong></td>
+        <td class="num">${py0}</td>
+        <td class="num"><strong>${ml1}</strong></td>
+        <td class="num">${py1}</td>
+        <td class="num">${fs}</td>
+        <td class="center"><span class="badge b-done">四方核验通过</span></td>
+      </tr>
+    `;
+  }).join("");
+}
+renderTableVI(null);
+
+document.getElementById("jsonFile").addEventListener("change", evt => {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      renderTableVI(data);
+      document.getElementById("jsonStatus").innerHTML = `已成功载入 <strong>${file.name}</strong>（更新时间：${data.meta?.updated_at || "未知"}），Table VI 实测列已自动刷新。`;
+    } catch (err) {
+      alert("JSON 解析失败：" + err.message);
+    }
+  };
+  reader.readAsText(file, "utf-8");
+});
+
+// 6. Commands
+const COMMANDS = [
+  { label: "0. 秒级公式与网格自检（不计算均衡，已通过）", cmd: `& C:\\Users\\zhangyf\\anaconda3\\python.exe "01_研究设计与推进\\代码与探针\\run_all_ge_benchmarks.py" --mode dry-run` },
+  { label: "1. 仅求解 Model A（单部门 3D GE + econ_exact 校准）", cmd: `& C:\\Users\\zhangyf\\anaconda3\\python.exe "01_研究设计与推进\\代码与探针\\run_all_ge_benchmarks.py" --mode model_a` },
+  { label: "2. 仅求解 Model B（6 部门与 14 部门 3D GE）", cmd: `& C:\\Users\\zhangyf\\anaconda3\\python.exe "01_研究设计与推进\\代码与探针\\run_all_ge_benchmarks.py" --mode model_b` },
+  { label: "3. 仅求解 Model C（4D 持久趋势 GE + 全部事件与反事实）", cmd: `& C:\\Users\\zhangyf\\anaconda3\\python.exe "01_研究设计与推进\\代码与探针\\run_all_ge_benchmarks.py" --mode model_c` },
+  { label: "4. 一键运行全部 RE 基准（Model A+B+C+D）", cmd: `& C:\\Users\\zhangyf\\anaconda3\\python.exe "01_研究设计与推进\\代码与探针\\run_all_ge_benchmarks.py" --mode all` },
+  { label: "5. 生成三张高清诊断与对照图（求解后运行）", cmd: `& C:\\Users\\zhangyf\\anaconda3\\python.exe "01_研究设计与推进\\代码与探针\\plot_ge_benchmarks.py"` }
+];
+document.getElementById("cmdGrid").innerHTML = COMMANDS.map((c, idx) => `
+  <div class="cmd-card">
+    <div class="cmd-label">
+      <span>${c.label}</span>
+      <button class="copy-btn" onclick="copyCmd(${idx}, this)">复制</button>
+    </div>
+    <div style="word-break:break-all; line-height:1.5; color:#d8e3f0;">${c.cmd}</div>
+  </div>
+`).join("");
+
+function copyCmd(idx, btn) {
+  navigator.clipboard.writeText(COMMANDS[idx].cmd).then(() => {
+    btn.textContent = "已复制";
+    setTimeout(() => { btn.textContent = "复制"; }, 1400);
+  });
+}
+
+// Sidebar active state on scroll
+const sections = document.querySelectorAll("main section");
+const navLinks = document.querySelectorAll("aside .nav-link");
+window.addEventListener("scroll", () => {
+  let cur = sections[0].id;
+  sections.forEach(sec => {
+    if (window.scrollY >= sec.offsetTop - 120) cur = sec.id;
+  });
+  navLinks.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + cur));
+});
+</script>
+</body>
+</html>

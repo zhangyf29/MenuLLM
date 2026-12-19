@@ -1,0 +1,31 @@
+# Copyrighted literature PDFs, MinerU dumps, and official code archives
+02_参考文献/
+
+# Python & Numba caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.nbc
+*.nbi
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Secrets & local environment
+.env
+.env.*
+*.key
+*.pem
+*credentials*.json
+
+# Temporary & OS files
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
