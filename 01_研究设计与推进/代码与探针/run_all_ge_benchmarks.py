@@ -215,31 +215,106 @@ def _q_stats(sol: GE4DSolution) -> dict:
     }
 
 
-def _calibrate_ge4d_psi_rev(p0: GE4DParams, dS_cal: np.ndarray, burn: int, n_firms: int,
+def _draw_antithetic_macro_paths(p: GE4DParams, T_each: int, n_pairs: int, seed: int) -> list:
+    rng = np.random.default_rng(seed)
+    paths = []
+    for _ in range(n_pairs):
+        u_eps = rng.standard_normal(T_each)
+        eta_eps = rng.standard_normal(T_each)
+        for sign in (1.0, -1.0):
+            dS = np.empty(T_each, dtype=np.float64)
+            zt = p.mu
+            for t in range(T_each):
+                zt = (1.0 - p.rho_z) * p.mu + p.rho_z * zt + sign * p.sigma_u * u_eps[t]
+                dS[t] = zt + sign * p.sigma_eta * eta_eps[t]
+            paths.append(dS)
+    return paths
+
+
+def _compute_half_life(irf_c_pct: np.ndarray) -> float:
+    if irf_c_pct.size == 0 or irf_c_pct[0] <= 0.0:
+        return float("nan")
+    half_target = 0.5 * irf_c_pct[0]
+    for h in range(1, irf_c_pct.size):
+        if irf_c_pct[h] <= half_target:
+            y0, y1 = float(irf_c_pct[h - 1]), float(irf_c_pct[h])
+            if abs(y0 - y1) < 1e-12:
+                return float(h)
+            return float((h - 1) + (y0 - half_target) / (y0 - y1))
+    return float(irf_c_pct.size)
+
+
+def _calibrate_ge4d_psi_rev(p0: GE4DParams, cal_paths: list, burn: int, n_firms: int,
                             target_freq: float = 0.087) -> tuple:
-    """按长样本面板仿真（共同随机数）的月调价频率二分校准 psi_rev，目标低通胀稳态月频 8.7%。"""
-    lo, hi = 0.014, 0.030
+    """按正负对偶无漂移长样本面板的月调价频率高精度二分校准 psi_rev（目标 8.700% ± 0.005pp）。"""
+    lo, hi = 0.0195, 0.0230
     hist = []
     best = None
-    for it in range(9):
+    for it in range(11):
         mid = 0.5 * (lo + hi)
         sol = solve_ge_4d(replace(p0, psi_rev=mid), verbose=False)
-        sim = simulate_ge_4d_clearing(sol, dS_cal, n_firms=n_firms, seed=42)
-        f_sim = float(np.mean(sim["freq"][burn:]))
+        f_vals = []
+        for k, dS in enumerate(cal_paths):
+            sim = simulate_ge_4d_clearing(sol, dS, n_firms=n_firms, seed=42 + k)
+            f_vals.append(float(np.mean(sim["freq"][burn:])))
+        f_sim = float(np.mean(f_vals))
         qs = _q_stats(sol)
         hist.append({"psi_rev": mid, "freq_sim": f_sim, "freq_Q": qs["freq_Q"],
                      "ks_iters": sol.ks_iters, "weighted_g_err": sol.weighted_g_err})
-        print(f"  [GE-4D cal {it+1}] psi_rev={mid:.5f} -> freq_sim={f_sim*100:.3f}%, freq_Q={qs['freq_Q']*100:.3f}%, "
+        print(f"  [GE-4D cal {it+1:2d}] psi_rev={mid:.6f} -> freq_sim={f_sim*100:.4f}%, freq_Q={qs['freq_Q']*100:.3f}%, "
               f"KS iters={sol.ks_iters}, w|G_err|={sol.weighted_g_err:.2e} ({sol.solve_seconds:.0f}s)", flush=True)
         if best is None or abs(f_sim - target_freq) < abs(best[2] - target_freq):
             best = (mid, sol, f_sim)
-        if abs(f_sim - target_freq) < 0.0004:
+        if abs(f_sim - target_freq) < 5e-5:
             break
         if f_sim > target_freq:
             lo = mid
         else:
             hi = mid
     return best[0], best[1], hist
+
+
+def _panel_stats_antithetic(sol: GE4DSolution, paths: list, burn: int, n_firms: int, base_seed: int) -> dict:
+    c_chunks, pi_chunks, f12_chunks = [], [], []
+    freq_chunks, abs_dp_chunks, up_chunks, off_chunks = [], [], [], []
+    for k, dS in enumerate(paths):
+        sim = simulate_ge_4d_clearing(sol, dS, n_firms=n_firms, seed=base_seed + k)
+        c_chunks.append(sim["c"][burn:])
+        pi_chunks.append(sim["pi"][burn:])
+        f12_chunks.append(100.0 * forecast_12m_growth(sim["z_hat"][burn:], sol.params))
+        freq_chunks.append(sim["freq"][burn:])
+        abs_dp_chunks.append(sim["mean_abs_dp"][burn:])
+        up_chunks.append(sim["frac_up"][burn:])
+        off_chunks.append(sim["off_menu_frac"][burn:])
+    c_p = np.concatenate(c_chunks)
+    pi_p = np.concatenate(pi_chunks)
+    f12 = np.concatenate(f12_chunks)
+    freq_p = np.concatenate(freq_chunks)
+    out = {
+        "psi_rev": sol.params.psi_rev,
+        "action_mode": sol.params.action_mode,
+        "grid": [len(sol.z_grid), len(sol.rad_grid), len(sol.a_grid), len(sol.rp_grid)],
+        "ks_iters": sol.ks_iters,
+        "weighted_g_err": sol.weighted_g_err,
+        "max_g_err": sol.max_g_err,
+        "bellman_residual": sol.bellman_residual,
+        "solve_seconds": sol.solve_seconds,
+        "n_antithetic_paths": len(paths),
+        "T_used": int(c_p.shape[0]),
+        "f_a_monthly": float(np.mean(freq_p)),
+        "n_a_annual": float(12.0 * np.mean(freq_p)),
+        "mean_abs_dp": float(np.mean(np.concatenate(abs_dp_chunks))),
+        "frac_increases": float(np.mean(np.concatenate(up_chunks))),
+        "off_menu_frac": float(np.mean(np.concatenate(off_chunks))),
+        "var_c_x1e4": float(np.var(c_p, ddof=1)) * 1e4,
+        "sd_c": float(np.std(c_p, ddof=1)),
+        "pi_ann_mean_pct": float(np.mean(pi_p)) * 1200.0,
+        "pi_monthly_sd_pct": float(np.std(pi_p, ddof=1)) * 100.0,
+        "exp_12m_mean_pct": float(np.mean(f12)),
+        "exp_12m_sd_pct": float(np.std(f12, ddof=1)),
+    }
+    out.update(_q_stats(sol))
+    return out
 
 
 def _panel_stats(sol: GE4DSolution, sim: dict, burn: int) -> dict:
@@ -289,12 +364,11 @@ def run_model_c(summary: dict, policies_buf: dict, variant: str) -> None:
     }
     print(f"  nesting check: {res['nesting_check_vs_model_a_track_b']}", flush=True)
 
-    # 1. 校准与主求解
-    T_cal, burn = 1700, 200
-    dS_cal = _draw_macro_path(p0, T_cal, seed=123)
-    psi_star, sol_c, cal_hist = _calibrate_ge4d_psi_rev(p0, dS_cal, burn=burn, n_firms=3000)
+    # 1. 高精度对偶校准与主求解
+    cal_paths = _draw_antithetic_macro_paths(p0, T_each=900, n_pairs=2, seed=123)
+    psi_star, sol_c, cal_hist = _calibrate_ge4d_psi_rev(p0, cal_paths, burn=150, n_firms=3000)
     p_cal = sol_c.params
-    res["calibration"] = {"target_freq": 0.087, "psi_rev": psi_star, "history": cal_hist}
+    res["calibration"] = {"target_freq": 0.087, "tol": 5e-5, "psi_rev": psi_star, "history": cal_hist}
     sol_d = solve_ge_4d(replace(p_cal, action_mode="discrete_11"), verbose=False)
 
     res["kalman_public"] = {
@@ -303,54 +377,69 @@ def run_model_c(summary: dict, policies_buf: dict, variant: str) -> None:
         "trend_uncond_sd_ann_pct": p_cal.sigma_u / math.sqrt(1.0 - p_cal.rho_z ** 2) * 1200.0,
     }
 
-    # 2. 长样本稳态面板（共同随机数，连续 vs 11 档离散）
-    T_ss = 2700
-    dS_ss = _draw_macro_path(p_cal, T_ss, seed=321)
-    sim_cont = simulate_ge_4d_clearing(sol_c, dS_ss, n_firms=4000, seed=7)
-    sim_disc = simulate_ge_4d_clearing(sol_d, dS_ss, n_firms=4000, seed=7)
-    res["steady_continuous"] = _panel_stats(sol_c, sim_cont, burn=300)
-    res["steady_discrete_11"] = _panel_stats(sol_d, sim_disc, burn=300)
-    print(f"  steady cont: freq={res['steady_continuous']['f_a_monthly']*100:.2f}%, "
-          f"|dp|={res['steady_continuous']['mean_abs_dp']*100:.2f}%, Var={res['steady_continuous']['var_c_x1e4']:.4f}", flush=True)
-    print(f"  steady disc: freq={res['steady_discrete_11']['f_a_monthly']*100:.2f}%, "
+    # 2. 长样本正负对偶稳态面板（4 对 = 8 条路径 x 750 有效期 = 6000 期，年化均值严格 3.36%）
+    ss_paths = _draw_antithetic_macro_paths(p_cal, T_each=900, n_pairs=4, seed=321)
+    res["steady_continuous"] = _panel_stats_antithetic(sol_c, ss_paths, burn=150, n_firms=4000, base_seed=7)
+    res["steady_discrete_11"] = _panel_stats_antithetic(sol_d, ss_paths, burn=150, n_firms=4000, base_seed=7)
+    print(f"  steady cont: freq={res['steady_continuous']['f_a_monthly']*100:.3f}%, "
+          f"|dp|={res['steady_continuous']['mean_abs_dp']*100:.2f}%, pi={res['steady_continuous']['pi_ann_mean_pct']:.3f}%, "
+          f"Var={res['steady_continuous']['var_c_x1e4']:.4f}", flush=True)
+    print(f"  steady disc: freq={res['steady_discrete_11']['f_a_monthly']*100:.3f}%, "
           f"|dp|={res['steady_discrete_11']['mean_abs_dp']*100:.2f}%, Var={res['steady_discrete_11']['var_c_x1e4']:.4f}, "
           f"off-menu={res['steady_discrete_11']['off_menu_frac']*100:.3f}%", flush=True)
 
-    # 3. 货币冲击脉冲响应：无噪 Young 逐期出清（主口径）+ 多种子面板平均（供 LLM 面板对照）
-    H = 48
+    # 3. 货币冲击脉冲响应：细网格平滑 Young (n_rp_hist=641, H=72) + 20 种子 CRN 面板 (H=72)
+    H = 72
     ds_base = np.full(H, p_cal.mu)
     ds_mon = ds_base.copy()
     ds_mon[0] += p_cal.sigma_eta
-    yb = simulate_ge_4d_young_path(sol_c, ds_base)
-    ym = simulate_ge_4d_young_path(sol_c, ds_mon)
+    yb = simulate_ge_4d_young_path(sol_c, ds_base, n_rp_hist=641)
+    ym = simulate_ge_4d_young_path(sol_c, ds_mon, n_rp_hist=641)
     irf_c = 100.0 * (ym["c"] - yb["c"]) / p_cal.sigma_eta
     irf_p = 100.0 * (ym["log_P"] - yb["log_P"]) / p_cal.sigma_eta
-    pre, Hp, n_seeds = 150, 36, 20
+    pre, Hp, n_seeds = 150, 72, 20
     panel_irfs = []
     for s in range(n_seeds):
         dsb = np.full(pre + Hp, p_cal.mu)
         dsm = dsb.copy()
         dsm[pre] += p_cal.sigma_eta
-        eb = simulate_ge_4d_clearing(sol_c, dsb, n_firms=3000, seed=1000 + s)
-        em = simulate_ge_4d_clearing(sol_c, dsm, n_firms=3000, seed=1000 + s)
+        eb = simulate_ge_4d_clearing(sol_c, dsb, n_firms=4000, seed=1000 + s)
+        em = simulate_ge_4d_clearing(sol_c, dsm, n_firms=4000, seed=1000 + s)
         panel_irfs.append(100.0 * (em["c"][pre:] - eb["c"][pre:]) / p_cal.sigma_eta)
     panel_irfs = np.asarray(panel_irfs)
+    panel_mean = panel_irfs.mean(axis=0)
     res["monetary_irf"] = {
-        "method": "Young (2010) histogram, deterministic macro path, exact 1D clearing each period",
+        "method": "Fine-grid smooth Young (n_rp_hist=641, sub-cell boundary split) + 20-seed CRN panel (H=72)",
         "shock_size": p_cal.sigma_eta,
+        "n_rp_hist": 641,
         "irf_c_pct": irf_c.tolist(),
         "irf_p_pct": irf_p.tolist(),
-        "cum_output_mult": float(np.sum(irf_c) / 100.0),
+        "cum_output_mult": float(np.sum(irf_c[:36]) / 100.0),
+        "cum_output_mult_36m": float(np.sum(irf_c[:36]) / 100.0),
+        "cum_output_mult_60m": float(np.sum(irf_c[:60]) / 100.0),
+        "cum_output_mult_72m": float(np.sum(irf_c) / 100.0),
+        "cum_pos_mult": float(np.sum(irf_c[irf_c > 0.0]) / 100.0),
+        "cum_neg_mult": float(np.sum(irf_c[irf_c < 0.0]) / 100.0),
+        "half_life_months": _compute_half_life(irf_c),
         "burn_c_drift": yb["burn_c_drift"],
         "panel_check": {
-            "n_seeds": n_seeds, "n_firms": 3000, "prewarm": pre,
-            "irf_c_mean_pct": panel_irfs.mean(axis=0).tolist(),
+            "n_seeds": n_seeds, "n_firms": 4000, "prewarm": pre,
+            "irf_c_mean_pct": panel_mean.tolist(),
             "irf_c_sd_pct": panel_irfs.std(axis=0, ddof=1).tolist(),
-            "cum_output_mult_mean": float(panel_irfs.sum(axis=1).mean() / 100.0),
+            "cum_output_mult_mean": float(panel_irfs[:, :36].sum(axis=1).mean() / 100.0),
+            "cum_output_mult_36m_mean": float(panel_irfs[:, :36].sum(axis=1).mean() / 100.0),
+            "cum_output_mult_60m_mean": float(panel_irfs[:, :60].sum(axis=1).mean() / 100.0),
+            "cum_output_mult_72m_mean": float(panel_irfs.sum(axis=1).mean() / 100.0),
+            "cum_pos_mult_mean": float(np.sum(panel_mean[panel_mean > 0.0]) / 100.0),
+            "cum_neg_mult_mean": float(np.sum(panel_mean[panel_mean < 0.0]) / 100.0),
+            "half_life_months": _compute_half_life(panel_mean),
         },
     }
-    print(f"  monetary IRF: Young cum mult={res['monetary_irf']['cum_output_mult']:.3f}, "
-          f"panel mean={res['monetary_irf']['panel_check']['cum_output_mult_mean']:.3f}", flush=True)
+    print(f"  monetary IRF: Young 36m/60m/pos={res['monetary_irf']['cum_output_mult_36m']:.3f}/"
+          f"{res['monetary_irf']['cum_output_mult_60m']:.3f}/{res['monetary_irf']['cum_pos_mult']:.3f} "
+          f"(HL={res['monetary_irf']['half_life_months']:.2f}m, drift={yb['burn_c_drift']:.2e}), "
+          f"panel 36m/60m={res['monetary_irf']['panel_check']['cum_output_mult_36m_mean']:.3f}/"
+          f"{res['monetary_irf']['panel_check']['cum_output_mult_60m_mean']:.3f}", flush=True)
 
     # 4. +8% 持久飙升（无噪口径）与两项诊断上限
     ds_surge = np.full(H, p_cal.mu + 0.08 / 12.0)
@@ -415,19 +504,27 @@ def run_model_c(summary: dict, policies_buf: dict, variant: str) -> None:
         cost_results[f"asymmetry_{m}pct_h0_ratio"] = up["pass_through_h0"] / max(dn["pass_through_h0"], 1e-9)
     res["common_cost_tariffs"] = cost_results
 
-    # 6. 6pp 反通胀：高通胀阶段 120 个月后永久回落至 mu；缺口相对低通胀自然稳态（确定性基线）
+    # 6. 6pp 非宣布学习反通胀：高通胀阶段 120 个月后永久回落至 mu；同步报告牺牲率与峰谷跌幅
     T_high, T_post = 120, 72
     ds_dis = np.concatenate([np.full(T_high, p_cal.mu + 0.06 / 12.0), np.full(T_post, p_cal.mu)])
     ds_norm = np.full(T_high + T_post, p_cal.mu)
-    yd = simulate_ge_4d_young_path(sol_c, ds_dis)
-    yn = simulate_ge_4d_young_path(sol_c, ds_norm)
+    yd = simulate_ge_4d_young_path(sol_c, ds_dis, n_rp_hist=641)
+    yn = simulate_ge_4d_young_path(sol_c, ds_norm, n_rp_hist=641)
     gap = 100.0 * (yd["c"][T_high:] - yn["c"][T_high:])
+    pi_post_ann = 1200.0 * yd["pi"][T_high:]
+    pre_gap = float(100.0 * (yd["c"][T_high - 1] - yn["c"][T_high - 1]))
+    min_gap = float(np.min(gap[:36]))
     sr = {f"T{n}": float(-np.sum(gap[:n]) / 12.0 / 6.0) for n in (24, 36, 60, 72)}
+    sr_rec = {f"T{n}": float(-np.sum(np.minimum(gap[:n], 0.0)) / 12.0 / 6.0) for n in (24, 36, 60, 72)}
     res["disinflation_6pp"] = {
-        "design": "120m at mu+6pp, then permanent return to mu; gap vs deterministic low-inflation steady state",
+        "design": "Unannounced Kalman-learning disinflation: 120m at mu+6pp, then permanent return to mu; gap vs deterministic low-inflation steady state",
         "sacrifice_ratio_ann": sr["T60"],
         "sacrifice_ratio_by_truncation": sr,
-        "pre_switch_output_gap_pct": float(100.0 * (yd["c"][T_high - 1] - yn["c"][T_high - 1])),
+        "recession_only_sr": sr_rec,
+        "pre_switch_output_gap_pct": pre_gap,
+        "min_gap_pct": min_gap,
+        "peak_to_trough_drop_pct": pre_gap - min_gap,
+        "cum_excess_pi_12m_pct": float(np.sum(pi_post_ann[:12] - 1200.0 * p_cal.mu) / 12.0),
         "pre_switch_z_hat_ann_pct": float(yd["z_hat"][T_high - 1]) * 1200.0,
         "pre_switch_true_trend_ann_pct": (p_cal.mu + 0.06 / 12.0) * 1200.0,
         "output_gap_path_pct": gap[:36].tolist(),

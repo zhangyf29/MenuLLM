@@ -209,7 +209,7 @@ def macro_aggregates_from_c(c_val: np.ndarray, p: GE4DParams, ss: GE4DSteadyStat
 
 def build_ge4d_grids(p: GE4DParams, ss: GE4DSteadyState, kal: KalmanPublicResult) -> dict:
     sigma_a = p.sigma_nu / math.sqrt(1.0 - p.rho_a ** 2)
-    a_grid = np.linspace(-2.8 * sigma_a, 2.8 * sigma_a, p.n_a)
+    a_grid = np.linspace(-3.5 * sigma_a, 3.5 * sigma_a, p.n_a)
 
     # Non-uniform stretched rp grid concentrated near 0
     u_rp = np.linspace(-1.0, 1.0, p.n_rp)
@@ -819,10 +819,6 @@ def solve_ge_4d(params: GE4DParams, verbose: bool = True) -> GE4DSolution:
         max_g_err = float(np.max(np.abs(G_err[valid_mask]))) if np.any(valid_mask) else 0.0
         w_g_err = float(np.sum(w_mass * np.abs(G_err)))
 
-        G_target = G_surf + G_err
-        G_target = _extrapolate_zero_mass_2d(G_target, w_mass, rad_grid, z_grid)
-        G_surf = (1.0 - params.ks_damp) * G_surf + params.ks_damp * G_target
-
         if verbose:
             q_c = Q_dist.sum(axis=(0, 2, 3))
             vc = float(np.sum(q_c * (rad_grid - float(np.sum(q_c * rad_grid))) ** 2)) * 1e4
@@ -833,6 +829,10 @@ def solve_ge_4d(params: GE4DParams, verbose: bool = True) -> GE4DSolution:
 
         if w_g_err < params.ks_tol and max_g_err < 4.0 * params.ks_tol:
             break
+
+        G_target = G_surf + G_err
+        G_target = _extrapolate_zero_mass_2d(G_target, w_mass, rad_grid, z_grid)
+        G_surf = (1.0 - params.ks_damp) * G_surf + params.ks_damp * G_target
 
     elapsed = time.perf_counter() - t0
     return GE4DSolution(
@@ -850,12 +850,71 @@ def solve_ge_4d(params: GE4DParams, verbose: bool = True) -> GE4DSolution:
 # =============================================================================
 
 
+@nb.njit(cache=True)
+def _parabolic_subgrid_max(W4: np.ndarray, rp_grid: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """对连续价值张量 W4(z, c, a, rp) 在离散极值邻域 (k-1, k, k+1) 做非均匀 3 点二次抛物线亚网格求极值，
+    彻底消除单格硬对齐跳变（grid snapping）。"""
+    n_z, n_r, n_a, n_rp = W4.shape
+    w_max = np.empty((n_z, n_r, n_a), dtype=np.float64)
+    rp_star = np.empty((n_z, n_r, n_a), dtype=np.float64)
+    for iz in range(n_z):
+        for ir in range(n_r):
+            for ia in range(n_a):
+                best_k = 0
+                best_v = W4[iz, ir, ia, 0]
+                for k in range(1, n_rp):
+                    v = W4[iz, ir, ia, k]
+                    if v > best_v:
+                        best_v = v
+                        best_k = k
+                if best_k <= 0 or best_k >= n_rp - 1:
+                    w_max[iz, ir, ia] = best_v
+                    rp_star[iz, ir, ia] = rp_grid[best_k]
+                else:
+                    x0 = rp_grid[best_k - 1]
+                    x1 = rp_grid[best_k]
+                    x2 = rp_grid[best_k + 1]
+                    y0 = W4[iz, ir, ia, best_k - 1]
+                    y1 = best_v
+                    y2 = W4[iz, ir, ia, best_k + 1]
+                    # Shift origin to x1 for numerical stability: u0 < 0 < u2
+                    u0 = x0 - x1
+                    u2 = x2 - x1
+                    dy0 = y0 - y1
+                    dy2 = y2 - y1
+                    denom = u0 * u2 * (u0 - u2)
+                    # Quadratic q(u) = y1 + b*u + a*u^2
+                    if abs(denom) > 1e-24:
+                        a_q = (dy0 * u2 - dy2 * u0) / denom
+                        b_q = (dy2 * u0 * u0 - dy0 * u2 * u2) / denom
+                        if a_q < -1e-18:
+                            u_star = -0.5 * b_q / a_q
+                            if u_star < u0:
+                                u_star = u0
+                            elif u_star > u2:
+                                u_star = u2
+                            val_star = y1 + b_q * u_star + a_q * u_star * u_star
+                            if val_star >= y1:
+                                w_max[iz, ir, ia] = val_star
+                                rp_star[iz, ir, ia] = x1 + u_star
+                            else:
+                                w_max[iz, ir, ia] = y1
+                                rp_star[iz, ir, ia] = x1
+                        else:
+                            w_max[iz, ir, ia] = y1
+                            rp_star[iz, ir, ia] = x1
+                    else:
+                        w_max[iz, ir, ia] = y1
+                        rp_star[iz, ir, ia] = x1
+    return w_max, rp_star
+
+
 def build_policy_tensors(sol: GE4DSolution) -> dict:
     """由最终延续价值 EV 构造仿真所需的政策张量，结果缓存在 sol 上。
 
     W4[z, c, a, rp]   = rPi + EV           （不调价价值，rp 为调价前相对价格）
-    Vadj3[z, c, a]    = max_rp W4 - menucost（调价价值）
-    RPstar3[z, c, a]  = argmax_rp W4        （最优重置价，与贝尔曼求解的网格选择一致）
+    Vadj3[z, c, a]    = max_rp W4 - menucost（调价价值；连续模式采用 3 点抛物线亚网格极值）
+    RPstar3[z, c, a]  = argmax_rp W4        （光滑连续重置价，消除 grid snapping）
     """
     cached = getattr(sol, "_policy_tensors", None)
     if cached is not None:
@@ -865,14 +924,20 @@ def build_policy_tensors(sol: GE4DSolution) -> dict:
     p = sol.params
     g = build_ge4d_grids(p, sol.ss, sol.kalman)
     W4 = np.ascontiguousarray(g["rPi"][None, :, :, :] + sol.EV)
-    best_k = np.argmax(W4, axis=3)
+    is_discrete = p.action_mode == "discrete_11"
+    if is_discrete:
+        best_k = np.argmax(W4, axis=3)
+        w_max = np.max(W4, axis=3)
+        rp_star = sol.rp_grid[best_k]
+    else:
+        w_max, rp_star = _parabolic_subgrid_max(W4, sol.rp_grid)
     out = {
         "W4": W4,
-        "Vadj3": np.ascontiguousarray(np.max(W4, axis=3) - g["menucost_rad"][None, :, None]),
-        "RPstar3": np.ascontiguousarray(sol.rp_grid[best_k]),
+        "Vadj3": np.ascontiguousarray(w_max - g["menucost_rad"][None, :, None]),
+        "RPstar3": np.ascontiguousarray(rp_star),
         "menucost_rad": np.ascontiguousarray(g["menucost_rad"]),
         "menu": np.asarray(p.discrete_menu, dtype=np.float64),
-        "discrete": p.action_mode == "discrete_11",
+        "discrete": is_discrete,
     }
     sol._policy_tensors = out
     return out
@@ -1102,22 +1167,227 @@ def _young_split_rp(rp_new: np.ndarray, w: np.ndarray, ia_idx: np.ndarray, rp_gr
         M_out[ia, jp + 1] += w[i] * wp
 
 
+@nb.njit(cache=True)
+def _half_cell_pos_frac(a0: float, a1: float) -> float:
+    """给定半格两端价值差 diff = V_adj - V_stay，返回该半格内触发调价 (diff > 0) 的精确线性比例。"""
+    if a0 > 0.0 and a1 > 0.0:
+        return 1.0
+    if a0 <= 0.0 and a1 <= 0.0:
+        return 0.0
+    denom = abs(a0) + abs(a1)
+    if denom < 1e-30:
+        return 0.5
+    pos = a0 if a0 > 0.0 else a1
+    return pos / denom
+
+
+@nb.njit(cache=True)
+def _smooth_young_eval_continuous(
+    M_a: np.ndarray,
+    z_act: float,
+    c_eff: float,
+    pi_cand: float,
+    theta: float,
+    z_grid: np.ndarray,
+    rad_grid: np.ndarray,
+    rp_grid: np.ndarray,
+    rp_hist: np.ndarray,
+    W4: np.ndarray,
+    Vadj3: np.ndarray,
+    RPstar3: np.ndarray,
+) -> float:
+    """在独立加密均匀网格 rp_hist 上带子格平滑阈值切分评估 CES 价格残差（严格光滑连续，零硬阶跃）。"""
+    n_a, n_h = M_a.shape
+    single_z = z_grid.shape[0] == 1
+    jz, wz = _bracket_nonuniform(z_act, z_grid)
+    jr, wr = _bracket_nonuniform(c_eff, rad_grid)
+    nz = 1 if single_z else 2
+    diff_row = np.empty(n_h, dtype=np.float64)
+    rp_pre_row = np.empty(n_h, dtype=np.float64)
+    for k in range(n_h):
+        rp_pre_row[k] = rp_hist[k] - pi_cand
+
+    agg = 0.0
+    for ia in range(n_a):
+        # 2D interp of Vadj3 & RPstar3 at exact grid node a_grid[ia]
+        v_adj = 0.0
+        rp_star = 0.0
+        for dz in range(nz):
+            tz = 1.0 if single_z else (wz if dz == 1 else 1.0 - wz)
+            for dr in range(2):
+                tr = wr if dr == 1 else 1.0 - wr
+                wzr = tz * tr
+                v_adj += wzr * Vadj3[jz + dz, jr + dr, ia]
+                rp_star += wzr * RPstar3[jz + dz, jr + dr, ia]
+        exp_star = math.exp((1.0 - theta) * rp_star)
+
+        for k in range(n_h):
+            jp, wp = _bracket_nonuniform(rp_pre_row[k], rp_grid)
+            v_stay = 0.0
+            for dz in range(nz):
+                tz = 1.0 if single_z else (wz if dz == 1 else 1.0 - wz)
+                for dr in range(2):
+                    tr = wr if dr == 1 else 1.0 - wr
+                    v_stay += tz * tr * (
+                        (1.0 - wp) * W4[jz + dz, jr + dr, ia, jp]
+                        + wp * W4[jz + dz, jr + dr, ia, jp + 1]
+                    )
+            diff_row[k] = v_adj - v_stay
+
+        for k in range(n_h):
+            w_cell = M_a[ia, k]
+            if w_cell <= 1e-16:
+                continue
+            d_mid = diff_row[k]
+            d_l = 0.5 * (diff_row[k - 1] + d_mid) if k > 0 else d_mid
+            d_r = 0.5 * (d_mid + diff_row[k + 1]) if k < n_h - 1 else d_mid
+            p_adj = 0.5 * _half_cell_pos_frac(d_l, d_mid) + 0.5 * _half_cell_pos_frac(d_mid, d_r)
+            agg += w_cell * (p_adj * exp_star + (1.0 - p_adj) * math.exp((1.0 - theta) * rp_pre_row[k]))
+    return math.log(max(agg, 1e-300)) / (1.0 - theta)
+
+
+@nb.njit(cache=True)
+def _smooth_young_push_continuous(
+    M_a: np.ndarray,
+    z_act: float,
+    c_eff: float,
+    pi_star: float,
+    z_grid: np.ndarray,
+    rad_grid: np.ndarray,
+    rp_grid: np.ndarray,
+    rp_hist: np.ndarray,
+    W4: np.ndarray,
+    Vadj3: np.ndarray,
+    RPstar3: np.ndarray,
+    M_out: np.ndarray,
+) -> Tuple[float, float, float, float]:
+    """在加密均匀网格 rp_hist 上执行带子格平滑切分的 Young 质量推进，并返回 (freq, frac_up, mean_abs_dp, mean_dp_nz)。"""
+    n_a, n_h = M_a.shape
+    M_out[:, :] = 0.0
+    single_z = z_grid.shape[0] == 1
+    jz, wz = _bracket_nonuniform(z_act, z_grid)
+    jr, wr = _bracket_nonuniform(c_eff, rad_grid)
+    nz = 1 if single_z else 2
+    diff_row = np.empty(n_h, dtype=np.float64)
+    rp_pre_row = np.empty(n_h, dtype=np.float64)
+    for k in range(n_h):
+        rp_pre_row[k] = rp_hist[k] - pi_star
+
+    rp_min = rp_hist[0]
+    rp_max = rp_hist[n_h - 1]
+    inv_step = (n_h - 1) / (rp_max - rp_min)
+
+    freq = 0.0
+    up_w = 0.0
+    abs_dp_w = 0.0
+    dp_w = 0.0
+
+    for ia in range(n_a):
+        v_adj = 0.0
+        rp_star = 0.0
+        for dz in range(nz):
+            tz = 1.0 if single_z else (wz if dz == 1 else 1.0 - wz)
+            for dr in range(2):
+                tr = wr if dr == 1 else 1.0 - wr
+                wzr = tz * tr
+                v_adj += wzr * Vadj3[jz + dz, jr + dr, ia]
+                rp_star += wzr * RPstar3[jz + dz, jr + dr, ia]
+
+        pos_s = (rp_star - rp_min) * inv_step
+        if pos_s <= 0.0:
+            js, ws = 0, 0.0
+        elif pos_s >= n_h - 1:
+            js, ws = n_h - 2, 1.0
+        else:
+            js = int(pos_s)
+            ws = pos_s - js
+
+        for k in range(n_h):
+            jp, wp = _bracket_nonuniform(rp_pre_row[k], rp_grid)
+            v_stay = 0.0
+            for dz in range(nz):
+                tz = 1.0 if single_z else (wz if dz == 1 else 1.0 - wz)
+                for dr in range(2):
+                    tr = wr if dr == 1 else 1.0 - wr
+                    v_stay += tz * tr * (
+                        (1.0 - wp) * W4[jz + dz, jr + dr, ia, jp]
+                        + wp * W4[jz + dz, jr + dr, ia, jp + 1]
+                    )
+            diff_row[k] = v_adj - v_stay
+
+        adj_mass_ia = 0.0
+        for k in range(n_h):
+            w_cell = M_a[ia, k]
+            if w_cell <= 1e-16:
+                continue
+            d_mid = diff_row[k]
+            d_l = 0.5 * (diff_row[k - 1] + d_mid) if k > 0 else d_mid
+            d_r = 0.5 * (d_mid + diff_row[k + 1]) if k < n_h - 1 else d_mid
+            p_adj = 0.5 * _half_cell_pos_frac(d_l, d_mid) + 0.5 * _half_cell_pos_frac(d_mid, d_r)
+
+            w_adj = w_cell * p_adj
+            w_stay = w_cell - w_adj
+            if w_adj > 0.0:
+                adj_mass_ia += w_adj
+                dp = rp_star - rp_pre_row[k]
+                freq += w_adj
+                if dp > 0.0:
+                    up_w += w_adj
+                abs_dp_w += w_adj * abs(dp)
+                dp_w += w_adj * dp
+            if w_stay > 0.0:
+                pos_p = (rp_pre_row[k] - rp_min) * inv_step
+                if pos_p <= 0.0:
+                    M_out[ia, 0] += w_stay
+                elif pos_p >= n_h - 1:
+                    M_out[ia, n_h - 1] += w_stay
+                else:
+                    jp2 = int(pos_p)
+                    wp2 = pos_p - jp2
+                    M_out[ia, jp2] += w_stay * (1.0 - wp2)
+                    M_out[ia, jp2 + 1] += w_stay * wp2
+
+        if adj_mass_ia > 0.0:
+            M_out[ia, js] += adj_mass_ia * (1.0 - ws)
+            M_out[ia, js + 1] += adj_mass_ia * ws
+
+    if freq > 1e-12:
+        return freq, up_w / freq, abs_dp_w / freq, dp_w / freq
+    return 0.0, 0.5, 0.0, 0.0
+
+
+def _project_coarse_M_to_hist(M_coarse: np.ndarray, rp_coarse: np.ndarray, rp_hist: np.ndarray) -> np.ndarray:
+    n_a, n_c = M_coarse.shape
+    n_h = rp_hist.shape[0]
+    M_h = np.zeros((n_a, n_h), dtype=np.float64)
+    ia_all = np.repeat(np.arange(n_a, dtype=np.int64), n_c)
+    rp_all = np.tile(rp_coarse, n_a)
+    _young_split_rp(rp_all, M_coarse.ravel(), ia_all, rp_hist, M_h)
+    s = M_h.sum()
+    if s > 0.0:
+        M_h /= s
+    return M_h
+
+
 def simulate_ge_4d_young_path(
     sol: GE4DSolution,
     dS_path: np.ndarray,
     common_cost_path: Optional[np.ndarray] = None,
     n_burn: int = 240,
     policy_fn: Optional[Callable] = None,
+    n_rp_hist: int = 641,
 ) -> dict:
-    """无蒙特卡洛噪声的确定性宏观路径一般均衡（Young 2010 直方图 + 逐期一维出清）。
+    """无蒙特卡洛噪声的确定性宏观路径一般均衡（独立加密 Young 细网格 n_rp_hist=641 + 连续子格阈值切分）。
 
-    先以 dS_t = mu 运行 n_burn 期收敛到“无总量冲击实现”的确定性稳态（企业仍按含总量风险的
-    RE 政策定价），再沿给定 dS_path / common_cost_path 逐期出清。返回值只含给定路径部分。
+    先以 dS_t = mu 运行 n_burn 期收敛到确定性稳态，再沿给定 dS_path / common_cost_path 逐期出清。
     """
     p = sol.params
     kal = sol.kalman
-    if policy_fn is None:
+    use_smooth_cont = (policy_fn is None) and (p.action_mode != "discrete_11")
+    pol = build_policy_tensors(sol) if use_smooth_cont else None
+    if policy_fn is None and not use_smooth_cont:
         policy_fn = make_re_policy_fn(sol)
+
     T = int(dS_path.shape[0])
     if common_cost_path is None:
         common_cost_path = np.zeros(T, dtype=np.float64)
@@ -1125,12 +1395,16 @@ def simulate_ge_4d_young_path(
     full_tau = np.concatenate([np.zeros(n_burn), np.asarray(common_cost_path, dtype=np.float64)])
 
     a_grid, rp_grid = sol.a_grid, sol.rp_grid
-    n_a, n_rp = a_grid.shape[0], rp_grid.shape[0]
-    M = sol.Q_dist.sum(axis=(0, 1))
-    M = M / M.sum()
-    ia_all = np.repeat(np.arange(n_a, dtype=np.int64), n_rp)
+    rp_hist = np.ascontiguousarray(np.linspace(rp_grid[0], rp_grid[-1], n_rp_hist), dtype=np.float64)
+    n_a, n_h = a_grid.shape[0], rp_hist.shape[0]
+    M_coarse = sol.Q_dist.sum(axis=(0, 1))
+    M_coarse = M_coarse / M_coarse.sum()
+    M = _project_coarse_M_to_hist(M_coarse, rp_grid, rp_hist)
+    M_next = np.zeros_like(M)
+
+    ia_all = np.repeat(np.arange(n_a, dtype=np.int64), n_h)
     a_all = a_grid[ia_all]
-    rp_all = np.tile(rp_grid, n_a)
+    rp_all = np.tile(rp_hist, n_a)
     PT = np.ascontiguousarray(sol.Proba.T)
 
     log_P = 0.0
@@ -1141,14 +1415,7 @@ def simulate_ge_4d_young_path(
     hist = {k: np.empty(T_full, dtype=np.float64) for k in keys}
 
     for t in range(T_full):
-        M_a = PT @ M
-        w_all = M_a.ravel()
-        mask = w_all > 1e-14
-        w = w_all[mask] / w_all[mask].sum()
-        a_m = a_all[mask]
-        rp0 = rp_all[mask]
-        ia_m = ia_all[mask]
-
+        M_a = np.ascontiguousarray(PT @ M)
         ds_t = float(full_ds[t])
         tau_t = float(full_tau[t])
         log_S += ds_t
@@ -1158,36 +1425,71 @@ def simulate_ge_4d_young_path(
         x_eff = log_S - log_P + tau_t
         pi_guess = float(_interp2_surf(z_hat, x_eff, sol.G_surf, sol.z_grid, sol.rad_grid))
 
-        def price_residual(pi_cand: float) -> float:
-            rp_new, _ = policy_fn(z_hat, (log_S - log_P - pi_cand) + tau_t, a_m, rp0 - pi_cand)
-            agg = float(np.dot(w, np.exp((1.0 - p.theta) * rp_new)))
-            return math.log(max(agg, 1e-300)) / (1.0 - p.theta)
+        if use_smooth_cont:
+            assert pol is not None
 
-        pi_star = _solve_period_clearing(price_residual, pi_guess)
-        log_P += pi_star
-        c_t = log_S - log_P
-        rp_pre = rp0 - pi_star
-        rp_new, adj = policy_fn(z_hat, c_t + tau_t, a_m, rp_pre)
+            def price_residual(pi_cand: float) -> float:
+                return _smooth_young_eval_continuous(
+                    M_a, z_hat, (log_S - log_P - pi_cand) + tau_t, pi_cand, p.theta,
+                    sol.z_grid, sol.rad_grid, rp_grid, rp_hist,
+                    pol["W4"], pol["Vadj3"], pol["RPstar3"],
+                )
 
-        M = np.zeros((n_a, n_rp), dtype=np.float64)
-        _young_split_rp(rp_new, w, ia_m, rp_grid, M)
-
-        adj_w = w * (adj == 1)
-        freq = float(adj_w.sum())
-        dp = rp_new - rp_pre
-        hist["c"][t] = c_t
-        hist["pi"][t] = pi_star
-        hist["log_P"][t] = log_P
-        hist["z_hat"][t] = z_hat
-        hist["freq"][t] = freq
-        if freq > 1e-12:
-            hist["frac_up"][t] = float(np.sum(adj_w * (dp > 0.0))) / freq
-            hist["mean_abs_dp"][t] = float(np.sum(adj_w * np.abs(dp))) / freq
-            hist["mean_dp_nz"][t] = float(np.sum(adj_w * dp)) / freq
+            pi_star = _solve_period_clearing(price_residual, pi_guess)
+            log_P += pi_star
+            c_t = log_S - log_P
+            freq, frac_up, mean_abs_dp, mean_dp_nz = _smooth_young_push_continuous(
+                M_a, z_hat, c_t + tau_t, pi_star,
+                sol.z_grid, sol.rad_grid, rp_grid, rp_hist,
+                pol["W4"], pol["Vadj3"], pol["RPstar3"], M_next,
+            )
+            M, M_next = M_next, M
+            hist["c"][t] = c_t
+            hist["pi"][t] = pi_star
+            hist["log_P"][t] = log_P
+            hist["z_hat"][t] = z_hat
+            hist["freq"][t] = freq
+            hist["frac_up"][t] = frac_up
+            hist["mean_abs_dp"][t] = mean_abs_dp
+            hist["mean_dp_nz"][t] = mean_dp_nz
         else:
-            hist["frac_up"][t] = 0.5
-            hist["mean_abs_dp"][t] = 0.0
-            hist["mean_dp_nz"][t] = 0.0
+            w_all = M_a.ravel()
+            mask = w_all > 1e-14
+            w = w_all[mask] / w_all[mask].sum()
+            a_m = a_all[mask]
+            rp0 = rp_all[mask]
+            ia_m = ia_all[mask]
+
+            def price_residual(pi_cand: float) -> float:
+                rp_new, _ = policy_fn(z_hat, (log_S - log_P - pi_cand) + tau_t, a_m, rp0 - pi_cand)
+                agg = float(np.dot(w, np.exp((1.0 - p.theta) * rp_new)))
+                return math.log(max(agg, 1e-300)) / (1.0 - p.theta)
+
+            pi_star = _solve_period_clearing(price_residual, pi_guess)
+            log_P += pi_star
+            c_t = log_S - log_P
+            rp_pre = rp0 - pi_star
+            rp_new, adj = policy_fn(z_hat, c_t + tau_t, a_m, rp_pre)
+
+            M = np.zeros((n_a, n_h), dtype=np.float64)
+            _young_split_rp(rp_new, w, ia_m, rp_hist, M)
+
+            adj_w = w * (adj == 1)
+            freq = float(adj_w.sum())
+            dp = rp_new - rp_pre
+            hist["c"][t] = c_t
+            hist["pi"][t] = pi_star
+            hist["log_P"][t] = log_P
+            hist["z_hat"][t] = z_hat
+            hist["freq"][t] = freq
+            if freq > 1e-12:
+                hist["frac_up"][t] = float(np.sum(adj_w * (dp > 0.0))) / freq
+                hist["mean_abs_dp"][t] = float(np.sum(adj_w * np.abs(dp))) / freq
+                hist["mean_dp_nz"][t] = float(np.sum(adj_w * dp)) / freq
+            else:
+                hist["frac_up"][t] = 0.5
+                hist["mean_abs_dp"][t] = 0.0
+                hist["mean_dp_nz"][t] = 0.0
 
     out = {k: v[n_burn:].copy() for k, v in hist.items()}
     out["log_P"] = out["log_P"] - hist["log_P"][n_burn - 1] if n_burn > 0 else out["log_P"]
