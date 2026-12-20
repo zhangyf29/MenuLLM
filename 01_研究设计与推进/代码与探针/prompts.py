@@ -3,10 +3,13 @@ MenuLLM — CS2026 风格企业定价提示词库（Model C 一般均衡环境�
 =======================================================================
 严格遵循 Coppola & Schaab (2026, Appendix A) 的受控结构替换规范：
 1. 固定经济环境与参数：2024 年美元尺度（稳态月营收 $100,000，基准售价 $100.00，
-   基准单位成本 $75.00，需求弹性 4，中间品份额 70%，劳动份额 30%，稳态菜单成本 $2,125）。
+   基准单位成本 $75.00，需求弹性 4，中间品份额 70%，劳动份额 30%，GE-v3 校准稳态菜单成本 $2,117）。
 2. 彻底去术语化、匿名去日期、不贴行业标签，严禁向 LLM 泄露 RE 卡尔曼后验 z_hat_t，
-   且显式禁止刻意复现任何命名实证结果。
-3. 行动菜单严格对齐 ge_4d_persistent_solver.py 的 11 档对称离散菜单：
+   且显式禁止刻意复现任何命名实证结果；严格对齐 CS2026 信息对称性（提供持久趋势创新
+   sigma_u 年化分位数与信噪比刻度，删去预计算 3 个月年化均值，默认无静态利润表 no_hint，
+   并将口头利润非对称提示拆为可消融开关）。
+3. 行动菜单严格对齐 ge_4d_persistent_solver.py 的 11 档对称离散菜单（底层对数加法 exp(dp/100)，
+   ±20% 对应算术变动 +22.14% / -18.13%）：
    [-20, -15, -10, -6, -3, 0, +3, +6, +10, +15, +20] (%).
 4. 支持：
    - 完整决策（预期 + 定价同步输出）
@@ -44,7 +47,7 @@ class FirmFinancialSnapshot:
     y_scale: float                # Y_t / Y_ss
     mc_macro_ratio: float         # mc_macro / mc_macro_ss
     menu_cost_usd: float          # fixed repricing cost in 2024 USD
-    cost_wedge_pct: float = 0.0   # extra permanent/common cost shock (e.g., +10.0 or -10.0)
+    cost_wedge_pct: float = 0.0   # PE-only firm-level permanent unit cost shock (DO NOT pass raw GE tau here; GE tau enters mc_macro_ratio with elasticity 1-sm=0.30)
     history_pi_monthly_pct: Sequence[float] = ()
     history_ds_monthly_pct: Sequence[float] = ()
     upcoming_event: str = "none."
@@ -72,18 +75,20 @@ class FirmFinancialSnapshot:
 
 
 def build_system_prompt(
-    menu_cost_usd: float = 2125.0,
+    menu_cost_usd: float = 2117.0,
     manager_type: str = "regular",
     mode: str = "full",
     menu_order: str = "asc",
+    include_asymmetry_hint: bool = False,
 ) -> str:
-    """构造 CS2026 风格的 System Prompt。
+    """构造 CS2026 风格的 System Prompt（GE-v3 信息对称修订版）。
 
     Args:
-        menu_cost_usd: 当期名义调价固定成本（2024 美元）
+        menu_cost_usd: 当期名义调价固定成本（2024 美元，默认 GE-v3 精确校准 $2,117）
         manager_type: "regular" 或 "proactive"（极简单段前置，对标 CS2026 impatient type）
         mode: "full"（预期+定价）或 "fixed_expectation"（锁定通胀预期，仅决策定价）或 "followup"
         menu_order: "asc"（-20 到 +20）或 "desc"（+20 到 -20，用于 Nagel 顺序稳健性）
+        include_asymmetry_hint: 是否保留原版 L115 口头利润非对称提示（默认 False，用于删除 vs 保留消融）
     """
     firm_phrase = "a typical US firm manager" if manager_type == "regular" else "a US firm manager"
     this_phrase = "this typical US firm manager" if manager_type == "regular" else "this US firm manager"
@@ -101,6 +106,13 @@ def build_system_prompt(
     menu_vals = DISCRETE_MENU_PCT if menu_order == "asc" else tuple(reversed(DISCRETE_MENU_PCT))
     menu_str = ", ".join(f"{v:+d}" if v != 0 else "0" for v in menu_vals)
 
+    asym_sentence = (
+        " Setting your price too low below this target hurts your profit margin more steeply "
+        "than setting it slightly too high by the same percentage."
+        if include_asymmetry_hint
+        else ""
+    )
+
     core = f"""{prefix}You are simulating the monthly pricing decisions of {firm_phrase} in real time. Each month you decide whether to keep your posted price unchanged or pay a fixed repricing cost to adjust your price. Your decisions should reflect how {this_phrase} would actually reason about prices, costs, customers, and inflation in practice, given the environment and information below. Do not try to reproduce a named empirical result. You are a human decision-maker with all the cognitive biases and heuristics that come with it.
 
 All dollar amounts are stated in real 2024 dollars relative to the current economy-wide price index (set at $100.00 this month). The demand, cost, repricing fee, and macroeconomic rules described below are your firm's entire operating environment, and they do not change unless explicitly stated.
@@ -112,7 +124,7 @@ Your firm sells a differentiated product in a large economy of similar firms. In
 Customers switch smoothly between you and competitors when your price differs from the economy-wide average price ($100.00):
 - Every 1% increase in your price relative to the economy-wide average lowers your unit sales by roughly 4%.
 - Every 1% decrease in your price relative to the economy-wide average raises your unit sales by roughly 4%.
-- Because of this 4-to-1 demand elasticity, if changing prices were free, your single-month profit-maximizing price would always be 33.3% above your current unit production cost (for example, $100.00 when unit cost is $75.00, earning $25,000 in monthly operating profit). Setting your price too low below this target hurts your profit margin more steeply than setting it slightly too high by the same percentage.
+- Because of this 4-to-1 demand elasticity, if changing prices were free, your single-month profit-maximizing price would always be 33.3% above your current unit production cost (for example, $100.00 when unit cost is $75.00, earning $25,000 in monthly operating profit).{asym_sentence}
 - Your unit sales also move proportionally with economy-wide real demand (when economy-wide demand is 2% above normal, your unit sales at any given relative price are 2% higher).
 
 # Your production costs
@@ -130,7 +142,10 @@ Your nominal posted price stays fixed from month to month unless you pay a one-t
 
 # Economy-wide inflation environment
 
-Over the long run, economy-wide inflation averages about 3.3% per year (roughly 0.28% per month). However, the underlying trend rate of nominal spending growth and inflation can drift persistently over time (remaining elevated or subdued for many months or years), and each month also includes noisy temporary fluctuations of about ±0.6 percentage points around the underlying trend. You do not observe the hidden underlying trend directly; you only observe recent monthly readings of economy-wide inflation and spending growth, along with any explicitly announced upcoming events.
+Over the long run, economy-wide inflation averages 3.36% per year (0.28% per month). Actual monthly nominal spending growth and inflation equal an unobserved persistent underlying trend plus a large temporary monthly noise shock:
+- Underlying trend: The hidden trend is very persistent (about 99% of any deviation from 3.36% carries over from one month to the next), but it moves very gradually. In any single month, a new shock shifts the underlying monthly trend rate by only about ±0.032 percentage points (roughly ±0.39 percentage points annualized); cumulated over a full 12-month year, the underlying annualized trend shifts by less than 1.3 percentage points about two-thirds of the time and less than 2.5 percentage points about 19 times out of 20. Across decades, the underlying annualized trend stays within roughly 0.6% to 6.1% about two-thirds of the time.
+- Temporary monthly noise: On top of that slow-moving trend, each individual month experiences an independent temporary fluctuation with a typical size of ±0.60 percentage points in that month (roughly 18 to 19 times larger than a single month's trend shift; about two in three monthly noise shocks are within ±0.60 percentage points and 19 in 20 are within ±1.20 percentage points). Because temporary monthly noise is much larger than monthly trend drift, a single high or low monthly reading is mostly temporary noise, whereas sustained deviations over many months are stronger evidence that the underlying trend has shifted.
+- You do not observe the hidden underlying trend directly; you only observe recent monthly readings of economy-wide inflation and spending growth, along with any explicitly announced upcoming events.
 
 # Available pricing actions
 
@@ -182,9 +197,10 @@ def build_user_prompt(
     snap: FirmFinancialSnapshot,
     mode: str = "full",
     template: str = "A",
-    include_profit_hint: bool = True,
+    include_profit_hint: bool = False,
+    include_3m_avg: bool = False,
 ) -> str:
-    """构造月度状态 User Prompt。支持三套中性排版模板 (A 标准叙述 / B 表格清单 / C 倒序菜单提示) 与去静态利润表消融。"""
+    """构造月度状态 User Prompt。支持三套中性排版模板 (A 标准叙述 / B 表格清单 / C 倒序菜单提示)、默认无静态利润参考表 (no_hint) 与无预计算 3 月均值。"""
     p_cur = snap.current_price_usd
     mc_cur = snap.unit_mc_usd
     p_opt = snap.flex_opt_price_usd
@@ -213,8 +229,8 @@ def build_user_prompt(
         hist_block = "\n".join(hist_lines)
         recent_ann = 12.0 * (sum(snap.history_pi_monthly_pct[-3:]) / min(3, n))
     else:
-        hist_block = "  - Stable recent history: economy-wide inflation near +0.28%/month (+3.3%/year)."
-        recent_ann = 3.3
+        hist_block = "  - Stable recent history: economy-wide inflation near +0.28%/month (+3.36%/year)."
+        recent_ann = 3.36
 
     if mode == "fixed_expectation" and snap.fixed_expected_inflation_12m_pct is not None:
         macro_section = (
@@ -227,9 +243,10 @@ def build_user_prompt(
             '{"adjust_price": ..., "price_change_pct": ...}.'
         )
     else:
+        avg_suffix = f"; 3-month annualized inflation average {recent_ann:+.1f}%" if include_3m_avg else ""
         macro_section = (
-            f"Recent economy-wide monthly data (last {len(snap.history_pi_monthly_pct) or 6} months; "
-            f"3-month annualized inflation average {recent_ann:+.1f}%):\n{hist_block}"
+            f"Recent economy-wide monthly data (last {len(snap.history_pi_monthly_pct) or 6} months"
+            f"{avg_suffix}):\n{hist_block}"
         )
         question_line = (
             "What is your 12-month economy-wide inflation forecast (point estimate and 7-bin probabilities), "
@@ -301,7 +318,11 @@ Known upcoming events: {snap.upcoming_event}
 {question_line}"""
 
 
-def build_followup_user_prompt(original_user_prompt: str, decision_json: Dict[str, Any]) -> str:
+def build_followup_user_prompt(
+    original_user_prompt: str,
+    decision_json: Dict[str, Any],
+    menu_cost_usd: float = 2117.0,
+) -> str:
     """对齐 CS2026 Appendix A.3 与 Blinder (1998) / Fabiani (2006) 的决策后独立机制追问。"""
     return f"""{original_user_prompt}
 
@@ -310,7 +331,7 @@ Your exact preceding response:
 
 FOLLOW-UP QUESTIONS (Codes: 0 = Not at all relevant; 1 = Somewhat relevant; 2 = Very relevant; 3 = Extremely relevant).
 Do not change your decision. Rate how relevant each reason was for the pricing decision you just made, and provide a brief 1-2 sentence explanation:
-- reason_menu_cost: The fixed repricing cost ($2,125) outweighs the short-term gain from changing price now.
+- reason_menu_cost: The fixed repricing cost (${menu_cost_usd:,.0f}) outweighs the short-term gain from changing price now.
 - reason_wait_and_see: Uncertainty about whether recent cost or inflation changes are persistent makes it better to wait and see.
 - reason_customer_antagonism: Changing prices frequently or cutting/raising prices abruptly risks alienating customers or disturbing price expectations.
 - reason_competitor_coordination: Competitors' prices and economy-wide intermediate costs have not clearly moved enough yet to justify moving first.
@@ -318,6 +339,15 @@ Do not change your decision. Rate how relevant each reason was for the pricing d
 - reason_asymmetric_downward: Cutting posted prices is less urgent or less attractive than raising prices when facing similar-sized cost shifts.
 
 Respond with ONLY a JSON object containing the six integer ratings (0-3) and a short string field "brief_rationale"."""
+
+
+def normalize_inflation_bins(bins: Sequence[float]) -> List[float]:
+    """将通过 [95, 105] 校验的 7 档通胀概率箱精确归一化为总和 100.0。"""
+    vals = [max(0.0, float(x)) for x in bins]
+    tot = sum(vals)
+    if tot <= 0.0:
+        return [100.0 / len(vals)] * len(vals)
+    return [100.0 * v / tot for v in vals]
 
 
 def validate_full_response(obj: Dict[str, Any]) -> bool:
