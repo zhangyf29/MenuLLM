@@ -182,8 +182,9 @@ def build_user_prompt(
     snap: FirmFinancialSnapshot,
     mode: str = "full",
     template: str = "A",
+    include_profit_hint: bool = True,
 ) -> str:
-    """构造月度状态 User Prompt。支持三套中性排版模板 (A 标准叙述 / B 表格清单 / C 倒序菜单提示)。"""
+    """构造月度状态 User Prompt。支持三套中性排版模板 (A 标准叙述 / B 表格清单 / C 倒序菜单提示) 与去静态利润表消融。"""
     p_cur = snap.current_price_usd
     mc_cur = snap.unit_mc_usd
     p_opt = snap.flex_opt_price_usd
@@ -246,6 +247,16 @@ def build_user_prompt(
 
     if template == "B":
         # Compact structured ledger format (neutral alternative template for Nagel 2026 check)
+        if not include_profit_hint:
+            return f"""MONTHLY FIRM LEDGER (2024 USD, Economy Price Index = $100.00)
+- Current posted price: ${p_cur:.2f} ({100.0*(math.exp(snap.rp_cur)-1.0):+.1f}% vs economy average)
+- Current unit production cost: ${mc_cur:.2f} (firm-specific cost component {a_cost_pct:+.1f}% vs normal; 70% intermediate inputs, 30% labor)
+- Economy-wide real demand: {c_pct:+.1f}% vs normal
+- Fixed repricing fee for any price change: ${snap.menu_cost_usd:,.0f}{cost_shock_line}
+- {macro_section}
+- Known upcoming events: {snap.upcoming_event}
+
+{question_line}"""
         return f"""MONTHLY FIRM LEDGER (2024 USD, Economy Price Index = $100.00)
 - Current posted price: ${p_cur:.2f} ({100.0*(math.exp(snap.rp_cur)-1.0):+.1f}% vs economy average)
 - Current unit production cost: ${mc_cur:.2f} (firm-specific cost component {a_cost_pct:+.1f}% vs normal; 70% intermediate inputs, 30% labor)
@@ -255,6 +266,20 @@ def build_user_prompt(
 - Fixed repricing fee for any price change: ${snap.menu_cost_usd:,.0f} (single-month operating profit at nearest menu price ${p_near:.2f} [{nearest_dp:+d}%] before fee is ${pi_near:,.0f}, a 1-month gross difference of ${static_gain_usd:+,.0f}){cost_shock_line}
 - {macro_section}
 - Known upcoming events: {snap.upcoming_event}
+
+{question_line}"""
+
+    if not include_profit_hint:
+        return f"""This month's operating report for your firm:
+
+Your current posted price is ${p_cur:.2f}, compared with the economy-wide average price of $100.00 (your price is {100.0*(math.exp(snap.rp_cur)-1.0):+.1f}% relative to the economy average).
+Economy-wide real demand is currently {c_pct:+.1f}% relative to normal.
+Your current unit production cost is ${mc_cur:.2f} (normal is $75.00; your firm-specific cost component is currently {a_cost_pct:+.1f}% relative to normal).{cost_shock_line}
+Any price change from the 11-option menu incurs a one-time fixed repricing fee of ${snap.menu_cost_usd:,.0f} this month, while keeping your price unchanged costs $0.
+
+{macro_section}
+
+Known upcoming events: {snap.upcoming_event}
 
 {question_line}"""
 

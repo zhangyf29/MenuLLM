@@ -239,7 +239,7 @@ class CachedGeminiClient:
             cached = self._cache.get(key)
             if cached is not None:
                 self.stats["cache_hits"] += 1
-                return cached
+                return {**cached, "task_id": req.task_id, "rep_idx": req.rep_idx}
 
         last_err = ""
         for attempt in range(self.max_retries):

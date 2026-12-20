@@ -1,0 +1,2250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MenuLLM · 研究总览、理论贡献与模型交互看板</title>
+<style>
+  :root {
+    --bg: #f6f3ec;
+    --surface: #ffffff;
+    --surface-soft: #faf8f3;
+    --ink: #1b2230;
+    --ink-soft: #434d5f;
+    --muted: #6c7686;
+    --line: #e2dcd0;
+    --line-strong: #cfc6b5;
+    --accent: #9e3b2e;
+    --accent-soft: #f9ece9;
+    --blue: #225478;
+    --blue-soft: #eaf2f8;
+    --teal: #216e63;
+    --teal-soft: #e7f4f1;
+    --gold: #9a6518;
+    --gold-soft: #fbf4e6;
+    --mono: "Cascadia Code", "Consolas", "SFMono-Regular", monospace;
+    --sans: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    --serif: "Georgia", "Cambria", "Songti SC", "SimSun", serif;
+    --shadow: 0 6px 24px rgba(27, 34, 48, 0.06);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.72;
+    -webkit-font-smoothing: antialiased;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 268px 1fr;
+    min-height: 100vh;
+  }
+  /* Sidebar */
+  aside {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: #19212e;
+    color: #e6e2d8;
+    padding: 24px 18px 30px;
+    border-right: 1px solid rgba(255,255,255,0.08);
+  }
+  .brand {
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    padding-bottom: 15px;
+    margin-bottom: 16px;
+  }
+  .brand-code {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #f0b699;
+    background: rgba(158,59,46,0.34);
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 17.5px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.35;
+  }
+  .brand p {
+    margin: 6px 0 0;
+    font-size: 11.8px;
+    color: #a9b2c2;
+    line-height: 1.5;
+  }
+  .nav-group-title {
+    font-size: 10.8px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #8490a3;
+    margin: 16px 0 7px;
+    font-weight: 600;
+  }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7.5px 10px;
+    margin-bottom: 3px;
+    border-radius: 6px;
+    color: #d6dce6;
+    text-decoration: none;
+    font-size: 13px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .nav-link:hover, .nav-link.active {
+    background: rgba(255,255,255,0.11);
+    color: #fff;
+  }
+  .nav-link .pill {
+    font-size: 10px;
+    font-family: var(--mono);
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: rgba(255,255,255,0.12);
+    color: #cbd5e1;
+  }
+  .sidebar-foot {
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.10);
+    font-size: 11.5px;
+    color: #9ba6b8;
+    line-height: 1.58;
+  }
+
+  /* Main */
+  main {
+    padding: 32px 42px 76px;
+    max-width: 1240px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .hero {
+    background: linear-gradient(135deg, #ffffff 0%, #faf6ee 100%);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 26px 30px;
+    box-shadow: var(--shadow);
+    margin-bottom: 28px;
+  }
+  .hero h2 {
+    margin: 0 0 8px;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .hero .subtitle {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 14px;
+    max-width: 920px;
+  }
+  .status-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 13px 15px;
+  }
+  .kpi-label {
+    font-size: 11.8px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .kpi-val {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .kpi-sub {
+    font-size: 11.6px;
+    color: var(--ink-soft);
+    margin-top: 4px;
+    line-height: 1.48;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 10.8px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 99px;
+    vertical-align: middle;
+  }
+  .b-done { background: var(--teal-soft); color: var(--teal); }
+  .b-ready { background: var(--blue-soft); color: var(--blue); }
+  .b-wait { background: var(--gold-soft); color: var(--gold); }
+  .b-next { background: var(--accent-soft); color: var(--accent); }
+
+  /* Sections & Major Column Switching */
+  section { margin-bottom: 36px; scroll-margin-top: 16px; }
+  body.col-mode main > section { display: none; }
+  body.col-mode main > section.col-active { display: block; animation: fadeCol 0.18s ease-out; }
+  @keyframes fadeCol { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .col-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    background: rgba(246, 243, 236, 0.96);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 9px 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 14px rgba(27, 34, 48, 0.05);
+  }
+  .col-btn {
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink-soft);
+    padding: 6.5px 12px;
+    border-radius: 7px;
+    font-size: 12.6px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .col-btn:hover { border-color: var(--ink); color: var(--ink); }
+  .col-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .col-mode-toggle {
+    margin-left: auto;
+    border: 1px dashed var(--blue);
+    background: var(--blue-soft);
+    color: var(--blue);
+    padding: 6px 11px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .col-mode-toggle:hover { background: var(--blue); color: #fff; }
+  .qa-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    border-radius: 11px;
+    padding: 18px 22px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 10px rgba(27,34,48,0.03);
+    font-size: 13.7px;
+    color: var(--ink-soft);
+  }
+  .qa-card.blue { border-left-color: var(--blue); }
+  .qa-card.teal { border-left-color: var(--teal); }
+  .qa-card h4 {
+    margin: 0 0 10px;
+    font-size: 15.6px;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .qa-card p { margin: 0 0 9px; line-height: 1.72; }
+  .qa-card p:last-child { margin-bottom: 0; }
+  .qa-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+    margin-top: 10px;
+  }
+  .qa-mini {
+    background: var(--surface-soft);
+    border: 1px solid #e6dfd2;
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 13px;
+  }
+  .qa-mini strong { display: block; color: var(--ink); margin-bottom: 4px; font-size: 13.5px; }
+  .sec-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+  }
+  .sec-head h3 { margin: 0; font-size: 19px; font-weight: 700; }
+  .sec-head span { font-size: 12.5px; color: var(--muted); }
+
+  /* Prose & Editorial Cards */
+  .prose-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 20px 24px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 10px rgba(27,34,48,0.03);
+    font-size: 13.8px;
+    color: var(--ink-soft);
+  }
+  .prose-card h4 {
+    margin: 0 0 10px;
+    font-size: 15.2px;
+    color: var(--ink);
+  }
+  .prose-card p { margin: 0 0 11px; }
+  .prose-card p:last-child { margin-bottom: 0; }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .lim-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--gold);
+    border-radius: 10px;
+    padding: 15px 18px;
+    font-size: 13.3px;
+    color: var(--ink-soft);
+  }
+  .lim-card.critical { border-top-color: var(--accent); }
+  .lim-card.blue { border-top-color: var(--blue); }
+  .lim-card.teal { border-top-color: var(--teal); }
+  .lim-card h5 {
+    margin: 0 0 7px;
+    font-size: 14px;
+    color: var(--ink);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .lim-card p { margin: 0; line-height: 1.65; }
+
+  /* Primer / Beginner Guide Visuals */
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 13px;
+  }
+  .primer-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 16px 19px;
+    font-size: 13.4px;
+    color: var(--ink-soft);
+    box-shadow: 0 2px 10px rgba(27,34,48,0.03);
+  }
+  .primer-card .p-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 99px;
+    margin-bottom: 8px;
+    background: var(--blue-soft);
+    color: var(--blue);
+  }
+  .primer-card.accent .p-tag { background: var(--accent-soft); color: var(--accent); }
+  .primer-card.teal .p-tag { background: var(--teal-soft); color: var(--teal); }
+  .primer-card.gold .p-tag { background: var(--gold-soft); color: var(--gold); }
+  .primer-card h5 {
+    margin: 0 0 7px;
+    font-size: 14.6px;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+  .primer-card p { margin: 0 0 8px; line-height: 1.68; }
+  .primer-card p:last-child { margin-bottom: 0; }
+  .primer-takeaway {
+    margin-top: 9px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--line);
+    font-size: 12.5px;
+    color: var(--ink);
+  }
+  .flow-band {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 14px 0 16px;
+  }
+  .flow-step {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--blue);
+    border-radius: 10px;
+    padding: 13px 14px;
+    font-size: 12.8px;
+    color: var(--ink-soft);
+  }
+  .flow-step.s2 { border-top-color: var(--accent); }
+  .flow-step.s3 { border-top-color: var(--teal); }
+  .flow-step.s4 { border-top-color: var(--gold); }
+  .flow-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .flow-step strong {
+    display: block;
+    font-size: 13.6px;
+    color: var(--ink);
+    margin-bottom: 5px;
+  }
+
+  /* Progress stepper */
+  .stage-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stage-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 13px;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+  }
+  .stage-card:hover { transform: translateY(-2px); border-color: var(--blue); }
+  .stage-card.active {
+    border: 2px solid var(--accent);
+    background: #fffdfb;
+    box-shadow: var(--shadow);
+  }
+  .stage-num { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .stage-title { font-size: 13.2px; font-weight: 700; margin-bottom: 6px; line-height: 1.35; }
+  .stage-bar { height: 6px; background: #eae5da; border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .stage-bar > div { height: 100%; background: var(--teal); border-radius: 99px; }
+  .stage-detail {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 22px;
+  }
+  .check-list {
+    list-style: none;
+    padding: 0;
+    margin: 10px 0 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+    gap: 8px 18px;
+  }
+  .check-list li {
+    font-size: 13.3px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--ink-soft);
+  }
+  .dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    flex: 0 0 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    margin-top: 3px;
+  }
+  .dot-done { background: var(--teal-soft); color: var(--teal); }
+  .dot-wait { background: var(--gold-soft); color: var(--gold); }
+  .dot-todo { background: #edf0f4; color: var(--muted); }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .tab-btn {
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink-soft);
+    padding: 7.5px 14px;
+    border-radius: 8px;
+    font-size: 13.2px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { border-color: var(--ink); color: var(--ink); }
+  .tab-btn.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* Equation Cards */
+  .eq-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--blue);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 10px rgba(27,34,48,0.03);
+  }
+  .eq-card.accent { border-left-color: var(--accent); }
+  .eq-card.teal { border-left-color: var(--teal); }
+  .eq-card.gold { border-left-color: var(--gold); }
+  .eq-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .eq-title { font-size: 14.5px; font-weight: 700; color: var(--ink); }
+  .eq-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .eq-num {
+    font-family: var(--mono);
+    font-size: 11.2px;
+    font-weight: 700;
+    background: #eef1f5;
+    color: var(--ink);
+    padding: 2px 8px;
+    border-radius: 5px;
+  }
+  .code-ref {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--blue-soft);
+    color: var(--blue);
+    padding: 2px 8px;
+    border-radius: 5px;
+  }
+  .math-box {
+    background: var(--surface-soft);
+    border: 1px solid #ebe5d8;
+    border-radius: 8px;
+    padding: 13px 16px;
+    overflow-x: auto;
+    text-align: center;
+    font-family: var(--serif);
+    font-size: 16.5px;
+    color: #111827;
+  }
+  math { font-size: 1.06em; }
+  .eq-explain { margin-top: 10px; font-size: 13.4px; color: var(--ink-soft); }
+  details.eq-drawer { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
+  details.eq-drawer summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--blue); user-select: none; }
+  .sym-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 6px 14px;
+    margin-top: 8px;
+    font-size: 12.8px;
+    color: var(--ink-soft);
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: #f1eee7;
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--accent);
+  }
+
+  /* Tables */
+  .table-wrap {
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin-bottom: 14px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+  th, td { padding: 8.5px 11px; border-bottom: 1px solid #ece7dc; text-align: left; vertical-align: top; }
+  th { background: #f4f0e6; font-weight: 700; color: var(--ink); white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fcfbf8; }
+  tr.panel-row td {
+    background: #eef2f6;
+    font-weight: 700;
+    color: var(--blue);
+    font-size: 12.5px;
+  }
+  .num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+  .center { text-align: center; }
+  .hl-teal { color: var(--teal); font-weight: 700; }
+  .hl-accent { color: var(--accent); font-weight: 700; }
+  .hl-blue { color: var(--blue); font-weight: 700; }
+
+  /* Interactive Simulator */
+  .sim-box {
+    display: grid;
+    grid-template-columns: 335px 1fr;
+    gap: 20px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px 22px;
+    box-shadow: var(--shadow);
+  }
+  .slider-row { margin-bottom: 12px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 12.8px; margin-bottom: 3px; }
+  .slider-head strong { font-family: var(--mono); color: var(--accent); }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .sim-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .sim-kpi { background: var(--surface-soft); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; }
+  .sim-kpi .k { font-size: 11.2px; color: var(--muted); }
+  .sim-kpi .v { font-size: 16px; font-weight: 700; font-family: var(--mono); color: var(--ink); }
+  .chart-svg { width: 100%; height: 245px; background: #fcfbf8; border: 1px solid #ebe5d8; border-radius: 8px; }
+
+  /* Callouts & Commands */
+  .callout {
+    background: var(--gold-soft);
+    border: 1px solid #e7d2a7;
+    border-left: 4px solid var(--gold);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 12px;
+    font-size: 13.3px;
+    color: var(--ink-soft);
+  }
+  .callout.red { background: var(--accent-soft); border-color: #e6bfb9; border-left-color: var(--accent); }
+  .callout.blue { background: var(--blue-soft); border-color: #c3d9ea; border-left-color: var(--blue); }
+  .callout.teal { background: var(--teal-soft); border-color: #b7ddd6; border-left-color: var(--teal); }
+  .cmd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; }
+  .cmd-card {
+    background: #1b2230;
+    color: #edf2f7;
+    border-radius: 10px;
+    padding: 13px 15px;
+    font-family: var(--mono);
+    font-size: 11.8px;
+  }
+  .cmd-label {
+    font-family: var(--sans);
+    font-size: 12px;
+    color: #9fb0c7;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .copy-btn {
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    padding: 3px 8px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .copy-btn:hover { background: rgba(255,255,255,0.22); }
+  .file-load-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--blue-soft);
+    border: 1px solid #c3d9ea;
+    border-radius: 10px;
+    padding: 11px 16px;
+    margin-bottom: 14px;
+    font-size: 12.8px;
+  }
+  .upload-btn {
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    padding: 6.5px 13px;
+    border-radius: 7px;
+    font-size: 12.2px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .upload-btn:hover { opacity: 0.92; }
+
+  @media (max-width: 1020px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { position: relative; height: auto; }
+    main { padding: 20px 16px 52px; }
+    .status-strip, .stage-grid, .sim-box, .grid-2, .grid-3, .flow-band, .qa-grid-4 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body class="col-mode">
+<div class="layout">
+  <aside>
+    <div class="brand">
+      <div class="brand-code">MenuLLM · GE-v3 Sealed</div>
+      <h1>企业通胀预期与状态依赖定价</h1>
+      <p>Menu Costs, Inflation Expectations, and AI Price-Setters · 唯一主入口交互总览</p>
+    </div>
+
+    <div class="nav-group-title">大栏目切换</div>
+    <a class="nav-link active" href="#sec-primer" data-col="sec-primer">零、小白导读与三问速懂 <span class="pill">入口</span></a>
+    <a class="nav-link" href="#sec-contrib" data-col="sec-contrib">一、理论定位与文献对标 <span class="pill">贡献/局限</span></a>
+    <a class="nav-link" href="#sec-progress" data-col="sec-progress">二、研究总进度与门槛 <span class="pill">Stage 1完</span></a>
+    <a class="nav-link" href="#sec-results" data-col="sec-results">三、五方封版与探针结果 <span class="pill">GE-v3</span></a>
+    <a class="nav-link" href="#sec-formulas" data-col="sec-formulas">四、全部数学模型方程 <span class="pill">Eq. 1–25</span></a>
+    <a class="nav-link" href="#sec-prompts" data-col="sec-prompts">五、提示词与 CS 2026 对照 <span class="pill">prompts.py</span></a>
+    <a class="nav-link" href="#sec-simulator" data-col="sec-simulator">六、四线交互公式实验室 <span class="pill">实时算</span></a>
+    <a class="nav-link" href="#sec-commands" data-col="sec-commands">七、代码审计与命令台 <span class="pill">复现</span></a>
+
+    <div class="sidebar-foot">
+      <div><strong>维护约定</strong>：本 HTML 看板为项目唯一长期更新主入口（100% 离线可用），后续进展、公式与实验结果直接写入本页，不再新增零散 Markdown 总结文档。</div>
+      <div style="margin-top:8px;"><strong>当前状态</strong>：GE-v3 五方纯理论（含双参数 <code>Diag+Cog</code> 两组）独立审计 <strong>PASS</strong>；阶段 1 探针与消融完成；提示词修改清单已登记，待修后启动阶段 2 动态一般均衡。</div>
+      <div style="margin-top:6px;"><strong>更新日期</strong>：2026-12-20（GE-v3 五方纯理论封版 + 零门槛导读）</div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- Hero -->
+    <div class="hero">
+      <h2>MenuLLM 研究总览、理论贡献与模型交互看板</h2>
+      <p class="subtitle">
+        在严格锁定 Nakamura &amp; Steinsson (2010, <em>QJE</em>；含 2021 勘误与中间品份额 <math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math>) 一般均衡菜单成本底座的前提下，构建“一般均衡公共信息主干（Model C, <code>rho099</code>）+ 局部均衡私人信息辅助模块（Model D）”双轨受控实验台，并行对比标准理性预期（RE）、单参数诊断预期（Diag）、单参数认知贴现（Cog）与冻结前沿大语言模型（LLM）。
+      </p>
+
+      <div class="status-strip">
+        <div class="kpi">
+          <div class="kpi-label">阶段 0A · NS (2010) 底座锚定</div>
+          <div class="kpi-val">0.6854 <span class="badge b-done">四位一致</span></div>
+          <div class="kpi-sub">14 部门 MATLAB R2024a 与 Python 四轨零误差对账，修正官方 3 处代码隐患</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">阶段 0B · GE-v3 五方纯理论</div>
+          <div class="kpi-val">RE/Diag/Cog/D+C <span class="badge b-done">审计 PASS</span></div>
+          <div class="kpi-sub">双机全分辨率封版 5 组纯理论（含 <code>Diag+Cog</code> 0.5/1.0），划清纯参数模型硬边界</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">阶段 1 · LLM 探针与双消融</div>
+          <div class="kpi-val">100% 合法 <span class="badge b-done">收尾完成</span></div>
+          <div class="kpi-sub"><code>no_hint</code> 去利润表与 C2 三重边界通过，99 次连通测试排清阶段 2 雷区</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">阶段 2 · 正式动态一般均衡</div>
+          <div class="kpi-val">已过 1/3 门槛 <span class="badge b-next">待修提示词</span></div>
+          <div class="kpi-sub"><code>Diag+Cog</code> 已完；下一步批量修 <code>prompts.py</code> 并升级二维出清后跑全量赛马</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Major Column Switcher Bar -->
+    <div class="col-bar" id="colBar">
+      <button class="col-btn active" data-col="sec-primer">零、小白导读</button>
+      <button class="col-btn" data-col="sec-contrib">一、理论定位</button>
+      <button class="col-btn" data-col="sec-progress">二、推进进度</button>
+      <button class="col-btn" data-col="sec-results">三、五方封版结果</button>
+      <button class="col-btn" data-col="sec-formulas">四、数学方程</button>
+      <button class="col-btn" data-col="sec-prompts">五、提示词对照</button>
+      <button class="col-btn" data-col="sec-simulator">六、交互实验室</button>
+      <button class="col-btn" data-col="sec-commands">七、命令台</button>
+      <button class="col-mode-toggle" id="toggleAllCols" title="在单栏聚焦视图与全部展开浏览之间切换">展开全部栏目</button>
+    </div>
+
+    <!-- Section 0: Beginner-Friendly Guide to Research Question, Core Literature & Theory -->
+    <section id="sec-primer" class="col-active">
+      <div class="sec-head">
+        <h3>零、零门槛导读：我们到底在研究什么，背后的理论在讲什么</h3>
+        <span>面向完全无宏观理论背景读者，支持顶部或左侧直接切换全部八大栏目</span>
+      </div>
+
+      <div class="tabs" data-tab-group="primer">
+        <button class="tab-btn active" data-target="p-qa">0. 三问速懂（小白必读）</button>
+        <button class="tab-btn" data-target="p-question">1. 核心问题与四大理论直觉</button>
+        <button class="tab-btn" data-target="p-lit">2. 七篇核心文献白话图鉴</button>
+        <button class="tab-btn" data-target="p-models">3. 四个模型与一般均衡闭环</button>
+        <button class="tab-btn" data-target="p-brains">4. 五种老板大脑同场竞技</button>
+      </div>
+
+      <!-- Tab 0.0 Three Essential Beginner Questions -->
+      <div class="tab-pane active" id="p-qa">
+        <div class="qa-card">
+          <h4>问题一：我们的研究核心包括 4 个模型设定，它们分别要解决现实当中的哪一个难题？ <span class="badge b-ready">四个核心设定</span></h4>
+          <p>现实里企业定价和通胀预期缠在一起，如果一口气把所有因素全塞进一个大黑箱，根本分不清是谁在起作用。所以我们像搭积木一样，用 4 个设定逐个攻克 4 个现实难题：</p>
+          <div class="qa-grid-4">
+            <div class="qa-mini">
+              <strong>设定 1 · Model A（单部门菜单成本 + 七成中间品）</strong>
+              <strong>解什么现实难题：</strong>为什么每个月调价的企业不多，央行放水或收水却能持久影响真实经济？单靠“换价签要花钱”，最缺钱涨价的店会抢先大幅补涨，把货币效果吸干；加上现实工厂七成成本来自向同行采购原材料与配件（<math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math>），大家互看同行脸色不敢先动，才把货币政策对真实产出的撬动作用放大了约 3 倍。
+            </div>
+            <div class="qa-mini">
+              <strong>设定 2 · Model B（6 部门 / 14 部门多行业异质性）</strong>
+              <strong>解什么现实难题：</strong>现实经济里，加油站几乎天天改价，理发店和服装店半年才改一次，快行业和慢行业混在一起会发生什么？这个设定证明，调价慢的行业会拖住全社会物价的脚步，把货币政策效果再放大一截；同时帮我们核实，只用“单部门中位数”就能抓住 14 部门约 95% 的宏观效果，后面做复杂扩展时不必背负 14 部门的算力包袱。
+            </div>
+            <div class="qa-mini">
+              <strong>设定 3 · Model C（4 维持久/暂时趋势分解 + 一般均衡主舞台）</strong>
+              <strong>解什么现实难题：</strong>现实中上个月物价突然跳高，老板根本不知道这是“一阵风的月度噪音”还是“持续几年的大通胀周期”。老经典 NS (2010) 假定名义需求纯随机、没有长期趋势，企业压根不用猜未来。Model C 把“猜长期通胀趋势”和“上下游联动改价”第一次合进同一个一般均衡市场，用来检验货币冲击、关税成本上涨与反通胀衰退。
+            </div>
+            <div class="qa-mini">
+              <strong>设定 4 · Model D（局部均衡私人信号信息对照模块）</strong>
+              <strong>解什么现实难题：</strong>美国真实企业和专业预测问卷有一个著名怪象——看全市场平均预测，大家总是反应慢半拍（<math><msub><mi>&beta;</mi><mtext>CG</mtext></msub><mo>&gt;</mo><mn>0</mn></math>）；但把镜头拉近到单个企业，每人又常常一惊一乍、过度外推（<math><msub><mi>&beta;</mi><mtext>ind</mtext></msub><mo>&lt;</mo><mn>0</mn></math>）。如果每家店在一般均衡里各有小道消息，就会陷入“我猜你怎么猜我”的数学死循环；Model D 专门剥离市场出清，提供一个干净的微观问卷对照考场。
+            </div>
+          </div>
+        </div>
+
+        <div class="qa-card blue">
+          <h4>问题二：为了解决某一个难题，是不是又引入了一个新的行为参数？这个参数会有怎样的影响？ <span class="badge b-wait">按下葫芦浮起瓢</span></h4>
+          <p><strong>是的，传统行为宏观经济学就是“遇到一个怪象，就往公式里塞一个心理行为参数”，但每一个新参数都会在别的地方砸出副作用。</strong>我们刚刚把这些单参数和双参数组合全在一般均衡里算透了，结果非常直白：</p>
+          <p><strong>第一，塞入诊断外推参数 <math><msub><mi>&theta;</mi><mtext>diag</mtext></msub><mo>=</mo><mn>0.5</mn></math>（为了解“单个企业一惊一乍”）。</strong>它的含义是老板看到新物价跳动时，在理性判断基础上再多外推 50%。正面效果是成功复现了单个企业过度反应（个体斜率降到 <code>-0.242</code>）。但副作用立刻出现，老板们反应太快、抢着涨价，反而把一般均衡里的货币政策真实效果压弱了（货币乘数从 <code>1.538</code> 降到 <code>1.512</code>，产出方差不升反降），而且对几个月后才来的成本冲击完全不会变迟钝。</p>
+          <p><strong>第二，塞入认知贴现参数 <math><msub><mi>m</mi><mi>q</mi></msub><mo>=</mo><mn>0.85</mn></math>（为了解“大家看远处会打折、货币政策效果更持久”）。</strong>它的含义是每往后看一个季度，老板脑子里的未来偏离就自动打八五折。正面效果很强，它把货币政策乘数大幅推高到 <code>2.108</code>、产出方差提高 25%、提前抢跑涨价压低 15%。但它的副作用刚好跟前一个相反，它会把单个老板也变成反应迟钝（个体斜率被推成正数 <code>+0.207</code>），直接撞翻了“单个企业过度反应”的实证事实。</p>
+          <p><strong>第三，把这两个参数硬拼在一起（双参数 <code>Diag + Cog</code>）又会怎样？</strong>用文献里各自的标准值 <code>(0.5, 0.85)</code> 拼在一起，一正一负在预期端互相抵消，个体过度反应又没了（<code>rho099</code> 变成 <code>+0.001</code>）；只有把诊断参数硬翻倍到 <code>(1.0, 0.85)</code>，才勉强同时拿到货币非中性放大和个体过度反应。但即便调到两个参数，依然撞不开三道硬墙：中等 &plusmn;5% 成本冲击的涨跌传导比死锁在近乎对称的 <code>1.14x</code>（想解“涨快跌慢”还得塞第 3 个客户愤怒或非对称菜单成本参数）；提前宣布涨价临近时仍激进抢跑（想解“盯竞争对手观望”还得塞第 4 个协调参数）；而且无论堆几个数字参数，都听不懂央行讲话和关税新闻的自然语言。这正是我们必须引入大模型做统一决策代理的根本理由。</p>
+        </div>
+
+        <div class="qa-card teal">
+          <h4>问题三：现在纯理论的底座是不是已经完全完成了？还有没有什么问题？ <span class="badge b-done">底座 100% 封版</span></h4>
+          <p><strong>结论非常明确：纯理论底座已经 100% 完成并封版，不需要再投入算力重算纯理论模型。</strong>从最早对齐 NS (2010) 14 部门官方 MATLAB 代码（四位小数精确一致 <code>0.6854</code>），到 Model C 与 Model D 上全部 5 套纯理论基准（标准 RE、单参数 Diag、单参数 Cog、双参数 <code>Diag+Cog 0.5/0.85</code> 与 <code>1.0/0.85</code>），均已通过三轮独立子代理数学与数值审计，结论全部 <code>PASS</code>，校准误差锁在万分之零点五以内，无代码漏洞。</p>
+          <p><strong>如果说还有什么“问题”，不是算错了，而是两类必须心里有数的清醒边界：</strong></p>
+          <p><strong>一是纯理论底座有意锁死的简化边界（写论文时要主动说明）。</strong>主模型 Model C 为了让一般均衡精确可解，采用单部门中位数与公共信号（把 14 部门留在 Model B、私人信号留在 Model D），并且抽象掉了花钱买信息的显性观察成本，所以不拿“一半企业平时不关注通胀”当解释目标；同时纯理论对手盘锁定在“标准对称菜单成本 + 纯预期行为补丁”，没有再继续往里堆第 3、第 4 个定价端特设摩擦。</p>
+          <p><strong>二是真正待完成的工作已经全部转到大模型工程侧。</strong>在开启阶段 2 正式动态一般均衡赛马前，还剩两步具体工程动作：第一步是把前面审计记录下来的 <code>prompts.py</code> 6 处细节一次性修好（补齐趋势波动年化分位数、删去 3 个月年化均值、统一 <code>$2,117</code> 与 <code>3.36%</code>、默认切到无利润提示版并做非对称措辞消融）；第二步是把动态模拟框架 <code>sim_harness.py</code> 从粗略的一维缺口升级成精确二维状态加无噪市场出清引擎，先零成本验收纯理论网格对齐，再放进大模型正式跑全量一般均衡。</p>
+        </div>
+      </div>
+
+      <!-- Tab 0.1 Core Question & 4 Intuitions -->
+      <div class="tab-pane" id="p-question">
+        <div class="prose-card">
+          <h4>用一句话讲清本项目的核心问题</h4>
+          <p>把整个国家的经济想象成一条有一万家店铺和工厂的商业街。当央行突然多印了一笔钱，或者国际油价与关税突然大涨，如果每一家店都在当天把价签上的数字同比调高，那全街的真实产量和就业人数根本不会变化，变化的只是价格标签上的零。但现实世界恰恰相反，货币放水会拉动经济增长和就业，紧缩降通胀往往会引发衰退，成本暴涨则会让零售价迅速攀升而事后很难跌回去。</p>
+          <p>宏观经济学过去几十年都在追问同一件事，企业到底是怎么判断未来通胀趋势的，又是怎么决定今天要不要换价签、换多少的。现有理论要么把企业老板假设成算力无限的超级统计学家，要么每次遇到一种现实怪象就临时往数学公式里打一个行为补丁。本项目把企业所处的真实经济规则全部锁死，分别放入超级学霸、行为补丁老板以及冻结的大语言模型，看看不同大脑在同一个市场里究竟会撞出怎样的物价与产量结果。</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="primer-card">
+            <span class="p-tag">理论直觉一 · 菜单成本与状态依赖定价</span>
+            <h5>为什么企业不天天调价，而是心里划一条容忍带</h5>
+            <p>餐馆换一次价签不光要重印菜单，工厂改一次报价还要重新谈合同、改财务系统、承担老客户流失风险，这笔只要调价就得掏的固定折腾费就叫菜单成本。正因为改价要花钱，老板不会因为进货成本变动一两毛钱就天天改价，而是在心里划出一条不调价的容忍带（经济学称 Ss 区间）。</p>
+            <p>只要自家价格离理想价格偏得不多，老板就先扛着不动；一旦偏离超过容忍带边界，就干脆掏一次菜单成本，把价格一口气调到位。因为老板是根据自家价格偏离了多少这种当前状态来决定动不动，所以叫状态依赖定价，区别于老教材里假设企业每月随机抽签改价的 Calvo 时间依赖模型。</p>
+            <div class="primer-takeaway"><strong>在模型里的锚点</strong>：美国真实零售与制造企业平均每个月只有约 <code>8.7%</code> 的商品会调价，但每次一调幅度平均高达 <code>8.5%</code>，对应单次菜单成本约占单月营收的 <code>2%</code>。</div>
+          </div>
+
+          <div class="primer-card accent">
+            <span class="p-tag">理论直觉二 · 选择效应（Selection Effect）</span>
+            <h5>为什么只靠菜单成本，货币政策效果反而很弱</h5>
+            <p>直觉上大家常觉得，既然每个月只有不到 9% 的企业调价，全社会物价应该很僵硬才对。但状态依赖定价里藏着一个关键反直觉机制。当央行多印钱、大家需求都变旺时，哪批企业会最先站出来涨价？一定不是价格刚好的那批，而是那些原本定价已经偏低、本来就站在容忍带边缘的企业。</p>
+            <p>它们一动就是大涨 10% 甚至 15%，瞬间把全社会平均物价往上拉了一大截，把央行放的水很快吸干了。这种让最该涨价的企业抢先大幅调价的机制叫选择效应，它解释了为什么早期的单部门菜单成本模型里，货币政策对真实产出的拉动作用非常小。</p>
+            <div class="primer-takeaway"><strong>为什么重要</strong>：要让菜单成本模型真正贴近现实中持久的货币政策效果，就必须引入下面这条最关键的放大器——企业之间的上下游联动。</div>
+          </div>
+
+          <div class="primer-card teal">
+            <span class="p-tag">理论直觉三 · 迂回生产与战略互补（s<sub>m</sub>=0.70）</span>
+            <h5>七成进货来自同行，大家互相看齐拖着走</h5>
+            <p>现实中的面包店、汽车厂和餐厅，并不是只雇工人徒手变出商品。生产成本里大约七成用来购买别的企业生产的面粉、钢材、芯片、水电和物流（这就是模型里的中间品份额 <math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math>），只有三成是自家工人的工资。</p>
+            <p>这意味着央行刚放水时，只要同行还没普遍涨价，你的七成进货成本就纹丝不动，你自身总成本只涨了一小截，于是你也不急着花钱改价签。反过来，一旦大多数同行开始涨价，你的进货成本水涨船高，立刻逼着你也跟涨。所有企业互为上下游、彼此牵制步调的效应叫战略互补，它直接把货币政策对真实经济的带动效应放大了整整三倍。</p>
+            <div class="primer-takeaway"><strong>这就是一般均衡的威力</strong>：如果只看单家企业定价（局部均衡），永远看不到同行涨价如何反过来推高自家进货成本；只有把全市场企业放在一起出清（一般均衡），这种连锁放大才会出现。</div>
+          </div>
+
+          <div class="primer-card gold">
+            <span class="p-tag">理论直觉四 · 持久趋势 vs 暂时噪音（卡尔曼滤波）</span>
+            <h5>上个月物价跳了一下，是一阵风还是大通胀来了</h5>
+            <p>现实里老板每个月看到的宏观物价或需求增速总是忽高忽低，背后其实混杂着两种完全不同的力量。一种是缓慢变动的长期底层通胀趋势（持久成分），另一种是这个月突然多一场暴雨、一次假期或统计误差带来的偶然波动（暂时噪音）。</p>
+            <p>如果老板把一阵风误判成长期大通胀，提前大涨价就会白花菜单成本又丢客户；反过来，如果大通胀真的来了却当成一阵风死扛，就会越卖越亏。理性老板的应对办法是卡尔曼滤波，按历史噪音大小给新数据分配一个谨慎的权重，每次看到新跳动只把心里对长期趋势的判断微调一小步。</p>
+            <div class="primer-takeaway"><strong>本模型主设定的尺度</strong>：单月噪音（<code>&plusmn;0.60 pp</code>）比长期趋势的月度变化大 <code>18.5</code> 倍，所以理性老板每看到一次超预期跳动，只把心里对长期趋势的判断更新 <code>4.4%</code>（卡尔曼增益 <math><msub><mi>K</mi><mi>S</mi></msub><mo>=</mo><mn>0.0441</mn></math>）。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 0.2 Core Literature Plain Guide -->
+      <div class="tab-pane" id="p-lit">
+        <div class="prose-card">
+          <h4>七篇核心文献是怎么一步步拼出今天的研究版图的</h4>
+          <p>这七组文献并不是零散堆砌，而是沿着一条清晰的问题链条接力推进的：先搭好企业定价的一般均衡物理世界（文献 1），再发现现实人类和企业做通胀预期时既整体慢半拍又个体一惊一乍（文献 2–4），接着发现真实定价还存在涨快跌慢、竞争者观望和信息遗忘（文献 5–6），最后引出把大语言模型作为统一决策大脑放进结构模型的新方法（文献 7）。</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="primer-card teal">
+            <span class="p-tag">文献 1 · 定价一般均衡地基</span>
+            <h5>Nakamura &amp; Steinsson (2010, <em>QJE</em>；含 2021 勘误)</h5>
+            <p><strong>它解决什么问题</strong>：早期单部门菜单成本模型因为选择效应太强，货币政策几乎没效果。作者把现实中两样关键特征塞进一般均衡模型，一是七成成本来自中间品（<math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math>），二是把经济拆成 14 个调价频率差异巨大的行业（加油站几乎天天调价，理发店半年不动）。</p>
+            <p><strong>核心发现</strong>：中间品战略互补与多部门异质性各自把货币非中性放大约 3 倍，合起来比旧模型强 6 倍，产出方差达到 <code>0.6854 &times; 10<sup>-4</sup></code>，且单部门中位数就能抓住约 95% 的效果。</p>
+            <div class="primer-takeaway"><strong>在本项目中的角色</strong>：我们逐行复现了官方 MATLAB 代码并揪出 3 处代码隐患，把它锁死为全项目的物理底座（Model A / B），保证后面的预期与大模型实验绝不建立在脆弱地基上。</div>
+          </div>
+
+          <div class="primer-card">
+            <span class="p-tag">文献 2 · 通胀分解与群体慢半拍</span>
+            <h5>Stock &amp; Watson (2007) + Coibion &amp; Gorodnichenko (2015, <em>AER</em>)</h5>
+            <p><strong>它们解决什么问题</strong>：Stock &amp; Watson 把美国通胀拆成持久趋势加暂时噪音两成分；Coibion &amp; Gorodnichenko 用一个极简回归检验调查里的预期到底准不准——拿事后预测误差去回归当期的预测修正额。</p>
+            <p><strong>核心发现</strong>：如果大家完全理性且信息公开，回归斜率必须等于 0；但美国专业预测机构和企业数据的平均预期斜率高达 <math><msub><mi>&beta;</mi><mtext>CG</mtext></msub><mo>&approx;</mo><mn>1.23</mn></math>。意思是市场平均预测每上调 1 个百分点，事后真实通胀还会比大家猜的再多涨 1.2 个百分点，说明全市场整体反应慢半拍。</p>
+            <div class="primer-takeaway"><strong>在本项目中的角色</strong>：这就是我们把 NS (2010) 升级成 4 维持久趋势模型（Model C）并搭建私人信号对照（Model D）的直接理论来源。</div>
+          </div>
+
+          <div class="primer-card accent">
+            <span class="p-tag">文献 3 · 个体一惊一乍与诊断预期</span>
+            <h5>Bordalo, Gennaioli, Ma &amp; Shleifer (2020, <em>AER</em>) + L'Huillier et al. (2024)</h5>
+            <p><strong>它们解决什么问题</strong>：把 CG (2015) 的镜头从全市场平均值拉近到每一个单独的受访者，发现了惊人反转——虽然群体平均看着慢半拍，单个受访者的回归斜率反而是负的（美国 CPI 预测 <math><msub><mi>&beta;</mi><mtext>ind</mtext></msub><mo>&approx;</mo><mo>&minus;</mo><mn>0.19</mn></math>），说明每个个体拿到新消息时其实在过度反应、把眼前涨跌外推得太猛。</p>
+            <p><strong>核心发现</strong>：作者用心理学代表性启发构造了单参数诊断预期（<math><msub><mi>&theta;</mi><mtext>diag</mtext></msub><mo>&approx;</mo><mn>0.5</mn></math>），让人在看到好消息或坏消息时多放大一半。但放进宏观定价模型后会引发副作用，老板们外推太猛、抢着涨价，反而把货币政策效果削弱了。</p>
+            <div class="primer-takeaway"><strong>在本项目中的角色</strong>：构成我们四方赛马里的第 2 方纯理论基准（Model C-Diag），用来检验单靠诊断外推会付出什么宏观代价。</div>
+          </div>
+
+          <div class="primer-card gold">
+            <span class="p-tag">文献 4 · 看远就打折与认知贴现</span>
+            <h5>Gabaix (2020, <em>AER</em>)</h5>
+            <p><strong>它解决什么问题</strong>：传统宏观模型里的企业和家庭看三年后和看下个月一样清楚，结果只要央行嘴上预告两年后要加息，今天经济就剧烈震动（著名的前瞻指引之谜）。</p>
+            <p><strong>核心发现</strong>：引入单参数认知贴现（季度系数 <math><msub><mi>m</mi><mi>q</mi></msub><mo>&approx;</mo><mn>0.85</mn></math>），表示人脑对越远未来的偏离越容易打折看淡、自动拉回平时习惯的稳态。这个简单机制既能放大货币政策真实效应，又能压低提前抢跑涨价；但它的硬伤是会把单个受访者也变成慢半拍（把个体斜率推成正数，和 BGMS 的负数事实撞车）。</p>
+            <div class="primer-takeaway"><strong>在本项目中的角色</strong>：构成我们四方赛马里的第 3 方纯理论基准（Model C-Cog），并与 Diag 叠加构成双参数混合基准（Diag+Cog），专门拷问两套主流补丁撞在一起会发生什么。</div>
+          </div>
+
+          <div class="primer-card">
+            <span class="p-tag">文献 5 · 真实企业的涨快跌慢与协调观望</span>
+            <h5>Peltzman (2000, <em>JPE</em>) + Karadi &amp; Reiff (2019) + Blinder et al. (1998)</h5>
+            <p><strong>它们发现了什么</strong>：Peltzman 检视两百多种商品价格发现一个普遍规律叫火箭与羽毛——原材料涨价时零售价像火箭一样迅速跟涨，原材料跌价时零售价像羽毛一样慢慢飘落；Karadi &amp; Reiff 用匈牙利增值税增减自然实验印证了增税传导远快于减税；Blinder 对美国两百家企业高管的深度访谈指出，老板不愿抢先调价的头号理由是害怕竞争对手不跟进、先动的人白白丢掉客户。</p>
+            <div class="primer-takeaway"><strong>在本项目中的角色</strong>：构成我们校验标准对称菜单成本模型与纯预期补丁边界的关键标尺——我们的封版计算已经证明，不论 RE、Diag 还是 Cog，在中等 &plusmn;5% 成本冲击下都几乎是对称的（涨跌比锁定在 <code>1.11x–1.14x</code>）。</div>
+          </div>
+
+          <div class="primer-card teal">
+            <span class="p-tag">文献 6 · 真实企业通胀信息干预实验</span>
+            <h5>Coibion, Gorodnichenko &amp; Kumar (2018, <em>AER</em>)</h5>
+            <p><strong>它做了什么实验</strong>：作者对新西兰数千家真实企业总经理做问卷和随机对照实验（RCT），先把企业分成两组，随机把央行官方通胀目标和最新通胀数字告诉处理组，对照组什么都不告诉，半年后再回访。</p>
+            <p><strong>核心发现</strong>：低通胀环境下超过一半企业平时根本不跟踪宏观通胀；但一旦被告知权威数字，他们立刻大幅向官方数字靠拢并调整自家定价计划，只是半年后记忆又会衰退回落。这说明政策沟通不是抽象的噪音数字，而是通过真实信息文本直接改写企业行为。</p>
+            <div class="primer-takeaway"><strong>在本项目中的角色</strong>：为我们在阶段 3 检验央行反通胀措辞与关税新闻公告提供真实的外部实证锚定，先对齐信息干预更新幅度，再做政策反事实外推。</div>
+          </div>
+
+          <div class="primer-card accent" style="grid-column: 1 / -1;">
+            <span class="p-tag">文献 7 · 方法论开创者（大模型结构宏观范式）</span>
+            <h5>Coppola &amp; Schaab (2026, 简称 CS 2026) &amp; 识别批评 Nagel, Tseng &amp; Xiu (2026)</h5>
+            <p><strong>CS 2026 到底创新在哪里</strong>：传统做法是研究者猜一个心理偏误、写进数学公式、再调参数去凑数据；CS 2026 反其道而行之，把经典家庭消费储蓄模型里的收入过程、资产利率、预算约束全部原封不动锁死，只把那个负责解动态规划的理性大脑换成现成冻结的前沿大语言模型，严禁针对消费反应做任何微调，只用横截面财富分布对齐一个基础偏好尺度，然后把模型放到四组著名消费谜题里做样本外盲考。结果它在不作弊的前提下同时命中了多重谜题，还如实暴露出永久收入传导率偏高这类真实短板。</p>
+            <p><strong>Nagel et al. (2026) 提醒了什么风险</strong>：大模型对提问措辞敏感，且同一状态下重复抽样的回答往往高度雷同（方差压缩），所以不能把大模型当成自动制造群体分歧的黑箱，必须做模板改写、选项倒序稳健性检查，并用真实异质状态和跨模型家族来构造横截面。</p>
+            <div class="primer-takeaway"><strong>MenuLLM 如何站在它们的肩膀上推进</strong>：CS 2026 只做到了家庭端局部均衡（每户自己花钱，互不改变全社会物价）；本项目把这套受控替换纪律推进到<strong>企业定价端 + 七成中间品一般均衡出清 + 自然语言政策沟通</strong>，并且把 RE、Diag、Cog 与 Diag+Cog 全部锁在同一张考卷上做严格对照。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 0.3 Four Models & GE Closed Loop -->
+      <div class="tab-pane" id="p-models">
+        <div class="prose-card">
+          <h4>每个月在一般均衡模型里究竟发生了什么（四步闭环）</h4>
+          <p>很多非理论读者听到一般均衡、贝尔曼方程、Krusell–Smith 曲面会觉得抽象。其实把公式扒掉，每个月商业街上循环运转的只有下面四步，且最后一步会精准绕回第一步形成闭环。</p>
+          <div class="flow-band">
+            <div class="flow-step">
+              <div class="flow-num">STEP 01 · 宏观冲击到来</div>
+              <strong>市场需求与成本变动</strong>
+              央行多印或少印了一笔钱（名义总需求变动），或者全行业迎来关税/原材料共同成本冲击，同时每家店自身也有手艺或成本的随机起伏。
+            </div>
+            <div class="flow-step s2">
+              <div class="flow-num">STEP 02 · 老板看四项指标</div>
+              <strong>评估自家处境与未来趋势</strong>
+              老板打开月度账本，只需看清四件事：自家当前效率如何、旧价签相对全街偏高还是偏低、整条街生意冷暖、以及心里猜的未来一年通胀趋势。
+            </div>
+            <div class="flow-step s3">
+              <div class="flow-num">STEP 03 · 大脑做定价决策</div>
+              <strong>权衡菜单成本与利润</strong>
+              决策大脑（学霸、行为补丁或大模型）决定本月是扛着不动，还是掏约 2% 营收的菜单成本把价签改到新档位，并写下对未来 12 个月的通胀预期。
+            </div>
+            <div class="flow-step s4">
+              <div class="flow-num">STEP 04 · 全街汇总出清</div>
+              <strong>新物价反推每家店成本</strong>
+              把全街所有店铺的新旧价签汇总出全社会新物价水平；因为每家店七成进货来自同行，新物价会立刻反过来决定各店真实进货成本和销量，直到全街供需刚好对上账（市场出清）。
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:16%;">数学符号</th>
+                <th style="width:24%;">给老板的白话翻译</th>
+                <th style="width:60%;">为什么定价时离不开这一项</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><math><msub><mi>a</mi><mi>t</mi></msub></math>（特质生产率）</td>
+                <td><strong>自家手艺与独特成本</strong></td>
+                <td>哪怕宏观风平浪静，这家店自己可能机器故障成本上升，或者拿到便宜货源成本下降。现实中绝大多数日常调价其实都是自家成本起伏驱动的。</td>
+              </tr>
+              <tr>
+                <td><math><msubsup><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi><mo>&minus;</mo></msubsup></math>（调整前相对价格）</td>
+                <td><strong>旧价签相对同行偏贵还是偏便宜</strong></td>
+                <td>因为全街物价每个月都在慢慢涨，你上个月定下的价格如果不动，这个月相对同行就会自动变便宜一点。偏得越远，掏钱改价的动力就越大。</td>
+              </tr>
+              <tr>
+                <td><math><msub><mi>c</mi><mi>t</mi></msub></math>（真实总产出）</td>
+                <td><strong>整条街眼下的生意冷暖</strong></td>
+                <td>全街生意兴旺时，工人工资走高、客流变多，企业边际成本上升且利润基数变大，直接影响此时改价划不划算。</td>
+              </tr>
+              <tr>
+                <td><math><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub></math>（趋势信念）</td>
+                <td><strong>老板心里猜的长期通胀速度</strong></td>
+                <td>如果老板觉得未来一年全街还要猛涨 8%，今天一旦花钱改价签，就会干脆把价格提前定高一截，免得两个月后又得再交一次菜单成本。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="prose-card">
+          <h4>为什么要拆成 Model A / B / C / D 四个模型，而不是揉成一个大黑箱</h4>
+          <p>做结构研究就像搭实验室，必须一层一层验证、避免变量打架。<strong>Model A（单部门）</strong>与<strong>Model B（6 部门 / 14 部门）</strong>是原汁原味复现 NS (2010) 的历史锚点，名义需求只有纯随机波动、没有长期通胀趋势，用来证明我们的底座代码和顶刊原文丝毫不差。<strong>Model C（4 维主模型）</strong>在单部门中位数上叠加持久与暂时名义趋势分解，并且所有企业看同一份公开宏观数据，既激活了“判断一阵风还是大通胀”的核心预期问题，又严格避开了私人信息导致的高阶预期无穷递归难题，是一般均衡赛马的主舞台。<strong>Model D（私人信号辅助模块）</strong>则专门拿掉市场出清互动，给每家企业配上独立的私人小道消息，用来干净地复现 Coibion &amp; Gorodnichenko (2015) 和 Bordalo et al. (2020) 的群体与个体预期回归。</p>
+        </div>
+      </div>
+
+      <!-- Tab 0.4 Five Brains Comparison -->
+      <div class="tab-pane" id="p-brains">
+        <div class="prose-card">
+          <h4>同一个市场，放进五种不同的老板大脑，到底在考什么</h4>
+          <p>整项研究最核心的科学纪律是<strong>控制变量</strong>。五种大脑面对一模一样的消费者需求、一模一样的七成中间品供应链、一模一样的菜单成本校准规则（只对齐低通胀稳态 <code>8.7%</code> 月调价频率），唯一换掉的只有“老板脑子里怎么算未来、怎么拍板调价”。</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:18%;">老板大脑</th>
+                <th style="width:24%;">一句话画像</th>
+                <th style="width:29%;">它最擅长解释的现实</th>
+                <th style="width:29%;">它躲不开的理论硬伤或待考问题</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. 标准理性预期 (RE)</strong></td>
+                <td>算力无限、绝不情绪化的超级学霸</td>
+                <td>精准刻画状态依赖选择效应与七成中间品战略互补，是全部实验的黄金参照尺</td>
+                <td>个体预期斜率在数学上恒等于 0，既没有一惊一乍、也没有看远打折，且中等成本冲击近乎对称</td>
+              </tr>
+              <tr>
+                <td><strong>2. 诊断预期 (Diag)</strong><br/><span style="font-size:11.5px;color:var(--muted);">单参数 &theta;<sub>diag</sub>=0.5</span></td>
+                <td>看到物价一跳就觉得大通胀来了的敏感老板</td>
+                <td>成功复现 BGMS (2020) 单个企业过度反应（个体斜率为负），对新消息外推敏感</td>
+                <td>因为反应太快、抢着涨价，反而在一般均衡里削弱了货币政策真实效应，也压不低提前抢跑涨价</td>
+              </tr>
+              <tr>
+                <td><strong>3. 认知贴现 (Cog)</strong><br/><span style="font-size:11.5px;color:var(--muted);">单参数 m<sub>q</sub>=0.85</span></td>
+                <td>对几个月后的未来自动打八五折的近视老板</td>
+                <td>大幅放大货币政策真实效应、加深反通胀衰退跌幅、压低面对未来成本上涨的提前抢跑</td>
+                <td>反过来把单个老板也变成了反应迟钝（个体斜率被推成正数），与个体过度反应的实证事实迎头相撞</td>
+              </tr>
+              <tr>
+                <td><strong>4. 双参数混合 (Diag+Cog)</strong><br/><span style="font-size:11.5px;color:var(--muted);">0.5/0.85 与 1.0/0.85 已封版</span></td>
+                <td>既对眼前消息过敏、又对远处未来打折的拼接老板</td>
+                <td>文献标准 <code>(0.5, 0.85)</code> 保住货币非中性但预期抵消；把诊断系数翻倍到 <code>(1.0, 0.85)</code> 后可同时拿到货币非中性放大与个体过度反应</td>
+                <td>依然打不穿三道硬墙：中等 &plusmn;5% 成本涨跌比死锁在 <code>1.14x</code>、临近冲击仍激进抢跑（无竞争者观望）、且完全听不懂自然语言政策公告</td>
+              </tr>
+              <tr>
+                <td><strong>5. 冻结大模型 (LLM)</strong><br/><span style="font-size:11.5px;color:var(--muted);">零动态拟合参数</span></td>
+                <td>像真实高管一样读月度财报与新闻文本拍板的 AI 老板</td>
+                <td>有望在零额外参数下天然融合预期外推、向下涨快跌慢、竞争者协调观望，并直接听懂央行与关税自然语言公告</td>
+                <td>必须接受阶段 2 一般均衡的严格证伪考验——例如在七成中间品反馈下，强外推会不会反过来导致正向冲击物价超调</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Contribution, Literature, Limitations, Why LLM -->
+    <section id="sec-contrib">
+      <div class="sec-head">
+        <h3>一、理论定位、文献对标、研究局限与大模型必要性</h3>
+        <span>已吸纳两轮宏观顶刊审稿与数据逐行审计意见，区分“已封版底座”与“待证伪拓展”</span>
+      </div>
+
+      <div class="tabs" data-tab-group="contrib">
+        <button class="tab-btn active" data-target="c-pos">核心定位与理论贡献</button>
+        <button class="tab-btn" data-target="c-lit">三条文献脉络与逐项对标</button>
+        <button class="tab-btn" data-target="c-lim">六处实质局限与硬门槛</button>
+        <button class="tab-btn" data-target="c-why">为何必须用大模型模拟企业部门</button>
+      </div>
+
+      <!-- Tab 1.1 Positioning -->
+      <div class="tab-pane active" id="c-pos">
+        <div class="prose-card">
+          <h4>我们在文献中的准确位置：机制打通与双轨受控结构实验台</h4>
+          <p>宏观经济学围绕货币冲击与供给冲击如何传导至总物价与真实产出，长期并行着三条相对割裂的文献脉络：一是以 Golosov &amp; Lucas (2007)、NS (2010) 与 Blanco, Boar, Jones &amp; Midrigan (2024) 为代表的状态依赖菜单成本一般均衡文献，刻画了真实调价摩擦、迂回中间品与市场出清，但预期端默认理性预期或纯白噪音环境；二是以 Coibion &amp; Gorodnichenko (2015)、Coibion, Gorodnichenko &amp; Kumar (2018)、Bordalo, Gennaioli, Ma &amp; Shleifer (2020) 与 Gabaix (2020) 为代表的宏观预期与行为宏观文献，在调查和实验中记录了多组方向冲突的预期与定价偏误，但多数停留在局部均衡回归或单参数修补；三是以 Coppola &amp; Schaab (2026)（下称 CS 2026）与 Nagel, Tseng &amp; Xiu (2026)（下称 Nagel et al. 2026）为代表的 AI 结构宏观文献，CS 2026 在锁死环境的纪律下将冻结大模型嵌入家庭生命周期模型，但尚未触及企业定价部门、一般均衡战略互补与自然语言政策沟通。</p>
+          <p>本项目<strong>并非宣称提出解析统一理论来替代现有菜单成本或行为宏观模型</strong>，而是定位于<strong>双轨受控结构实验台的搭建与方法论拓展</strong>。在锁定 NS (2010) 一般均衡底座（<math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math>）的基础上，采用“一般均衡公共信息主干（Model C, <code>rho099</code>）+ 局部均衡私人信息辅助模块（Model D）”双轨并行设计，清晰区分已封版产出与待证伪拓展。</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="lim-card teal">
+            <h5>已封版确定产出（五方纯理论底座 + 阶段 1 探针） <span class="badge b-done">已完成</span></h5>
+            <p><strong>1. 五方纯理论封版并精确划定纯参数模型边界</strong>：在修正 NS (2010) 官方三处代码隐患并达成 14 部门四位一致（<code>0.6854</code>）后，于 Model C (<code>rho099</code>) 与 Model D 上统一仅以稳态月频 <code>8.70%</code> 校准菜单成本，完成 <strong>RE、Diag (<code>0.5</code>)、Cog (<code>0.85</code>)、Diag+Cog (<code>0.5, 0.85</code>) 与 Diag+Cog (<code>1.0, 0.85</code>)</strong> 五方全分辨率封版。结果证实：单参数 Diag 与 Cog 严格方向互斥；文献标准双参数 <code>(0.5, 0.85)</code> 在预期端相互抵消（C1 <code>0.958x</code>、<code>rho099 &beta;_ind=+0.001</code>）；但将诊断度翻倍至 <code>(1.0, 0.85)</code> 后，双参数纯理论<strong>已能同时实现货币非中性放大（<code>2.064</code>）、C2 前瞻减弱（<code>+1.323 pp</code>）与群体滞后/个体过度反应并存（<code>+0.356/-0.227</code>）</strong>。同时五方在 &plusmn;5% 共同成本冲击下的涨跌比值全部死锁在 <code>1.11x–1.14x</code>，C2 临近冲击仍激进抢跑（<code>rp*(L1)=+7.31%..+8.22%</code>）。<br/><strong>2. 局部探针分离定价端独立偏离与协调观望</strong>：阶段 1 证实彻底去除静态利润提示（<code>no_hint</code>）后模型仍维持 100% 调价方向一致率，在固定预期下展现强向下名义刚性（&plusmn;5% 达 <code>2.05x–2.33x</code>）及 C2 临近冲击下的竞争者协调观望，同时完整登记提示词待修项。</p>
+          </div>
+          <div class="lim-card blue">
+            <h5>待阶段 2/3 严格证伪的结构拓展 <span class="badge b-next">下一步检验</span></h5>
+            <p><strong>1. 从家庭 PE 推进至企业 GE 与战略互补</strong>：将冻结前沿大模型接入含 <math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math> 中间品反馈的一维 CES 市场出清方程 <math><msub><mi>&Phi;</mi><mi>t</mi></msub><mo>(</mo><msub><mi>P</mi><mi>t</mi></msub><mo>)</mo><mo>=</mo><mn>0</mn></math>，在零动态拟合自由度下正面检验大模型能否调和预期外推与定价粘性之间的宏观张力（并接受其可能触发正向冲击物价超调的证伪风险）。<br/><strong>2. 自然语言政策沟通一般均衡反事实</strong>：先在 CGK (2018) 信息干预权重与历史税率非对称传导等既有实证上锚定文本响应量级，再推进央行反通胀措辞对比（沉默紧缩 vs 强硬承诺 vs 模糊渐进）与关税共同冲击叙事框架的宏观一般均衡反事实。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 1.2 Literature & Benchmarking -->
+      <div class="tab-pane" id="c-lit">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:18%;">所属脉络</th>
+                <th style="width:24%;">代表文献</th>
+                <th style="width:26%;">核心设定</th>
+                <th style="width:32%;">关键发现与对本研究的基准定位</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>脉络一：状态依赖菜单成本与定价非对称</strong></td>
+                <td>Golosov &amp; Lucas (2007, <em>JPE</em>); NS (2010, <em>QJE</em> &amp; 2021 勘误); Alvarez, Le Bihan &amp; Lippi (2016)</td>
+                <td>固定菜单成本 + 特质生产率 AR(1) + 迂回中间品 (<math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math>) + 14 部门 + KS 感知律</td>
+                <td><math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math> 与多部门各放大产出方差约 3 倍，2021 勘误 14 部门 <code>V(C)=0.6854&times;10<sup>-4</sup></code>（单部门中位捕获约 95%）；Alvarez et al. (2016) 证明货币非中性高度依赖稳态调幅峰度与频率之比</td>
+              </tr>
+              <tr>
+                <td><strong>脉络一（续）：大冲击、非对称与定价摩擦</strong></td>
+                <td>Peltzman (2000, <em>JPE</em>); Karadi &amp; Reiff (2019, <em>AEJ:Macro</em>); Rotemberg (2005, 2011); Kimball (1995); CLM (2024); BBJM (2024)</td>
+                <td>高频价格数据、匈牙利 VAT 增减自然实验、多产品菜单成本、客户愤怒与拟扭折需求</td>
+                <td>BBJM (2024) 理性多产品模型已解释大冲击频率翻倍（CLM 2024: 1.9&rarr;4.3 次/年）；Peltzman 与 Karadi &amp; Reiff 记录显著涨快跌慢传导；Blinder et al. (1998)、Fabiani et al. (2006) 与 Rotemberg 揭示竞争者协调观望与客户抵触</td>
+              </tr>
+              <tr>
+                <td><strong>脉络二：宏观预期与单参数行为宏观</strong></td>
+                <td>Erceg &amp; Levin (2003); SW (2007); ALP (2011, <em>QJE</em>); CG (2015); CGK (2018); BGMS (2020); Gabaix (2020); L'Huillier, Singh &amp; Yoo (2024, <em>REStud</em>)</td>
+                <td>持久/暂时趋势滤波、观察成本双摩擦、SPF 群体与个体回归、企业 RCT、诊断预期 (<math><msub><mi>&theta;</mi><mtext>diag</mtext></msub></math>) 与认知贴现 (<math><mi>m</mi></math>)</td>
+                <td>群体反应不足（<math><msub><mi>&beta;</mi><mtext>CG</mtext></msub><mo>&gt;</mo><mn>0</mn></math>，U.S. SPF <code>1.23</code>）与个体过度反应（<math><msub><mi>&beta;</mi><mtext>ind</mtext></msub><mo>&lt;</mo><mn>0</mn></math>，CPI <code>-0.19</code>）共存；单参数 <math><msub><mi>&theta;</mi><mtext>diag</mtext></msub><mo>&approx;</mo><mn>0.5</mn></math> 强化当期响应，而 <math><mover><mi>m</mi><mo>&macr;</mo></mover><mo>=</mo><mn>0.85</mn></math> 放大货币非中性却推导出个体反应不足</td>
+              </tr>
+              <tr>
+                <td><strong>脉络三：AI 结构宏观与识别批评</strong></td>
+                <td>Coppola &amp; Schaab (2026); Nagel, Tseng &amp; Xiu (2026)</td>
+                <td>锁死 KV + GN 家庭环境，冻结四款 LLM 替换贝尔曼并用静态 SCF 矩做 SMM；Nagel et al. 审视语料复述与方差压缩</td>
+                <td>CS 2026 零消费反应拟合下命中四大消费谜题并逆转 UI 政策排序，同时坦承永久收入传导率过高（<code>0.81</code> 对 <code>0.48</code>）；Nagel et al. 警示模板敏感与截面方差压缩，排除高截面分歧作为主目标</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout blue">
+          <strong>与 Alvarez, Lippi &amp; Paciello (2011) 信息观测成本文献的边界切割</strong><br/>
+          ALP (2011) 与 CGK (2018) 将显性付费信息采集成本 <math><mi>&theta;</mi></math> 作为解释企业不跟踪通胀的核心机制，而本研究 Model C 刻意抽象掉付费观察成本，假定企业每期免费观察近 6 个月公开宏观数据，原因有三：（1）避免低通胀单部门稳态下观测成本与菜单成本的联合识别纠缠；（2）维持 4 维一般均衡状态空间精确可解；（3）聚焦于即便央行公告与月度数据免费可得，企业在信息滤波与定价转化环节依然存在的偏误与协调粘性。因此本模型不以解释 CGK (2018) <code>52.93%</code> 的宏观疏忽率为目标，只对接其公开信息干预更新权重与自身定价粘滞。
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>对标维度</th>
+                <th>文献理论或实证预期</th>
+                <th>本研究三方封版表现</th>
+                <th>对标结论</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>NS (2010) 战略互补与多部门</strong></td>
+                <td>14 部门 <math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math> 为 <code>0.6854</code>；单部门中位捕获约 95%</td>
+                <td>MATLAB 与 Python 均与 <code>0.6854</code> 四位一致；修正官方 3 处隐患后稳健，真实菜单成本占营收还原为 <code>1.99%</code></td>
+                <td><span class="badge b-done">精确复现并纠偏</span></td>
+              </tr>
+              <tr>
+                <td><strong>CG (2015) &amp; BGMS (2020)</strong></td>
+                <td>理性私人信号 <math><msub><mi>&beta;</mi><mtext>CG</mtext></msub><mo>&gt;</mo><mn>0, </mn><msub><mi>&beta;</mi><mtext>ind</mtext></msub><mo>=</mo><mn>0</mn></math>；Diag 负个体系数、Cog 正个体系数</td>
+                <td>Model D 解析 RE <code>+0.618 / 0.000</code>；Diag <code>+0.241 / -0.242</code>（大样本 <code>-0.164</code>）；Cog <code>+0.948 / +0.207</code>（大样本 <code>+0.427</code>）；<code>rho099</code> 对齐规格符号完全一致</td>
+                <td><span class="badge b-done">理论精确吻合</span></td>
+              </tr>
+              <tr>
+                <td><strong>Gabaix (2020) 认知贴现</strong></td>
+                <td>放大货币非中性、压低前瞻反应、长期菲利普斯曲线非垂直</td>
+                <td>Model C-Cog 将 Young 36m 乘数由 <code>1.538</code> 推高至 <code>2.108</code>、稳态 <code>V(C)</code> 提高 25%、C2 前置通胀压低 15%、反通胀峰谷跌幅加深至 <code>1.333 pp</code></td>
+                <td><span class="badge b-done">核心命题全吻合</span></td>
+              </tr>
+              <tr>
+                <td><strong>L'Huillier et al. (2024)</strong></td>
+                <td>在 Calvo NK 框架中指出持续冲击过度外推会强化当期响应</td>
+                <td>在菜单成本一般均衡中体现为价格更快调整、压低货币非中性：Model C-Diag 36m 乘数降至 <code>1.512</code>、稳态 <code>V(C)</code> 降至 <code>0.5623</code></td>
+                <td><span class="badge b-done">坐实与 Cog 冲突</span></td>
+              </tr>
+              <tr>
+                <td><strong>涨跌非对称与协调观望</strong></td>
+                <td>Peltzman (2000)、Karadi &amp; Reiff (2019) 记录显著涨快跌慢；Blinder/Fabiani 揭示协调观望</td>
+                <td>常规高斯冲击与 3.36% 低趋势通胀对称 CES 下，三方纯理论 &plusmn;10% 为 <code>1.26x–1.30x</code>，&plusmn;5% 全锁在 <code>1.11x–1.14x</code></td>
+                <td><span class="badge b-wait">划清纯预期补丁边界</span></td>
+              </tr>
+              <tr>
+                <td><strong>大冲击频率翻倍与高分歧</strong></td>
+                <td>BBJM (2024) 理性多产品已解频率翻倍；Nagel et al. (2026) 证明 LLM 组内方差压缩</td>
+                <td>已主动撤下 2021–2023 频率翻倍与 CGK 3.2% 高分歧作为主卖点，并清理前期 BBJM <code>42% vs 26%</code> 误引</td>
+                <td><span class="badge b-done">对齐顶刊审稿口径</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 1.3 Six Limitations -->
+      <div class="tab-pane" id="c-lim">
+        <div class="grid-2">
+          <div class="lim-card">
+            <h5>1. 双轨架构折中与单产品/无观测成本边界 <span class="badge b-wait">结构边界</span></h5>
+            <p>主模型 Model C 为保 4 维一般均衡可解性并规避高阶预期诅咒，采用单部门中位数与公共信号，将 14 部门留在 Model B、私人信息留在局部均衡 Model D。单部门中位数在 i.i.d. 冲击下捕获 14 部门 95% 的货币非中性，但不能先验保证跨部门异质性与预期摩擦或大冲击非对称无二阶交互；同时单产品设定相对 BBJM (2024) 在极端高通胀斜率上有上限，且抽象掉 ALP (2011) 观测成本无法解释 52.93% 宏观不跟踪率。</p>
+          </div>
+          <div class="lim-card teal">
+            <h5>2. 双参数混合模型已封版 &amp; 与定价端成熟理论的边界 <span class="badge b-done">Diag+Cog 已封版</span></h5>
+            <p>双机全分辨率已补齐两组 <code>Diag + Cog</code> 基准并获独立子代理 PASS 核验：文献标准组合 <code>(0.5, 0.85)</code> 在预期端互相抵消，无法复现 BGMS 个体过度反应；但调大诊断参数后的 <code>(1.0, 0.85)</code> <strong>确实能同时搞定预期摩擦与货币非中性放大</strong>。这一关键对照要求论文必须诚实收缩叙事——<strong>不再宣称“只有大模型才能化解预期过度外推与货币非中性的矛盾”</strong>，而是把核心边界精准划在双参数调参版仍无法突破的三道墙（对称菜单成本下 &plusmn;5% 传导锁死 <code>1.14x</code>、临近冲击无竞争者协调观望、无自然语言政策接口），同时诚实注明模型尚未显式内嵌 Rotemberg (2005, 2011) 客户愤怒成本或 Kimball (1995) 拟扭折需求。</p>
+          </div>
+          <div class="lim-card critical">
+            <h5>3. 强预期外推在 s<sub>m</sub>=0.70 下反噬货币非中性 <span class="badge b-next">首要证伪检验</span></h5>
+            <p>仅 <code>1.33x</code> 诊断外推就已压缩货币乘数，而阶段 1 探针测得 LLM 修正倍数高达 <code>2.91x–3.56x</code>。在 <math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math> 强战略互补下存在两种归宿：若外推主导，正向冲击触发总物价超调使货币非中性弱于甚至反向偏离 RE（类似 CS 2026 中永久收入传导率 <code>0.81</code> 过高的模型短板）；若向下刚性与协调观望对冲，则演化出“正向超调、负向粘滞”的非对称货币非中性。这是阶段 2 必须正面检验的核心张力。</p>
+          </div>
+          <div class="lim-card critical">
+            <h5>4. 阶段 1 提示词的两处信息对称性隐患 <span class="badge b-next">阶段 2 前修正</span></h5>
+            <p>一是 <code>prompts.py</code> L133 只给了月度噪音 <code>&plusmn;0.6pp</code>，缺漏持久趋势创新 <math><msub><mi>&sigma;</mi><mi>u</mi></msub><mo>&approx;</mo><mn>0.0324</mn></math> pp/月（信噪比 <code>1:18.5</code>，<math><msub><mi>&rho;</mi><mi>z</mi></msub><mo>=</mo><mn>0.99</mn></math>）的定量年化分位数，且 L232 预计算了 <code>3-month annualized inflation average</code>，导致阶段 1 的 <code>2.91x–3.56x</code> 尚无法干净识别为纯认知外推；二是 L115 口头强调“定价偏低比偏高更伤利润率”，可能额外放大损失厌恶，须做删除 vs 保留消融。</p>
+          </div>
+          <div class="lim-card blue">
+            <h5>5. 局部探针迈向一般均衡的三重鸿沟与单家族局限 <span class="badge b-ready">阶段 2/3 推进</span></h5>
+            <p>目前 LLM 证据仅来自 Gemini 4 单一家族的局部探针。迈向一般均衡还须跨越三道鸿沟：<math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math> 总物价内生反馈；Alvarez et al. (2016) 充分统计量要求阶段 2 除校准月频 <code>8.7%</code> 外，必须核对非目标静态矩（稳态平均绝对调幅对标 <code>8.5%</code>、涨价占比与调幅峰度），防止把 11 档整数偏好误认作预期效应；以及静态网格与在线 6 个月连续记忆的一致性交叉检验。</p>
+          </div>
+          <div class="lim-card">
+            <h5>6. Nagel et al. (2026) 语料边界与无显式效用函数 <span class="badge b-wait">方法论边界</span></h5>
+            <p>冻结大模型仍可能隐式调用预训练商业语料常识，且单状态同点重复抽样标准差极窄（三组探针调价幅度 SD 仅 <code>0.20–0.56 pp</code>，12 个月通胀预期 SD 更是窄至 <code>0.00–0.20 pp</code>），不能直接拟合宽截面预期分歧，须靠跨模型家族池化与异质状态分布构造横截面。此外，与 CS 2026 相同，冻结 LLM 缺乏显式效用函数，只能做实证预测与政策传导对比，无法做社会福利等价变化分析，也不把事后追问等同于内部真实因果计算。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 1.4 Why LLM -->
+      <div class="tab-pane" id="c-why">
+        <div class="prose-card">
+          <h4>针对核心拷问：既然单异象已有参数化修补，为何必须用冻结大模型模拟企业部门？</h4>
+          <p><strong>第一，直面双参数纯理论基准后的真实增量：以零动态自由度打破“逐谜题堆参数”。</strong>我们新封版的 <code>Diag+Cog</code> 表明，仅凭文献外部标准值 <code>(0.5, 0.85)</code> 会发生预期抵消；必须把诊断系数翻倍至 <code>(1.0, 0.85)</code> 才能同时覆盖货币非中性与个体过度反应，而且即便如此，在对称菜单成本下 &plusmn;5% 成本传导仍锁死在 <code>1.14x</code>、C2 临近冲击仍激进抢跑 <code>+7.31%</code>——若想继续对齐涨快跌慢与竞争者观望，纯参数路线不得不继续叠加第 3、第 4 个外生定价参数（非对称菜单成本、客户愤怒或协调摩擦）。冻结大模型充当不针对任何动态冲击拟合参数的统一行为算子，仅用低通胀稳态月频校准唯一菜单成本尺度，将全部非目标静态矩与动态响应交给样本外公开证伪。</p>
+          <p><strong>第二，在同一微观决策主体内生耦合预期形成与非对称定价规则。</strong>既有行为宏观大多把信念扭曲与定价摩擦切分处理（预期文献把 <math><mi>&theta;</mi><mo>/</mo><mi>m</mi></math> 塞进对称 CES 贝尔曼方程；定价文献引入 Rotemberg 客户愤怒或 Kimball 拟扭折需求却维持理性预期）。阶段 1 的固定预期控制与 C2 边界追问提示，冻结大模型在同一决策推理中把通胀趋势判断、向下调价顾虑与竞争者同步观望自然耦合，为检验“预期端偏误 &times; 定价端非对称 &times; <math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math> 战略互补”三重内生交互提供了统一微观基础。</p>
+          <p><strong>第三，赋予一般均衡宏观模型处理自然语言政策沟通的语义接口，并以两步法建立外推效度。</strong>央行反通胀措辞、关税分阶段宣布与“全行业共同成本冲击”叙事在现实中通过语言塑造企业高阶协调预期，纯标量模型只能将其压缩为外生噪音方差 <math><msub><mi>&sigma;</mi><mtext>pub</mtext></msub></math>。效仿 CS 2026 先用 2020–2021 疫情失业补贴验证弹性再做衰退反事实的两步法，本研究先在 CGK (2018) 公开信息干预修正权重及历史税率/成本非对称传导方向上锚定文本冲击响应量级，再推进一般均衡政策反事实外推。</p>
+          <p><strong>第四，以受控结构替换清晰标定 AI 决策代理的有效边界与系统失效区。</strong>与无约束聊天模拟不同，在严格锁死成本、预算与市场出清恒等式的框架下运行冻结大模型，能够精准剥离其与现实企业高度一致的机制区（Ss 方向、取消不划算降价、竞争者协调观望）与系统失准区（信息缺损或强战略互补下的外推过冲风险），如同 CS 2026 如实暴露永久收入传导率过高和手头紧固化一样，构成推动 AI 进入正规动态宏观不可或缺的方法论基石。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Progress -->
+    <section id="sec-progress">
+      <div class="sec-head">
+        <h3>二、研究总进度与阶段 2 启动前四项硬门槛</h3>
+        <span>点击各阶段卡片查看细项验收状态</span>
+      </div>
+      <div class="stage-grid" id="stageGrid"></div>
+      <div class="stage-detail" id="stageDetail"></div>
+    </section>
+
+    <!-- Section 3: Sealed Results (GE-v3 5-Way, Stage 1, NS Table VI) -->
+    <section id="sec-results">
+      <div class="sec-head">
+        <h3>三、GE-v3 五方纯理论封版总表、阶段 1 探针实测与 NS Table VI 对账</h3>
+        <span>全部数据与磁盘 JSON 逐位对齐（T=4800 统一 <code>burn=60</code> 口径），支持加载新 JSON 刷新 Table VI</span>
+      </div>
+
+      <div class="tabs" data-tab-group="results">
+        <button class="tab-btn active" data-target="r-3way">GE-v3 五方纯理论封版总表 (PASS)</button>
+        <button class="tab-btn" data-target="r-stage1">阶段 1 局部探针、双消融与阶段 2 连通诊断</button>
+        <button class="tab-btn" data-target="r-ns2010">NS (2010) Table VI 四方对账与高清图谱</button>
+      </div>
+
+      <!-- Tab 3.1 GE-v3 5-way -->
+      <div class="tab-pane active" id="r-3way">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>核心定量指标</th>
+                <th class="center">1. 标准 RE</th>
+                <th class="center">2. 诊断预期<br/>(<code>&theta;=0.5</code>)</th>
+                <th class="center">3. 认知贴现<br/>(<code>m<sub>q</sub>=0.85</code>)</th>
+                <th class="center">3b-1. 双参数标准<br/><code>D+C (0.5, 0.85)</code></th>
+                <th class="center">3b-2. 双参数敏感<br/><code>D+C (1.0, 0.85)</code></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="panel-row"><td colspan="6">Panel A：Model C 4 维一般均衡主干（<code>rho099</code>, <math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math>, 公共信号；双机全分辨率独立审计 PASS）</td></tr>
+              <tr><td>校准菜单成本 <math><msub><mi>&psi;</mi><mtext>rev</mtext></msub></math>（目标 <code>8.700% &plusmn; 0.005pp</code>）</td><td class="center"><code>0.021168</code></td><td class="center"><code>0.021195</code></td><td class="center"><code>0.021059</code></td><td class="center"><code>0.021086</code></td><td class="center"><code>0.021086</code></td></tr>
+              <tr><td>稳态年化通胀均值（连续版，理论 <code>3.360%</code>，6,000 期对偶）</td><td class="center"><code>3.361%</code></td><td class="center"><code>3.360%</code></td><td class="center"><code>3.361%</code></td><td class="center"><code>3.361%</code></td><td class="center"><code>3.361%</code></td></tr>
+              <tr><td>稳态月调价频率（连续 / 11 档离散，非法价位 <code>0.000%</code>）</td><td class="center"><code>8.781 / 8.649%</code></td><td class="center"><code>8.777 / 8.642%</code></td><td class="center"><code>8.780 / 8.627%</code></td><td class="center"><code>8.775 / 8.626%</code></td><td class="center"><code>8.784 / 8.638%</code></td></tr>
+              <tr><td>稳态平均绝对调幅 |&Delta;p|（连续 / 11 档）</td><td class="center"><code>8.82 / 8.80%</code></td><td class="center"><code>8.82 / 8.80%</code></td><td class="center"><code>8.77 / 8.75%</code></td><td class="center"><code>8.77 / 8.75%</code></td><td class="center"><code>8.77 / 8.76%</code></td></tr>
+              <tr><td>稳态产出方差 <math><mi>V</mi><mo>(</mo><mi>C</mi><mo>)</mo><mo>&times;</mo><msup><mn>10</mn><mn>4</mn></msup></math>（连续 / 11 档）</td><td class="center"><code>0.5832 / 0.6369</code></td><td class="center"><code>0.5623 / 0.6163</code></td><td class="center hl-teal"><code>0.7278 / 0.8156</code></td><td class="center hl-teal"><code>0.7086 / 0.7930</code></td><td class="center hl-teal"><code>0.6880 / 0.7695</code></td></tr>
+              <tr><td>Young 货币冲击累计产出乘数（36m / 60m）</td><td class="center"><code>1.538 / 1.193</code></td><td class="center"><code>1.512 / 1.172</code></td><td class="center hl-teal"><code>2.108 / 1.769</code></td><td class="center hl-teal"><code>2.090 / 1.758</code></td><td class="center hl-teal"><code>2.064 / 1.740</code></td></tr>
+              <tr><td>Young 货币冲击正部 / 半衰期 / 预热漂移</td><td class="center"><code>+2.713 / 2.48m</code></td><td class="center"><code>+2.668 / 2.47m</code></td><td class="center hl-teal"><code>+3.102 / 2.75m</code></td><td class="center hl-teal"><code>+3.063 / 2.75m</code></td><td class="center hl-teal"><code>+3.014 / 2.73m</code></td></tr>
+              <tr><td>20 种子面板货币乘数（36m / 60m）</td><td class="center"><code>1.843 / 1.648</code></td><td class="center"><code>1.950 / 1.809</code></td><td class="center"><code>2.379 / 2.443</code></td><td class="center"><code>2.371 / 2.428</code></td><td class="center"><code>2.312 / 2.367</code></td></tr>
+              <tr><td>&plusmn;10% 共同成本首月传导（涨 / 跌 / 比值）</td><td class="center"><code>52.2 / 41.5 (1.26x)</code></td><td class="center"><code>52.1 / 41.5 (1.26x)</code></td><td class="center"><code>48.8 / 37.6 (1.30x)</code></td><td class="center"><code>48.8 / 37.5 (1.30x)</code></td><td class="center"><code>48.8 / 37.2 (1.31x)</code></td></tr>
+              <tr><td>&plusmn;5% 共同成本首月传导（涨 / 跌 / 比值）</td><td class="center"><code>27.7 / 24.9 (1.11x)</code></td><td class="center"><code>27.7 / 24.9 (1.11x)</code></td><td class="center"><code>25.9 / 22.7 (1.14x)</code></td><td class="center"><code>25.9 / 22.7 (1.14x)</code></td><td class="center"><code>25.9 / 22.7 (1.14x)</code></td></tr>
+              <tr><td>6pp 非宣布学习反通胀峰谷跌幅 / 12m 超额通胀</td><td class="center"><code>1.208 / 1.170 pp</code></td><td class="center"><code>1.188 / 1.151 pp</code></td><td class="center hl-teal"><code>1.333 / 1.321 pp</code></td><td class="center hl-teal"><code>1.315 / 1.304 pp</code></td><td class="center hl-teal"><code>1.295 / 1.285 pp</code></td></tr>
+              <tr><td>6pp 反通胀牺牲率（T=24 / 36 / 60）</td><td class="center"><code>0.205 / 0.258 / 0.299</code></td><td class="center"><code>0.200 / 0.252 / 0.293</code></td><td class="center"><code>0.170 / 0.219 / 0.259</code></td><td class="center"><code>0.166 / 0.215 / 0.254</code></td><td class="center"><code>0.162 / 0.210 / 0.248</code></td></tr>
+              <tr class="panel-row"><td colspan="6">Panel B：Model D 局部均衡私人信息（<code>rho090</code> 基准 &amp; <code>rho099</code> 对齐；T=4800 五方统一 <code>burn=60</code>）与 C1/C2 局部前瞻考场</td></tr>
+              <tr><td>Model D (<code>rho090</code>) 季度 <math><msub><mi>&beta;</mi><mtext>CG</mtext></msub></math>（M=400 / T4800）</td><td class="center"><code>+0.488 / +0.601</code></td><td class="center"><code>+0.241 / +0.326</code></td><td class="center"><code>+0.948 / +1.172</code></td><td class="center"><code>+0.643 / +0.816</code></td><td class="center hl-teal"><code>+0.356 / +0.484</code></td></tr>
+              <tr><td>Model D (<code>rho090</code>) 季度 <math><msub><mi>&beta;</mi><mtext>ind</mtext></msub></math>（M=400 / T4800）</td><td class="center"><code>-0.073 / -0.008</code></td><td class="center hl-accent"><code>-0.242 / -0.198</code></td><td class="center hl-blue"><code>+0.207 / +0.343</code></td><td class="center"><code>-0.038 / +0.055</code></td><td class="center hl-accent"><code>-0.227 / -0.164</code></td></tr>
+              <tr><td>Model D (<code>rho099</code> 对齐, M=400) <math><msub><mi>&beta;</mi><mtext>CG</mtext></msub><mo>/</mo><msub><mi>&beta;</mi><mtext>ind</mtext></msub></math></td><td class="center"><code>+0.700 / -0.069</code></td><td class="center hl-accent"><code>+0.377 / -0.214</code></td><td class="center hl-blue"><code>+1.210 / +0.200</code></td><td class="center"><code>+0.909 / +0.001</code></td><td class="center hl-accent"><code>+0.589 / -0.171</code></td></tr>
+              <tr><td>Model C 公共信号单序列 <math><msub><mi>&beta;</mi><mtext>CG</mtext></msub></math>（T=2400）</td><td class="center"><code>+0.024</code></td><td class="center"><code>-0.152</code></td><td class="center"><code>+0.915</code></td><td class="center"><code>+0.562</code></td><td class="center"><code>+0.242</code></td></tr>
+              <tr><td>C1 新息预期修正倍数（相对 RE 卡尔曼）</td><td class="center"><code>1.000x</code></td><td class="center hl-accent"><code>1.330x</code></td><td class="center hl-blue"><code>0.720x</code></td><td class="center"><code>0.958x</code></td><td class="center hl-accent"><code>1.196x</code></td></tr>
+              <tr><td>C2 提前 3 月 +10% 累计前置通胀（连续 / 11 档）</td><td class="center"><code>+1.570 / +1.611 pp</code></td><td class="center"><code>+1.569 / +1.611 pp</code></td><td class="center hl-teal"><code>+1.329 / +1.373 pp</code></td><td class="center hl-teal"><code>+1.323 / +1.373 pp</code></td><td class="center hl-teal"><code>+1.323 / +1.373 pp</code></td></tr>
+              <tr><td>C2 临近重置价 <math><mi>r</mi><msup><mi>p</mi><mo>*</mo></msup><mo>(</mo><msub><mi>L</mi><mn>1</mn></msub><mo>)</mo></math> / 刚宣布上界展宽 <math><mi>&Delta;</mi><mi>S</mi><mo>(</mo><msub><mi>L</mi><mn>3</mn></msub><mo>)</mo></math>（连续）</td><td class="center"><code>+8.22% / +2.90 pp</code></td><td class="center"><code>+8.22% / +2.90 pp</code></td><td class="center hl-teal"><code>+7.31% / +2.23 pp</code></td><td class="center hl-teal"><code>+7.31% / +2.23 pp</code></td><td class="center hl-teal"><code>+7.31% / +2.23 pp</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout teal">
+          <strong>三轮独立审计要点（五方全数 PASS）</strong>：（1）GE-v3 底座经两轮审计锁定 3 点非均匀抛物线亚网格极值、独立加密 <code>n_rp_hist=641</code>（加密至 <code>1281</code> 偏差仅 <code>+0.010..0.025</code>）与正负对偶无漂移校准（误差全在 <code>&plusmn;0.005 pp</code> 内、预热漂移 <code>&lt;6e-9</code>）；（2）新增双参数 <code>Diag+Cog</code> 经独立子代理核验：五方在 <code>Cog &rarr; D+C(0.5) &rarr; D+C(1.0)</code> 全部 23 项单调性全过，C1 乘法恒等式精度达 <code>1e-15</code>，且经统一刷新 <code>T=4800 (burn=60)</code> 后全部五方与解析 Lyapunov 总体值偏差均在 <code>|z| &le; 0.33</code> 以内（精确总体值：RE <code>+0.618/0.000</code>、Diag <code>-0.195</code>、Cog <code>+0.354</code>、<code>D+C(0.5)</code> <code>+0.828/+0.060</code>、<code>D+C(1.0)</code> <code>+0.489/-0.162</code>）；（3）核心理论推论：<code>D+C(0.5, 0.85)</code> 预期抵消，<code>D+C(1.0, 0.85)</code> 虽可同时拿到货币非中性与个体过度反应，但五方全部无法突破 &plusmn;5% 成本传导对称墙（<code>1.11x–1.14x</code>）、C2 临近抢跑墙（<code>+7.31%</code>）与自然语言政策交互空白。
+        </div>
+      </div>
+
+      <!-- Tab 3.2 Stage 1 & Smoke -->
+      <div class="tab-pane" id="r-stage1">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>阶段 1 局部均衡诊断指标（基础探针/消融用 <code>$2,125</code>，C2 边界用 <code>$2,117</code>）</th>
+                <th class="center">RE 精确对照</th>
+                <th class="center"><code>gemini-4-carbon (LOW)</code></th>
+                <th class="center"><code>gemini-4-hydrogen (MEDIUM)</code></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>基础 36 点网格</strong>：JSON 合法率 / 开关一致 / 方向一致 / 同点调价 SD</td><td class="center"><code>— / 100% / 100% / 0.00</code></td><td class="center"><code>100% / 83.3% / 100% / 0.20 pp</code></td><td class="center"><code>100% / 83.3% / 100% / 0.41 pp</code> (LOW <code>0.56 pp</code>)</td></tr>
+              <tr><td><strong>Mod A 12 点子集消融</strong>：开关一致 / 方向一致（<code>with_hint &rarr; no_hint</code>）</td><td class="center"><code>100% / 100%</code></td><td class="center"><code>75.0%/100% &rarr; 75.0%/100%</code></td><td class="center"><code>75.0%/100% &rarr; 83.3%/100%</code></td></tr>
+              <tr><td><strong>Mod B 固定预期 24 点</strong>：&plusmn;10% 涨跌传导比值（<code>with_hint &rarr; no_hint</code>）</td><td class="center"><code>1.10x</code></td><td class="center"><code>1.40x &rarr;</code> <span class="hl-accent"><code>1.59x</code></span></td><td class="center"><code>1.16x &rarr;</code> <span class="hl-accent"><code>1.33x</code></span></td></tr>
+              <tr><td><strong>Mod B 固定预期 24 点</strong>：&plusmn;5% 涨跌传导比值（<code>with_hint &rarr; no_hint</code>）</td><td class="center"><code>1.00x</code></td><td class="center"><code>2.25x &rarr;</code> <span class="hl-accent"><code>2.05x</code></span></td><td class="center"><code>1.77x &rarr;</code> <span class="hl-accent"><code>2.33x</code></span></td></tr>
+              <tr><td><strong>Mod C1 八场景</strong>：新息预期修正倍数 / <code>noisy_whipsaw</code> 12m 预期</td><td class="center"><code>1.00x / 3.34%</code></td><td class="center"><code>3.56x / 3.40%</code></td><td class="center"><code>3.08x / 3.40%</code> (LOW <code>2.91x</code>)</td></tr>
+              <tr><td><strong>Mod D 菜单成本 15 点</strong>（<code>$0&rarr;$500&rarr;$2125&rarr;$5k&rarr;$10k</code>）：有提示 vs 无提示</td><td class="center"><code>100&rarr;100&rarr;33&rarr;0&rarr;0%</code></td><td class="center"><code>100&rarr;67&rarr;33&rarr;33&rarr;0%</code> vs <code>100&rarr;89&rarr;33&rarr;33&rarr;33%</code></td><td class="center"><code>100&rarr;89&rarr;67&rarr;33&rarr;33%</code> vs <code>100&rarr;100&rarr;67&rarr;67&rarr;33%</code></td></tr>
+              <tr><td><strong>Mod E 抗 Nagel</strong>：模板 A/B 与倒序 A/C 调价漂移</td><td class="center"><code>0.0 / 0.0 pp</code></td><td class="center"><code>0.0 / 5.6 pp</code></td><td class="center hl-teal"><code>0.0 / 0.0 pp</code></td></tr>
+              <tr><td><strong>C2 上界取消降价</strong>（<code>+8/+10/+12%</code> 均频，<code>no&rarr;L3&rarr;L2&rarr;L1</code>）</td><td class="center">RE&amp;Cog <code>100&rarr;33.3&rarr;0&rarr;0%</code></td><td class="center"><code>66.7&rarr;0&rarr;0&rarr;0%</code> (<code>+8%</code> 原为 <code>0%</code>)</td><td class="center"><code>100&rarr;0&rarr;0&rarr;0%</code></td></tr>
+              <tr><td><strong>C2 下界观望延迟</strong>（<code>rp=-8%</code> 调频，<code>no&rarr;L3&rarr;L2&rarr;L1</code>）</td><td class="center">RE <code>100/100/0/0%</code>; Cog <code>100/100/100/0%</code></td><td class="center"><code>100&rarr;100&rarr;100&rarr;0%</code></td><td class="center"><code>100&rarr;100&rarr;0&rarr;0%</code></td></tr>
+              <tr><td><strong>C2 临近冲击前置涨价</strong>（<code>rp=-10%</code>, <code>L=1</code> 均幅）</td><td class="center">RE <code>+20%</code> / Cog <code>+15%</code> / Myopic <code>+10%</code></td><td class="center hl-blue"><code>0.0%</code> (3/3 观望)</td><td class="center hl-blue"><code>+6.67%</code> (2/3 观望)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout red">
+          <strong>阶段 2 小规模端到端连通诊断（<code>sim_harness.py</code>，<code>N=2000</code> CRN 面板，仅 99 次请求）</strong><br/>
+          1. <strong>三方理论重载核验通过</strong>：RE / Diag / Cog 最大出清残差仅 <code>1.2e-08 / 2.3e-08 / 2.2e-08</code>，严格维持 <code>Diag &lt; RE &lt; Cog</code>（稳态 <code>V(C)</code> <code>0.5336 &lt; 0.5486 &lt; 0.6659</code>，36m 货币乘数 <code>1.389 &lt; 1.485 &lt; 1.859</code>）。<br/>
+          2. <strong>排清三项粗网格衔接雷区</strong>：<code>RE-Grid (11&times;3)</code> 因把 70% 持久性特质冲击 <math><msub><mi>a</mi><mi>i</mi></msub></math> 与永久相对价格 <math><mover><mi>p</mi><mo>~</mo></mover></math> 坍缩成 1 维缺口，稳态调频偏离至 <code>11.71%</code>、残差 <code>2.3e-03</code>；<code>gemini-4-carbon (LOW, no_hint)</code> 虽在网格本身形成清晰 <code>[-6%, +6%]</code> Ss 不调价区与预期上移，但在初版 1 维坍缩、3 档粗预期插值叠加借用 <math><msub><mi>&rho;</mi><mi>z</mi></msub><mo>=</mo><mn>0.99</mn></math> 卡尔曼长记忆的接口下，面板月频偏高至 <code>19.14%</code>（&plusmn;10% <code>1.70x</code>、&plusmn;5% <code>1.26x</code>、残差 <code>3.7e-03</code>），货币 IRF 发散至 <code>-20.251 / -45.611</code>。据此确立阶段 2 必须升级为二维 <code>(a, rp)</code> + 5 档预期 + 无噪 Young 出清 + 在线 6 个月观测窗口预期。
+        </div>
+      </div>
+
+      <!-- Tab 3.3 NS 2010 Table VI -->
+      <div class="tab-pane" id="r-ns2010">
+        <div class="file-load-bar">
+          <div id="jsonStatus">已默认载入 <strong>GE-v2 终版四方核验实测值</strong>（深圳 PC MATLAB R2024a 16 组 + 广州 PC Python 16 组，14 部门 <code>s_m=0.70</code> 全部轨道精确对齐 <code>0.6854</code>）。</div>
+          <div>
+            <input type="file" id="jsonFile" accept=".json" style="display:none;" />
+            <button class="upload-btn" onclick="document.getElementById('jsonFile').click()">载入新 JSON 刷新</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>模型规格</th>
+                <th class="center">s<sub>m</sub></th>
+                <th class="num">2021 勘误官方</th>
+                <th class="num">深圳 MATLAB 原版</th>
+                <th class="num">广州 Python 原版</th>
+                <th class="num">深圳 MATLAB 修正</th>
+                <th class="num">广州 Python 修正</th>
+                <th class="num">修正版月频 / 幅度</th>
+                <th class="center">状态</th>
+              </tr>
+            </thead>
+            <tbody id="tableVIBody"></tbody>
+          </table>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr; gap:14px;">
+          <div class="eq-card" style="padding:14px;">
+            <div class="eq-title" style="margin-bottom:8px;">图 1 · NS (2010) Table VI 复现对照、Krusell–Smith 感知律与货币非中性脉冲响应</div>
+            <img src="实验输出/fig1_ns2010_ge_replication.png" alt="NS2010 GE Replication" style="width:100%; border-radius:8px; border:1px solid var(--line);" />
+          </div>
+          <div class="eq-card teal" style="padding:14px;">
+            <div class="eq-title" style="margin-bottom:8px;">图 2 · Model C 四维持久趋势一般均衡：2D KS 曲面、+8% 飙升滞后与 s<sub>m</sub>=0.70 关税传导</div>
+            <img src="实验输出/fig2_ge4d_persistent_dynamics.png" alt="4D GE Persistent Dynamics" style="width:100%; border-radius:8px; border:1px solid var(--line);" />
+          </div>
+          <div class="eq-card gold" style="padding:14px;">
+            <div class="eq-title" style="margin-bottom:8px;">图 3 · RE 基准核心经验靶点诊断（CG/BGMS 固定目标、CGK 含噪对照与 6pp 反通胀牺牲率）</div>
+            <img src="实验输出/fig3_re_puzzles_baseline.png" alt="RE Puzzles Baseline" style="width:100%; border-radius:8px; border:1px solid var(--line);" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Formulas (Eq. 1-25) -->
+    <section id="sec-formulas">
+      <div class="sec-head">
+        <h3>四、全部数学模型设定（Eq. 1–25，纯离线原生 MathML）</h3>
+        <span>涵盖共享底座、Model A/B、Model C 4D GE、行为对照（Diag / Cog / C2）与 Model D</span>
+      </div>
+
+      <div class="tabs" data-tab-group="formulas">
+        <button class="tab-btn active" data-target="tab-base">共享底座 (Eq. 1–8)</button>
+        <button class="tab-btn" data-target="tab-ab">Model A &amp; B 原版 3D (Eq. 9–12)</button>
+        <button class="tab-btn" data-target="tab-c">Model C 4D 主模型 (Eq. 13–19)</button>
+        <button class="tab-btn" data-target="tab-beh">行为 GE · Diag / Cog / C2 (Eq. 20–23b)</button>
+        <button class="tab-btn" data-target="tab-d">Model D 私人信号 (Eq. 24–25)</button>
+      </div>
+
+      <!-- Tab: Shared Base -->
+      <div class="tab-pane active" id="tab-base">
+        <div class="eq-card">
+          <div class="eq-top">
+            <div class="eq-title">1. 代表性家庭跨期效用最大化</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (1)</span><span class="code-ref">NS 2010 Section II.A</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <msub><mi mathvariant="double-struck">E</mi><mi>t</mi></msub>
+              <munderover><mo>&sum;</mo><mrow><mi>&tau;</mi><mo>=</mo><mn>0</mn></mrow><mi>&infin;</mi></munderover>
+              <msup><mi>&beta;</mi><mi>&tau;</mi></msup>
+              <mrow><mo>[</mo>
+                <mfrac><mn>1</mn><mrow><mn>1</mn><mo>&minus;</mo><mi>&gamma;</mi></mrow></mfrac>
+                <msubsup><mi>C</mi><mrow><mi>t</mi><mo>+</mo><mi>&tau;</mi></mrow><mrow><mn>1</mn><mo>&minus;</mo><mi>&gamma;</mi></mrow></msubsup>
+                <mo>&minus;</mo>
+                <mfrac><mi>&omega;</mi><mrow><mi>&psi;</mi><mo>+</mo><mn>1</mn></mrow></mfrac>
+                <msubsup><mi>L</mi><mrow><mi>t</mi><mo>+</mo><mi>&tau;</mi></mrow><mrow><mi>&psi;</mi><mo>+</mo><mn>1</mn></mrow></msubsup>
+              <mo>]</mo></mrow>
+            </math>
+          </div>
+          <div class="eq-explain">离散月度时间，基准偏好沿用 NS (2010) Table I：<math><mi>&beta;</mi><mo>=</mo><msup><mn>0.96</mn><mrow><mn>1</mn><mo>/</mo><mn>12</mn></mrow></msup></math>、<math><mi>&gamma;</mi><mo>=</mo><mn>1</mn></math>、<math><mi>&psi;</mi><mo>=</mo><mn>0</mn></math>（稳态劳动 <math><msup><mi>L</mi><mo>*</mo></msup><mo>=</mo><mn>1</mn><mo>/</mo><mn>3</mn></math>）。</div>
+        </div>
+
+        <div class="eq-card">
+          <div class="eq-top">
+            <div class="eq-title">2. Dixit–Stiglitz 聚合、随机贴现因子与劳动供给</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (2)–(3)</span><span class="code-ref">ns2010_ge_solver.py</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <msub><mi>P</mi><mi>t</mi></msub><mo>=</mo>
+              <msup><mrow><mo>[</mo><msubsup><mo>&int;</mo><mn>0</mn><mn>1</mn></msubsup><msub><mi>p</mi><mi>t</mi></msub><msup><mrow><mo>(</mo><mi>z</mi><mo>)</mo></mrow><mrow><mn>1</mn><mo>&minus;</mo><mi>&theta;</mi></mrow></msup><mi>d</mi><mi>z</mi><mo>]</mo></mrow><mfrac><mn>1</mn><mrow><mn>1</mn><mo>&minus;</mo><mi>&theta;</mi></mrow></mfrac></msup>
+              <mo>,</mo><mspace width="1.6em"/>
+              <msubsup><mi>D</mi><mrow><mi>t</mi><mo>,</mo><mi>t</mi><mo>+</mo><mn>1</mn></mrow><mi>R</mi></msubsup><mo>=</mo>
+              <mi>&beta;</mi><msup><mrow><mo>(</mo><mfrac><msub><mi>C</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><msub><mi>C</mi><mi>t</mi></msub></mfrac><mo>)</mo></mrow><mrow><mo>&minus;</mo><mi>&gamma;</mi></mrow></msup>
+              <mo>,</mo><mspace width="1.6em"/>
+              <mfrac><msub><mi>W</mi><mi>t</mi></msub><msub><mi>P</mi><mi>t</mi></msub></mfrac><mo>=</mo>
+              <mi>&omega;</mi><msubsup><mi>L</mi><mi>t</mi><mi>&psi;</mi></msubsup><msubsup><mi>C</mi><mi>t</mi><mi>&gamma;</mi></msubsup>
+            </math>
+          </div>
+          <div class="eq-explain">替代弹性 <math><mi>&theta;</mi><mo>=</mo><mn>4</mn></math>（稳态加成 33.3%）；在 <math><mi>&gamma;</mi><mo>=</mo><mn>1, </mn><mi>&psi;</mi><mo>=</mo><mn>0</mn></math> 下实际工资 <math><msub><mi>W</mi><mi>t</mi></msub><mo>/</mo><msub><mi>P</mi><mi>t</mi></msub><mo>=</mo><mi>&omega;</mi><msub><mi>C</mi><mi>t</mi></msub></math>，名义工资 <math><msub><mi>W</mi><mi>t</mi></msub><mo>=</mo><mi>&omega;</mi><msub><mi>S</mi><mi>t</mi></msub></math>。</div>
+        </div>
+
+        <div class="eq-card teal">
+          <div class="eq-top">
+            <div class="eq-title">3. 迂回生产函数与中间品战略互补（核心放大机制）</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (4)–(5)</span><span class="code-ref">ge_4d_persistent_solver.py :: macro_aggregates_from_c</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <msub><mi>y</mi><mi>t</mi></msub><mo>(</mo><mi>z</mi><mo>)</mo><mo>=</mo>
+              <msub><mi>A</mi><mi>t</mi></msub><mo>(</mo><mi>z</mi><mo>)</mo>
+              <msub><mi>L</mi><mi>t</mi></msub><msup><mrow><mo>(</mo><mi>z</mi><mo>)</mo></mrow><mrow><mn>1</mn><mo>&minus;</mo><msub><mi>s</mi><mi>m</mi></msub></mrow></msup>
+              <msub><mi>M</mi><mi>t</mi></msub><msup><mrow><mo>(</mo><mi>z</mi><mo>)</mo></mrow><msub><mi>s</mi><mi>m</mi></msub></msup>
+              <mo>,</mo><mspace width="1.6em"/>
+              <mi>m</mi><msub><mi>c</mi><mi>t</mi></msub><mo>(</mo><mi>z</mi><mo>)</mo><mo>=</mo>
+              <mi>&kappa;</mi><mspace width="0.15em"/>
+              <msup><mi>&omega;</mi><mrow><mn>1</mn><mo>&minus;</mo><msub><mi>s</mi><mi>m</mi></msub></mrow></msup>
+              <mfrac><mrow><msubsup><mi>L</mi><mi>t</mi><mrow><mi>&psi;</mi><mo>(</mo><mn>1</mn><mo>&minus;</mo><msub><mi>s</mi><mi>m</mi></msub><mo>)</mo></mrow></msubsup><msubsup><mi>C</mi><mi>t</mi><mrow><mi>&gamma;</mi><mo>(</mo><mn>1</mn><mo>&minus;</mo><msub><mi>s</mi><mi>m</mi></msub><mo>)</mo></mrow></msubsup></mrow><mrow><msub><mi>A</mi><mi>t</mi></msub><mo>(</mo><mi>z</mi><mo>)</mo></mrow></mfrac>
+            </math>
+          </div>
+          <div class="eq-explain">当 <math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math> 时，名义边际成本 <math><mi>M</mi><msub><mi>C</mi><mi>t</mi></msub><mo>&prop;</mo><msubsup><mi>S</mi><mi>t</mi><mn>0.30</mn></msubsup><msubsup><mi>P</mi><mi>t</mi><mn>0.70</mn></msubsup><mo>/</mo><msub><mi>A</mi><mi>t</mi></msub></math>，从而在不压缩特质调幅的前提下放大货币非中性约 3 倍。</div>
+        </div>
+
+        <div class="eq-card">
+          <div class="eq-top">
+            <div class="eq-title">4. 特质生产率过程、当期实际利润与精确总产出聚合</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (6)–(8)</span><span class="code-ref">ns2010_ge_solver.py :: build_steady_state_and_grids</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <msub><mi>a</mi><mi>t</mi></msub><mo>(</mo><mi>z</mi><mo>)</mo><mo>=</mo><msub><mi>&rho;</mi><mi>j</mi></msub><msub><mi>a</mi><mrow><mi>t</mi><mo>&minus;</mo><mn>1</mn></mrow></msub><mo>(</mo><mi>z</mi><mo>)</mo><mo>+</mo><msub><mi>&varepsilon;</mi><mi>t</mi></msub><mo>(</mo><mi>z</mi><mo>)</mo>
+              <mo>,</mo><mspace width="1.6em"/>
+              <msubsup><mi>&Pi;</mi><mi>t</mi><mi>R</mi></msubsup><mo>=</mo>
+              <msub><mi>Y</mi><mi>t</mi></msub><mo>(</mo><msub><mi>c</mi><mi>t</mi></msub><mo>)</mo>
+              <mrow><mo>[</mo>
+                <msup><mi>e</mi><mrow><mo>(</mo><mn>1</mn><mo>&minus;</mo><mi>&theta;</mi><mo>)</mo><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub></mrow></msup>
+                <mo>&minus;</mo>
+                <mi>m</mi><msub><mi>c</mi><mi>t</mi></msub><mo>(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo>)</mo>
+                <msup><mi>e</mi><mrow><mo>&minus;</mo><mi>&theta;</mi><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub></mrow></msup>
+              <mo>]</mo></mrow>
+              <mo>&minus;</mo>
+              <msub><mi>&Psi;</mi><mi>j</mi></msub><mo>(</mo><msub><mi>c</mi><mi>t</mi></msub><mo>)</mo>
+              <msub><mi mathvariant="double-struck">I</mi><mrow><mo>[</mo><mi>&Delta;</mi><mi>p</mi><mo>&ne;</mo><mn>0</mn><mo>]</mo></mrow></msub>
+            </math>
+          </div>
+          <div class="eq-explain">严格采用精确总产出 <math><msub><mi>Y</mi><mi>t</mi></msub><mo>=</mo><msub><mi>C</mi><mi>t</mi></msub><mo>+</mo><msub><mi>M</mi><mi>t</mi></msub></math> 与菜单成本记号 <math><mi>&Psi;</mi><mo>(</mo><msub><mi>c</mi><mi>t</mi></msub><mo>)</mo><mo>&equiv;</mo><msub><mi>&psi;</mi><mtext>rev</mtext></msub><msup><mi>Y</mi><mo>*</mo></msup><msup><mrow><mo>(</mo><msub><mi>L</mi><mi>t</mi></msub><mo>/</mo><msup><mi>L</mi><mo>*</mo></msup><mo>)</mo></mrow><mi>&psi;</mi></msup><msup><mrow><mo>(</mo><msub><mi>C</mi><mi>t</mi></msub><mo>/</mo><msup><mi>C</mi><mo>*</mo></msup><mo>)</mo></mrow><mi>&gamma;</mi></msup></math>（区分逆 Frisch 弹性 <math><mi>&psi;</mi></math>）。</div>
+        </div>
+      </div>
+
+      <!-- Tab: Model A & B -->
+      <div class="tab-pane" id="tab-ab">
+        <div class="eq-card accent">
+          <div class="eq-top">
+            <div class="eq-title">5. 外生名义总需求与 1 维 Krusell–Smith 感知律（Model A &amp; B）</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (9)–(10)</span><span class="code-ref">ns2010_ge_solver.py</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <mi>log</mi><msub><mi>S</mi><mi>t</mi></msub><mo>=</mo><mi>&mu;</mi><mo>+</mo><mi>log</mi><msub><mi>S</mi><mrow><mi>t</mi><mo>&minus;</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>&eta;</mi><mi>t</mi></msub>
+              <mo>,</mo><mspace width="1.2em"/>
+              <msub><mi>&eta;</mi><mi>t</mi></msub><mo>~</mo><mi mathvariant="script">N</mi><mo>(</mo><mn>0</mn><mo>,</mo><msubsup><mi>&sigma;</mi><mi>&eta;</mi><mn>2</mn></msubsup><mo>)</mo>
+              <mo>,</mo><mspace width="1.6em"/>
+              <msub><mi>&pi;</mi><mi>t</mi></msub><mo>&equiv;</mo><mi>log</mi><mfrac><msub><mi>P</mi><mi>t</mi></msub><msub><mi>P</mi><mrow><mi>t</mi><mo>&minus;</mo><mn>1</mn></mrow></msub></mfrac><mo>=</mo><mi>G</mi><mrow><mo>(</mo><mi>log</mi><mfrac><msub><mi>S</mi><mi>t</mi></msub><msub><mi>P</mi><mrow><mi>t</mi><mo>&minus;</mo><mn>1</mn></mrow></msub></mfrac><mo>)</mo></mrow>
+            </math>
+          </div>
+          <div class="eq-explain">对齐 NS (2010) 原版参数 <math><mi>&mu;</mi><mo>=</mo><mn>0.0028</mn></math>（年化 3.36%）、<math><msub><mi>&sigma;</mi><mi>&eta;</mi></msub><mo>=</mo><mn>0.0065</mn></math>。</div>
+        </div>
+
+        <div class="eq-card accent">
+          <div class="eq-top">
+            <div class="eq-title">6. 3 维一般均衡贝尔曼方程与多部门总物价不动点</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (11)–(12)</span><span class="code-ref">ns2010_ge_solver.py :: solve_ns2010_ge</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <msub><mi>V</mi><mi>j</mi></msub><mo>(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msubsup><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi><mo>&minus;</mo></msubsup><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo>)</mo><mo>=</mo>
+              <munder><mi>max</mi><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub></munder>
+              <mrow><mo>{</mo>
+                <msubsup><mi>&Pi;</mi><mi>j</mi><mi>R</mi></msubsup><mo>(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo>)</mo>
+                <mo>+</mo>
+                <msub><mi mathvariant="double-struck">E</mi><mi>t</mi></msub>
+                <mrow><mo>[</mo>
+                  <msubsup><mi>D</mi><mrow><mi>t</mi><mo>,</mo><mi>t</mi><mo>+</mo><mn>1</mn></mrow><mi>R</mi></msubsup><mspace width="0.15em"/>
+                  <msub><mi>V</mi><mi>j</mi></msub><mo>(</mo><msub><mi>a</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>,</mo><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub><mo>&minus;</mo><mi>G</mi><mo>(</mo><msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>)</mo><mo>,</mo><msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>&minus;</mo><mi>G</mi><mo>(</mo><msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>)</mo><mo>)</mo>
+                <mo>]</mo></mrow>
+              <mo>}</mo></mrow>
+            </math>
+          </div>
+          <div class="math-box" style="margin-top:8px;">
+            <math display="block">
+              <munderover><mo>&sum;</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>J</mi></munderover><msub><mi>&omega;</mi><mi>j</mi></msub>
+              <mo>&int;</mo><msup><mi>e</mi><mrow><mo>(</mo><mn>1</mn><mo>&minus;</mo><mi>&theta;</mi><mo>)</mo><msub><mi>F</mi><mi>j</mi></msub><mo>(</mo><mi>a</mi><mo>,</mo><mover><mi>p</mi><mo>~</mo></mover><mo>&minus;</mo><mi>G</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>,</mo><mi>x</mi><mo>&minus;</mo><mi>G</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo></mrow></msup>
+              <mi>d</mi><msub><mover><mi>Q</mi><mo>~</mo></mover><mi>j</mi></msub><mo>(</mo><mi>a</mi><mo>,</mo><mover><mi>p</mi><mo>~</mo></mover><mo>&mid;</mo><mi>x</mi><mo>)</mo><mo>=</mo><mn>1</mn>
+            </math>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>NS (2010) 14 部门名称</th>
+                <th class="num">CPI 权重 (%)</th>
+                <th class="num">目标月频 (%)</th>
+                <th class="num">目标幅度 (%)</th>
+                <th class="num">K (sm=0.7)</th>
+                <th class="num">&sigma;<sub>&varepsilon;</sub> (sm=0.7)</th>
+                <th class="num">K (sm=0)</th>
+              </tr>
+            </thead>
+            <tbody id="sector14Body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab: Model C -->
+      <div class="tab-pane" id="tab-c">
+        <div class="eq-card teal">
+          <div class="eq-top">
+            <div class="eq-title">7. 持久性 / 暂时性名义总需求分解与公共标量卡尔曼滤波</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (13)–(16)</span><span class="code-ref">ge_4d_persistent_solver.py :: solve_public_kalman</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <mi>&Delta;</mi><mi>log</mi><msub><mi>S</mi><mi>t</mi></msub><mo>=</mo><msub><mi>z</mi><mi>t</mi></msub><mo>+</mo><msub><mi>&eta;</mi><mi>t</mi></msub>
+              <mo>,</mo><mspace width="1.6em"/>
+              <msub><mi>z</mi><mi>t</mi></msub><mo>=</mo><mo>(</mo><mn>1</mn><mo>&minus;</mo><msub><mi>&rho;</mi><mi>z</mi></msub><mo>)</mo><mi>&mu;</mi><mo>+</mo><msub><mi>&rho;</mi><mi>z</mi></msub><msub><mi>z</mi><mrow><mi>t</mi><mo>&minus;</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>u</mi><mi>t</mi></msub>
+            </math>
+          </div>
+          <div class="math-box" style="margin-top:8px;">
+            <math display="block">
+              <mi>P</mi><mo>=</mo><msubsup><mi>&rho;</mi><mi>z</mi><mn>2</mn></msubsup><mi>&Sigma;</mi><mo>+</mo><msubsup><mi>&sigma;</mi><mi>u</mi><mn>2</mn></msubsup>
+              <mo>,</mo><mspace width="1.2em"/>
+              <mi>&Sigma;</mi><mo>=</mo><msup><mrow><mo>(</mo><msup><mi>P</mi><mrow><mo>&minus;</mo><mn>1</mn></mrow></msup><mo>+</mo><msubsup><mi>&sigma;</mi><mi>&eta;</mi><mrow><mo>&minus;</mo><mn>2</mn></mrow></msubsup><mo>)</mo></mrow><mrow><mo>&minus;</mo><mn>1</mn></mrow></msup>
+              <mo>,</mo><mspace width="1.2em"/>
+              <msub><mi>K</mi><mi>S</mi></msub><mo>=</mo><mfrac><mi>P</mi><mrow><mi>P</mi><mo>+</mo><msubsup><mi>&sigma;</mi><mi>&eta;</mi><mn>2</mn></msubsup></mrow></mfrac>
+              <mo>,</mo><mspace width="1.2em"/>
+              <msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub><mo>=</mo><msubsup><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi><mtext>pred</mtext></msubsup><mo>+</mo><msub><mi>K</mi><mi>S</mi></msub><mo>(</mo><mi>&Delta;</mi><mi>log</mi><msub><mi>S</mi><mi>t</mi></msub><mo>&minus;</mo><msubsup><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi><mtext>pred</mtext></msubsup><mo>)</mo>
+            </math>
+          </div>
+          <div class="eq-explain">
+            <strong>GE-v3 主设定 <code>rho099</code></strong>：<math><mi>&mu;</mi><mo>=</mo><mn>0.0028</mn></math>、<math><msub><mi>&rho;</mi><mi>z</mi></msub><mo>=</mo><mn>0.99</mn></math>、<math><msub><mi>&sigma;</mi><mi>u</mi></msub><mo>&approx;</mo><mn>0.0003236</mn></math>、<math><msub><mi>&sigma;</mi><mi>&eta;</mi></msub><mo>=</mo><mn>0.0060</mn></math>（无条件趋势年化标准差 <code>2.75%</code>，公共卡尔曼增益 <math><msub><mi>K</mi><mi>S</mi></msub><mo>=</mo><mn>0.0441</mn></math>，一步预测误差 <math><msub><mi>&sigma;</mi><mi>e</mi></msub><mo>=</mo><mn>0.614</mn><mo>%</mo></math>，精确对偶校准 <math><msub><mi>&psi;</mi><mtext>rev</mtext></msub><mo>=</mo><mn>0.021168</mn></math>）；令 <math><msub><mi>&rho;</mi><mi>z</mi></msub><mo>=</mo><msub><mi>&sigma;</mi><mi>u</mi></msub><mo>=</mo><mn>0</mn></math> 精确嵌套 Model A。
+          </div>
+        </div>
+
+        <div class="eq-card teal">
+          <div class="eq-top">
+            <div class="eq-title">8. 二维 Krusell–Smith 曲面、4 维贝尔曼方程与一维市场出清</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (17)–(19)</span><span class="code-ref">ge_4d_persistent_solver.py :: solve_ge_4d</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <msub><mi>&pi;</mi><mi>t</mi></msub><mo>=</mo><mi>G</mi><mo>(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>,</mo><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub><mo>)</mo>
+              <mo>,</mo><mspace width="1.4em"/>
+              <mi>V</mi><mo>(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msubsup><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi><mo>&minus;</mo></msubsup><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo>,</mo><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub><mo>)</mo><mo>=</mo>
+              <munder><mi>max</mi><mrow><mi>d</mi><mo>&isin;</mo><mo>{</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>}</mo><mo>,</mo><mspace width="0.2em"/><mi>&Delta;</mi><mi>p</mi><mo>&isin;</mo><mi mathvariant="script">A</mi></mrow></munder>
+              <mrow><mo>{</mo>
+                <msup><mi>&Pi;</mi><mi>R</mi></msup><mo>(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msubsup><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi><mo>&minus;</mo></msubsup><mo>+</mo><mi>d</mi><mi>&Delta;</mi><mi>p</mi><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo>)</mo>
+                <mo>&minus;</mo><mi>&Psi;</mi><mo>(</mo><msub><mi>c</mi><mi>t</mi></msub><mo>)</mo><mi>d</mi>
+                <mo>+</mo><msub><mi mathvariant="double-struck">E</mi><mi>t</mi></msub><mo>[</mo><msubsup><mi>D</mi><mrow><mi>t</mi><mo>,</mo><mi>t</mi><mo>+</mo><mn>1</mn></mrow><mi>R</mi></msubsup><mi>V</mi><mo>(</mo><msup><mi>a</mi><mo>&prime;</mo></msup><mo>,</mo><msup><mover><mi>p</mi><mo>~</mo></mover><mo>&prime;</mo></msup><mo>,</mo><msup><mi>c</mi><mo>&prime;</mo></msup><mo>,</mo><msup><mover><mi>z</mi><mo>^</mo></mover><mo>&prime;</mo></msup><mo>)</mo><mo>]</mo>
+              <mo>}</mo></mrow>
+            </math>
+          </div>
+          <div class="math-box" style="margin-top:8px;">
+            <math display="block">
+              <msub><mi>&Phi;</mi><mi>t</mi></msub><mo>(</mo><msub><mi>P</mi><mi>t</mi></msub><mo>)</mo><mo>&equiv;</mo>
+              <msup><mrow><mo>[</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>&sum;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msup><mrow><mo>(</mo><mfrac><mrow><msub><mi>p</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><mo>(</mo><msub><mi>P</mi><mi>t</mi></msub><mo>)</mo></mrow><msub><mi>P</mi><mi>t</mi></msub></mfrac><mo>)</mo></mrow><mrow><mn>1</mn><mo>&minus;</mo><mi>&theta;</mi></mrow></msup><mo>]</mo></mrow><mfrac><mn>1</mn><mrow><mn>1</mn><mo>&minus;</mo><mi>&theta;</mi></mrow></mfrac></msup>
+              <mo>&minus;</mo><mn>1</mn><mo>=</mo><mn>0</mn>
+            </math>
+          </div>
+          <div class="eq-explain">全分辨率网格 <code>(11, 51, 21, 161)</code>，统一采用 3 点非均匀抛物线亚网格 <math><mi>r</mi><msup><mi>p</mi><mo>*</mo></msup></math>、单步 <code>float64</code> Young 核与独立加密 <code>n_rp_hist=641</code> 子格平滑切分。共同成本冲击 <math><mi>&tau;</mi></math> 经 <math><msubsup><mi>c</mi><mi>t</mi><mtext>eff</mtext></msubsup><mo>=</mo><msub><mi>c</mi><mi>t</mi></msub><mo>+</mo><mi>&tau;</mi></math> 进入初级要素成本（首月直接推高边际成本 <math><mo>(</mo><mn>1</mn><mo>&minus;</mo><msub><mi>s</mi><mi>m</mi></msub><mo>)</mo><mi>&tau;</mi></math>）。</div>
+        </div>
+      </div>
+
+      <!-- Tab: Behavioral GE (Diag, Cog, C2) -->
+      <div class="tab-pane" id="tab-beh">
+        <div class="eq-card accent">
+          <div class="eq-top">
+            <div class="eq-title">9. 第 2 方：单参数诊断预期（Model C-Diag，Bordalo et al. 2020; L'Huillier et al. 2024）</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (20)</span><span class="code-ref">behavioral_ge_solver.py :: solve_behavioral_ge_4d</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <msubsup><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi><mi>&theta;</mi></msubsup><mo>=</mo>
+              <msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub><mo>+</mo>
+              <msub><mi>&theta;</mi><mtext>diag</mtext></msub><msub><mi>K</mi><mi>S</mi></msub><msub><mi>e</mi><mi>t</mi></msub>
+              <mo>,</mo><mspace width="1.8em"/>
+              <msubsup><mi>F</mi><mi>t</mi><mi>&theta;</mi></msubsup><msub><mi>&pi;</mi><mrow><mi>t</mi><mo>+</mo><mn>12</mn><mo>,</mo><mi>t</mi></mrow></msub><mo>=</mo>
+              <mn>12</mn><mi>&mu;</mi><mo>+</mo>
+              <mfrac><mrow><msub><mi>&rho;</mi><mi>z</mi></msub><mo>(</mo><mn>1</mn><mo>&minus;</mo><msubsup><mi>&rho;</mi><mi>z</mi><mn>12</mn></msubsup><mo>)</mo></mrow><mrow><mn>1</mn><mo>&minus;</mo><msub><mi>&rho;</mi><mi>z</mi></msub></mrow></mfrac>
+              <mo>(</mo><msubsup><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi><mi>&theta;</mi></msubsup><mo>&minus;</mo><mi>&mu;</mi><mo>)</mo>
+            </math>
+          </div>
+          <div class="eq-explain">唯一行为参数 <math><msub><mi>&theta;</mi><mtext>diag</mtext></msub><mo>=</mo><mn>0.5</mn></math>（<math><msub><mi>&theta;</mi><mtext>diag</mtext></msub><mo>=</mo><mn>0</mn></math> 精确退化为 RE）。企业按天真诊断设定在当期读取 4 维策略 <math><mi>F</mi><mo>(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msubsup><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi><mo>&minus;</mo></msubsup><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo>,</mo><msubsup><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi><mi>&theta;</mi></msubsup><mo>)</mo></math>，外层 KS 曲面 <math><mi>G</mi><mo>(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>,</mo><msubsup><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi><mi>&theta;</mi></msubsup><mo>)</mo></math> 与低耗散 Young 分布按诊断定价生成的实际通胀严格收敛。</div>
+        </div>
+
+        <div class="eq-card teal">
+          <div class="eq-top">
+            <div class="eq-title">10. 第 3 方：单参数认知贴现（Model C-Cog，Gabaix 2020）</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (21)–(22)</span><span class="code-ref">behavioral_ge_solver.py :: solve_behavioral_ge_4d</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <msub><mover><mi>z</mi><mo>~</mo></mover><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mi>&mu;</mi><mo>+</mo><msub><mi>m</mi><mtext>cog</mtext></msub><mo>(</mo><msub><mover><mi>z</mi><mo>^</mo></mover><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>&minus;</mo><mi>&mu;</mi><mo>)</mo>
+              <mo>,</mo><mspace width="1.2em"/>
+              <msub><mover><mi>c</mi><mo>~</mo></mover><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msup><mi>c</mi><mo>*</mo></msup><mo>+</mo><msub><mi>m</mi><mtext>cog</mtext></msub><mo>(</mo><msub><mi>c</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>&minus;</mo><msup><mi>c</mi><mo>*</mo></msup><mo>)</mo>
+              <mo>,</mo><mspace width="1.2em"/>
+              <msub><mover><mi>&pi;</mi><mo>~</mo></mover><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mi>&mu;</mi><mo>+</mo><msub><mi>m</mi><mtext>cog</mtext></msub><mo>(</mo><msub><mi>&pi;</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>&minus;</mo><mi>&mu;</mi><mo>)</mo>
+            </math>
+          </div>
+          <div class="math-box" style="margin-top:8px;">
+            <math display="block">
+              <msubsup><mi>F</mi><mi>t</mi><mtext>cog</mtext></msubsup><msub><mi>&pi;</mi><mrow><mi>t</mi><mo>+</mo><mn>12</mn><mo>,</mo><mi>t</mi></mrow></msub><mo>=</mo>
+              <mn>12</mn><mi>&mu;</mi><mo>+</mo>
+              <mfrac><mrow><msub><mi>m</mi><mtext>cog</mtext></msub><msub><mi>&rho;</mi><mi>z</mi></msub><mo>(</mo><mn>1</mn><mo>&minus;</mo><msup><mrow><mo>(</mo><msub><mi>m</mi><mtext>cog</mtext></msub><msub><mi>&rho;</mi><mi>z</mi></msub><mo>)</mo></mrow><mn>12</mn></msup><mo>)</mo></mrow><mrow><mn>1</mn><mo>&minus;</mo><msub><mi>m</mi><mtext>cog</mtext></msub><msub><mi>&rho;</mi><mi>z</mi></msub></mrow></mfrac>
+              <mo>(</mo><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub><mo>&minus;</mo><mi>&mu;</mi><mo>)</mo>
+            </math>
+          </div>
+          <div class="eq-explain">季度 <math><msub><mi>m</mi><mi>q</mi></msub><mo>=</mo><mn>0.85</mn><mo>&rArr;</mo><msub><mi>m</mi><mtext>cog</mtext></msub><mo>=</mo><msup><mn>0.85</mn><mrow><mn>1</mn><mo>/</mo><mn>3</mn></mrow></msup><mo>&approx;</mo><mn>0.9473</mn></math>（<math><msub><mi>m</mi><mtext>cog</mtext></msub><mo>=</mo><mn>1</mn></math> 精确退化为 RE）。特质生产率 <math><msub><mi>a</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></math> 保持客观转移以精准隔离宏观认知贴现。</div>
+        </div>
+
+        <div class="eq-card">
+          <div class="eq-top">
+            <div class="eq-title">11. 提前宣布永久 +10% 成本冲击的前瞻后向归纳（C2 考场）</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (23a)–(23b)</span><span class="code-ref">behavioral_ge_solver.py :: run_preannounced_cost_c2_test</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <msubsup><mi>V</mi><mtext>post</mtext><mtext>cog</mtext></msubsup><mo>(</mo><mi>a</mi><mo>,</mo><msup><mover><mi>p</mi><mo>~</mo></mover><mo>&minus;</mo></msup><mo>)</mo><mo>=</mo>
+              <munder><mi>max</mi><mrow><mi>d</mi><mo>,</mo><mi>&Delta;</mi><mi>p</mi></mrow></munder>
+              <mrow><mo>{</mo>
+                <msubsup><mi>&Pi;</mi><mtext>post</mtext><mi>R</mi></msubsup><mo>&minus;</mo><mi>&Psi;</mi><mi>d</mi><mo>+</mo>
+                <mi>&beta;</mi><mspace width="0.15em"/><msub><mi mathvariant="double-struck">E</mi><mi>a</mi></msub>
+                <mrow><mo>[</mo>
+                  <msub><mi>V</mi><mtext>base</mtext></msub><mo>+</mo><msub><mi>m</mi><mtext>cog</mtext></msub><mo>(</mo><msubsup><mi>V</mi><mtext>post</mtext><mtext>cog</mtext></msubsup><mo>&minus;</mo><msub><mi>V</mi><mtext>base</mtext></msub><mo>)</mo>
+                <mo>]</mo></mrow>
+              <mo>}</mo></mrow>
+            </math>
+          </div>
+          <div class="math-box" style="margin-top:8px;">
+            <math display="block">
+              <msub><mi>V</mi><msub><mi>L</mi><mi>k</mi></msub></msub><mo>(</mo><mi>a</mi><mo>,</mo><msup><mover><mi>p</mi><mo>~</mo></mover><mo>&minus;</mo></msup><mo>)</mo><mo>=</mo>
+              <munder><mi>max</mi><mrow><mi>d</mi><mo>,</mo><mi>&Delta;</mi><mi>p</mi></mrow></munder>
+              <mrow><mo>{</mo>
+                <msup><mi>&Pi;</mi><mi>R</mi></msup><mo>&minus;</mo><mi>&Psi;</mi><mi>d</mi><mo>+</mo>
+                <mi>&beta;</mi><mspace width="0.15em"/><msub><mi mathvariant="double-struck">E</mi><mi>a</mi></msub>
+                <mrow><mo>[</mo>
+                  <msub><mi>V</mi><mtext>base</mtext></msub><mo>+</mo><msub><mi>m</mi><mtext>cog</mtext></msub><mo>(</mo><msub><mi>V</mi><msub><mi>L</mi><mrow><mi>k</mi><mo>&minus;</mo><mn>1</mn></mrow></msub></msub><mo>&minus;</mo><msub><mi>V</mi><mtext>base</mtext></msub><mo>)</mo>
+                <mo>]</mo></mrow>
+              <mo>}</mo></mrow>
+              <mo>,</mo><mspace width="1.2em"/><mi>k</mi><mo>=</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn>
+            </math>
+          </div>
+          <div class="eq-explain">以 <math><msub><mi>V</mi><msub><mi>L</mi><mn>0</mn></msub></msub><mo>&equiv;</mo><msubsup><mi>V</mi><mtext>post</mtext><mtext>cog</mtext></msubsup></math> 为终端做 <math><mi>k</mi><mo>=</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn></math> 期后向归纳（无双重贴现，一阶展开第 <math><mi>h</mi></math> 期权重精确为 <math><msubsup><mi>m</mi><mtext>cog</mtext><mi>h</mi></msubsup></math>；<math><msub><mi>m</mi><mtext>cog</mtext></msub><mo>=</mo><mn>1</mn></math> 精确退化为 RE 与 Diag）。</div>
+        </div>
+      </div>
+
+      <!-- Tab: Model D -->
+      <div class="tab-pane" id="tab-d">
+        <div class="eq-card gold">
+          <div class="eq-top">
+            <div class="eq-title">12. 局部均衡私人信号双滤波与固定目标预测回归（Model D）</div>
+            <div class="eq-meta"><span class="eq-num">Eq. (24)–(25)</span><span class="code-ref">info_micro_solver.py / behavioral_ge_solver.py</span></div>
+          </div>
+          <div class="math-box">
+            <math display="block">
+              <msub><mi>&pi;</mi><mi>t</mi></msub><mo>=</mo><msub><mi>z</mi><mi>t</mi></msub><mo>+</mo><msub><mi>&eta;</mi><mi>t</mi></msub>
+              <mo>,</mo><mspace width="1.3em"/>
+              <msub><mi>z</mi><mi>t</mi></msub><mo>=</mo><mo>(</mo><mn>1</mn><mo>&minus;</mo><msub><mi>&rho;</mi><mi>z</mi></msub><mo>)</mo><mover><mi>&pi;</mi><mo>&macr;</mo></mover><mo>+</mo><msub><mi>&rho;</mi><mi>z</mi></msub><msub><mi>z</mi><mrow><mi>t</mi><mo>&minus;</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>u</mi><mi>t</mi></msub>
+              <mo>,</mo><mspace width="1.3em"/>
+              <msub><mi>s</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><mo>=</mo><msub><mi>z</mi><mi>t</mi></msub><mo>+</mo><msub><mi>&varepsilon;</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub>
+            </math>
+          </div>
+          <div class="math-box" style="margin-top:8px;">
+            <math display="block">
+              <msub><mi>&pi;</mi><mrow><mi>t</mi><mo>+</mo><mn>12</mn><mo>,</mo><mi>t</mi></mrow></msub><mo>&minus;</mo><msub><mi>F</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><msub><mi>&pi;</mi><mrow><mi>t</mi><mo>+</mo><mn>12</mn><mo>,</mo><mi>t</mi></mrow></msub>
+              <mo>=</mo><mi>&alpha;</mi><mo>+</mo><mi>&beta;</mi>
+              <mo>(</mo><msub><mi>F</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><msub><mi>&pi;</mi><mrow><mi>t</mi><mo>+</mo><mn>12</mn><mo>,</mo><mi>t</mi></mrow></msub><mo>&minus;</mo><msub><mi>F</mi><mrow><mi>i</mi><mo>,</mo><mi>t</mi><mo>&minus;</mo><mi>k</mi></mrow></msub><msub><mi>&pi;</mi><mrow><mi>t</mi><mo>+</mo><mn>12</mn><mo>,</mo><mi>t</mi></mrow></msub><mo>)</mo><mo>+</mo><msub><mi>&epsilon;</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub>
+            </math>
+          </div>
+          <div class="eq-explain">
+            严格检验同一固定目标窗口 <math><msub><mi>&pi;</mi><mrow><mi>t</mi><mo>+</mo><mn>12</mn><mo>,</mo><mi>t</mi></mrow></msub></math> 在 <math><mi>t</mi></math> 与 <math><mi>t</mi><mo>&minus;</mo><mi>k</mi></math> 之间的预测修正。默认基准取 <math><msub><mi>&rho;</mi><mi>z</mi></msub><mo>=</mo><mn>0.90</mn></math>、<math><msub><mi>&sigma;</mi><mi>u</mi></msub><mo>=</mo><mn>0.00060</mn></math>、<math><msub><mi>&sigma;</mi><mi>&eta;</mi></msub><mo>=</mo><mn>0.0035</mn></math>、<math><msub><mi>&sigma;</mi><mi>&varepsilon;</mi></msub><mo>=</mo><mn>0.0022</mn></math>（<math><msub><mi>K</mi><mi>&pi;</mi></msub><mo>=</mo><mn>0.0623, </mn><msub><mi>K</mi><mi>s</mi></msub><mo>=</mo><mn>0.1576</mn></math>）；并行增跑对齐 <code>rho099</code> 敏感性规格（<math><msub><mi>&rho;</mi><mi>z</mi></msub><mo>=</mo><mn>0.99</mn></math>、<math><msub><mi>&sigma;</mi><mi>u</mi></msub><mo>&approx;</mo><mn>0.0003236</mn></math>、<math><msub><mi>&sigma;</mi><mi>&eta;</mi></msub><mo>=</mo><mn>0.0060</mn></math>、<math><msub><mi>&sigma;</mi><mi>&varepsilon;</mi></msub><mo>=</mo><mn>0.0038</mn></math>）。CGK (2018) 干预同时提供精确揭示与含噪公开信号贝叶斯对照 <math><msub><mi>&sigma;</mi><mtext>pub</mtext></msub><mo>=</mo><mi>&xi;</mi><msqrt><mi>P</mi></msqrt></math>。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Prompts & CS 2026 Comparison -->
+    <section id="sec-prompts">
+      <div class="sec-head">
+        <h3>五、提示词设计（<code>prompts.py</code>）及与 CS 2026 的精确映射</h3>
+        <span>透明披露全部参数翻译、消融定型（<code>no_hint</code>）与阶段 2 启动前须修的微差</span>
+      </div>
+
+      <div class="tabs" data-tab-group="prompts">
+        <button class="tab-btn active" data-target="p-map">System Prompt 参数翻译与审计待修项</button>
+        <button class="tab-btn" data-target="p-cs">CS 2026 家庭侧 vs MenuLLM 企业侧对照</button>
+      </div>
+
+      <div class="tab-pane active" id="p-map">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:20%;">数学环境参数</th>
+                <th style="width:18%;">理论 / 数据来源</th>
+                <th style="width:30%;">当前 <code>prompts.py</code> 2024 美元翻译</th>
+                <th style="width:32%;">审计查出微差与阶段 2 前修订计划</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>基准价与营收 <math><msup><mi>P</mi><mo>*</mo></msup><mo>=</mo><mn>1, </mn><msup><mi>Y</mi><mo>*</mo></msup><mo>=</mo><mn>1</mn></math></td><td>对标 CS 2026 2024 USD 锚定</td><td>均价 <code>$100.00</code>，常态月销 <code>1,000</code> 件，月营收 <code>$100,000</code></td><td><span class="badge b-done">精确对齐</span></td></tr>
+              <tr><td>CES 需求弹性 <math><mi>&theta;</mi><mo>=</mo><mn>4</mn></math></td><td>NS (2010) 33.3% 加成</td><td>每涨/降 1% 销量变动约 4%；常态成本 <code>$75.00</code>、利润 <code>$25,000</code>；L115 口头提示“偏低比偏高更伤利润率”</td><td><span class="badge b-next">须消融</span> L115 口头非对称提示可能额外触发损失厌恶，阶段 2 前须做删除 vs 保留对照</td></tr>
+              <tr><td>中间品 <math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math></td><td>NS (2010) 美国投入产出表</td><td>70% 中间品与服务（随全社会物价近 1:1 变动），30% 实际劳动工资（<code>real wage</code>，随总需求 1:1 变动）</td><td><span class="badge b-wait">防线</span> 在线 GE 严禁把 <math><mi>&tau;</mi><mo>=</mo><mo>+</mo><mn>10</mn><mo>%</mo></math> 直接喂给 PE <code>cost_wedge_pct</code>（首月直接影响为 <code>0.30&tau;</code>）</td></tr>
+              <tr><td>特质冲击 <math><msub><mi>&rho;</mi><mi>a</mi></msub><mo>=</mo><mn>0.70, </mn><msub><mi>&sigma;</mi><mi>&varepsilon;</mi></msub><mo>=</mo><mn>0.0415</mn></math></td><td>NS (2010) 调幅中位 <code>8.5%</code></td><td>70% 延续至下月、30% 衰减；月度新冲击涨跌等概率，约 2/3 小于 <code>4.2%</code>、19/20 小于 <code>8.3%</code></td><td><span class="badge b-done">精确对齐</span> (1 SD = 4.15%, 2 SD = 8.30%)</td></tr>
+              <tr><td>菜单成本 <math><msub><mi>&psi;</mi><mtext>rev</mtext></msub><mo>=</mo><mn>0.021168</mn></math></td><td>GE-v3 精确对偶校准</td><td>不调价 <code>$0</code>，改价一次性固定费 <code>menu_cost_usd</code></td><td><span class="badge b-next">待统一</span> L75 默认值与 L313 追问文案仍硬编码 <code>$2,125</code>（差 <code>$8</code>）；阶段 2 前统一参数化为 <code>$2,117</code></td></tr>
+              <tr><td>趋势过程 <math><mi>&mu;</mi><mo>=</mo><mn>0.28</mn><mo>%</mo></math>/月, <math><msub><mi>&rho;</mi><mi>z</mi></msub><mo>=</mo><mn>0.99</mn></math>, <math><msub><mi>&sigma;</mi><mi>u</mi></msub><mo>&approx;</mo><mn>0.0003236</mn></math>, <math><msub><mi>&sigma;</mi><mi>&eta;</mi></msub><mo>=</mo><mn>0.0060</mn></math></td><td>美国 CPI <code>3.36%</code>/年 + 持久/暂时分解</td><td>L133 写年均约 <code>3.3%</code>（约 <code>0.28%</code>/月），趋势可持续漂移叠加 <code>&plusmn;0.6pp</code> 月噪音；不泄露 <math><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub></math></td><td><span class="badge b-next">高优先待修</span> 缺漏 <math><msub><mi>&sigma;</mi><mi>u</mi></msub></math> 年化分位数刻度，且 <code>3.3%</code> 与 <code>3.36%</code> 差 <code>0.06pp</code>，User Prompt L232 预计算 3 个月年化均值须删除</td></tr>
+              <tr><td>11 档离散菜单与 7 档概率箱</td><td>GE-v3 离散无损 + NY Fed SCE / BIE</td><td><code>[-20,-15,-10,-6,-3,0,+3,+6,+10,+15,+20]%</code>；7 档概率箱校验总和 <code>[95, 105]</code></td><td><span class="badge b-wait">披露</span> 底层用对数加法 <code>exp(dp/100)</code>（<code>&plusmn;20%</code> 实际为 <code>+22.14% / -18.13%</code>）；阶段 2 补充概率箱归一化</td></tr>
+              <tr><td>角色定位与 <code>no_hint</code> 开关</td><td>CS 2026 Appendix A.1</td><td>扮演真实美国企业经理，明禁复现命名实证结果；<code>proactive</code> 预留未启用</td><td><span class="badge b-next">待切默认</span> 代码中 <code>include_profit_hint</code> 当前默认仍为 <code>True</code>，阶段 2 统一改默认 <code>False</code>（原始账表版）</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="p-cs">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>设计维度</th>
+                <th>Coppola &amp; Schaab (2026, Appendix A) 家庭侧</th>
+                <th>MenuLLM 企业侧（<code>prompts.py</code>）</th>
+                <th>继承与适配要点</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>经济环境锁定</strong></td><td>KV 两资产 + GN 6 个月 UI（无价格反馈 PE）</td><td>NS (2010) 菜单成本 + <math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math> 中间品 + 持久趋势（一维 CES 出清 GE）</td><td>继承锁死环境原则，从家庭 PE 拓展至企业 GE 战略互补</td></tr>
+              <tr><td><strong>货币单位与锚定</strong></td><td>模型 2001 USD，提示词折算 2024 USD（乘数约 1.58）</td><td>稳态月营收锚定 <code>$100,000</code>（2024 USD），均价 <code>$100.00</code>、成本 <code>$75.00</code>、改价费 <code>$2,117</code></td><td>同样依托 2024 年美元尺度激发真实经营直觉</td></tr>
+              <tr><td><strong>随机过程翻译</strong></td><td>持久收入随机游走译为 10/20 年分位数；回报译为 <code>$10,000</code> 存一年金额</td><td>特质成本 AR(1) 译为 70% 留存与 2/3、19/20 区间；阶段 2 前补全趋势创新 <math><msub><mi>&sigma;</mi><mi>u</mi></msub></math> 年化分位数</td><td>补齐 <math><msub><mi>&sigma;</mi><mi>u</mi></msub></math> 分位数后与 CS 2026 达成同等严格的信息对称</td></tr>
+              <tr><td><strong>行动空间与硬约束</strong></td><td>输出 <code>next_bank / housing / transfer</code>，消费由代码反推</td><td>输出 <code>adjust_price</code> 与 11 档离散 <code>price_change_pct</code>，新相对价格与总物价由外部代码闭合</td><td>强制满足可行集与市场出清恒等式，杜绝非法报价</td></tr>
+              <tr><td><strong>人设与自由度</strong></td><td>典型家庭 vs 最不耐心四分位（唯一行为权重 <math><mi>&pi;</mi></math> 经 SCF 矩估计）</td><td>默认零额外人设（仅静态校准菜单成本），<code>proactive</code> 预留且未启用</td><td>零人设自由度起点，避免注意力与调价响应度混杂</td></tr>
+              <tr><td><strong>预期与机制剥离</strong></td><td>事后追问求职概率与到期预期，未设固定预期控制组</td><td>除 Blinder/Fabiani 事后六维追问外，增设 <code>fixed_expectation</code> 控制组与 7 档概率箱</td><td>严格剥离预期端偏误与定价端独立偏离</td></tr>
+              <tr><td><strong>测量稳健性防线</strong></td><td>4 模型家族混合 + 339 点网格 vs 在线记忆对照（相关 <code>0.79–0.94</code>）</td><td>规划多模型家族池化 + <code>no_hint</code> 原始账表 + 模板 A/B 与倒序 C + 网格 vs 在线记忆对照</td><td>直接吸纳 Nagel et al. (2026) 批评，前置格式稳健性</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Interactive Simulator (RE vs Diag vs Cog vs Diag+Cog) -->
+    <section id="sec-simulator">
+      <div class="sec-head">
+        <h3>六、四线交互公式实验室：即时对比 RE / Diag / Cog / Diag+Cog 的滤波与飙升响应</h3>
+        <span>默认锁定 GE-v3 主设定 <code>rho099</code>，把 <math><msub><mi>&theta;</mi><mtext>diag</mtext></msub></math> 从 <code>0.50</code> 拖到 <code>1.00</code> 可直观看到 <code>Diag+Cog</code> 从抵消反超的全过程</span>
+      </div>
+      <div class="sim-box">
+        <div>
+          <div class="slider-row">
+            <div class="slider-head"><span>中间品份额 <math><msub><mi>s</mi><mi>m</mi></msub></math></span><strong id="valSm">0.70</strong></div>
+            <input type="range" id="slSm" min="0" max="0.90" step="0.05" value="0.70" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>持久趋势持续性 <math><msub><mi>&rho;</mi><mi>z</mi></msub></math></span><strong id="valRho">0.99</strong></div>
+            <input type="range" id="slRho" min="0" max="0.99" step="0.01" value="0.99" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>趋势新息标准差 <math><msub><mi>&sigma;</mi><mi>u</mi></msub></math> (%)</span><strong id="valSu">0.032%</strong></div>
+            <input type="range" id="slSu" min="0" max="0.20" step="0.002" value="0.0324" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>暂时噪音标准差 <math><msub><mi>&sigma;</mi><mi>&eta;</mi></msub></math> (%)</span><strong id="valSeta">0.60%</strong></div>
+            <input type="range" id="slSeta" min="0.20" max="1.20" step="0.05" value="0.60" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>诊断外推参数 <math><msub><mi>&theta;</mi><mtext>diag</mtext></msub></math></span><strong id="valTh">0.50</strong></div>
+            <input type="range" id="slTh" min="0" max="1.50" step="0.05" value="0.50" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>季度认知贴现 <math><msub><mi>m</mi><mi>q</mi></msub></math></span><strong id="valMq">0.85</strong></div>
+            <input type="range" id="slMq" min="0.50" max="1.00" step="0.01" value="0.85" />
+          </div>
+        </div>
+        <div>
+          <div class="sim-kpis">
+            <div class="sim-kpi">
+              <div class="k">稳态公共卡尔曼增益 K<sub>S</sub></div>
+              <div class="v" id="outKs">0.0441</div>
+            </div>
+            <div class="sim-kpi">
+              <div class="k">边际成本对需求弹性 (1&minus;s<sub>m</sub>)</div>
+              <div class="v" id="outElast">0.30</div>
+            </div>
+            <div class="sim-kpi">
+              <div class="k">首月新息修正比（Diag / Cog / D+C）</div>
+              <div class="v" id="outRatio">1.50x / 0.72x / 1.08x</div>
+            </div>
+          </div>
+          <svg class="chart-svg" id="surgeSvg" viewBox="0 0 640 245" preserveAspectRatio="xMidYMid meet"></svg>
+          <div style="font-size:12px; color:var(--ink-soft); margin-top:6px;">
+            上图实时对比面对 <strong>+8% 年化持久名义增长飙升</strong>（3.36%&rarr;11.36%，红虚线）时，四方 12 个月年化通胀预期爬升轨迹：<strong>蓝线 RE</strong>、<strong>砖红线 Diag</strong>（上方外推）、<strong>青绿虚线 Cog</strong>（下方贴现衰减）、<strong>金棕线 Diag+Cog</strong>（两者叠加）。把 <math><msub><mi>&theta;</mi><mtext>diag</mtext></msub></math> 拖到 <code>0.50</code> 即可看到 <code>Diag+Cog</code> 几乎压在 <code>Cog</code> 附近，拖到 <code>1.00</code> 后首月跃过 RE、中后期仍被认知贴现压低。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 7: Code Audit & Commands -->
+    <section id="sec-commands">
+      <div class="sec-head">
+        <h3>七、NS (2010) 官方代码审计备忘与全流程复现命令台</h3>
+        <span>全部脚本位于 <code>01_研究设计与推进/代码与探针/</code>，点击即可复制执行</span>
+      </div>
+      <div class="callout">
+        <strong>官方代码审计记录（已全部落入双轨开关）</strong>：NS (2010) 2021 勘误官方 MATLAB 脚本存在三处实现隐患——（1）<code>ge1Basic.m</code> / <code>geNBasic.m</code> 在 <math><msub><mi>s</mi><mi>m</mi></msub><mo>&gt;</mo><mn>0</mn></math> 时误将总产出写为 <code>exp(rad+m)</code>（<math><msub><mi>C</mi><mi>t</mi></msub><mo>&middot;</mo><msub><mi>M</mi><mi>t</mi></msub></math>），使官方 <code>K=0.00735</code> 实对应稳态菜单成本占营收 <code>1.99%</code>；（2）<code>CalculateGradInd.m</code> 矩阵索引字面减去当期 <code>G(i)</code> 而非下期 <code>G(j)</code>；（3）<code>VFIterationGEBasic.m</code> 策略提取多乘一次 <math><mi>&beta;</mi></math>。我们的 <code>ns2010_ge_solver.py</code> 保留 Track A 逐字复现与 Track B 三处修正双轨，Model C 与 LLM 账表严格采用精确总产出 <math><msub><mi>Y</mi><mi>t</mi></msub><mo>=</mo><msub><mi>C</mi><mi>t</mi></msub><mo>+</mo><msub><mi>M</mi><mi>t</mi></msub></math>。
+      </div>
+      <div class="cmd-grid" id="cmdGrid"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+// 1. Generic tab switcher
+document.querySelectorAll(".tabs[data-tab-group]").forEach(group => {
+  const btns = group.querySelectorAll(".tab-btn");
+  const targets = Array.from(btns).map(b => document.getElementById(b.dataset.target));
+  btns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      btns.forEach(b => b.classList.remove("active"));
+      targets.forEach(p => p && p.classList.remove("active"));
+      btn.classList.add("active");
+      const pane = document.getElementById(btn.dataset.target);
+      if (pane) pane.classList.add("active");
+    });
+  });
+});
+
+// 2. Stage progress data (updated to 2026-12-20 sealed status)
+const STAGES = [
+  {
+    id: 0, code: "STAGE 0A", title: "NS (2010) 底座四方对齐", pct: 100, badge: "100% 封板", cls: "b-done",
+    desc: "逐行审计 NS (2010) 2021 勘误官方 MATLAB 代码并在深圳 PC (MATLAB R2024a) 与广州 PC (Python/Numba) 完成 16 组四方对账，14 部门 s_m=0.70 全部轨道精确对齐 0.6854。",
+    items: [
+      { s: "done", t: "查明并记录官方代码三处实现隐患（exp(rad+m)、CalculateGradInd 索引、多余 beta）" },
+      { s: "done", t: "深圳 MATLAB 与广州 Python 在单部门、6 部门、14 部门四位小数一致复现（0.6854）" },
+      { s: "done", t: "完成顶刊文献必要性审查，撤下 2021–2023 频率翻倍与 3.2% 高分歧弱靶点" },
+      { s: "done", t: "绘制 fig1–fig3 高清基准诊断图并完成 GitHub 首个基线同步" }
+    ]
+  },
+  {
+    id: 1, code: "STAGE 0B", title: "GE-v3 五方纯理论封版", pct: 100, badge: "三轮审计 PASS", cls: "b-done",
+    desc: "在 Model C (rho099, s_m=0.70) 与 Model D 上统一建成 RE、Diag(0.5)、Cog(0.85) 及双参数混合 Diag+Cog(0.5/1.0, 0.85) 求解器，双机全分辨率重算并经独立子代理三轮审计正式封版。",
+    items: [
+      { s: "done", t: "完成 RE / Diag(0.5) / Cog(0.85) 全分辨率求解与两轮独立数值审计（抛物线 rp* + 641 平滑 Young + 正负对偶校准）" },
+      { s: "done", t: "双机补跑双参数混合 Diag+Cog (0.5, 0.85) 与 (1.0, 0.85)，独立子代理核验 23/23 单调性与 Lyapunov 总体值全部 PASS" },
+      { s: "done", t: "统一五方 Model D 大样本 T=4800 (burn=60) 口径，精准验证解析极限（RE -0.008 / D+C 0.5 +0.055 / D+C 1.0 -0.164）" },
+      { s: "done", t: "划清纯参数行为模型的三道硬墙（±5% 传导锁死 1.14x、C2 L1 抢跑无观望、无自然语言政策接口）" }
+    ]
+  },
+  {
+    id: 2, code: "STAGE 1", title: "36 点探针与双消融收尾", pct: 100, badge: "收尾完成", cls: "b-done",
+    desc: "建成匿名 2024 美元企业账表提示词与本地 JSONL 缓存层，完成 gemini-4-hydrogen (LOW/MEDIUM) 与 gemini-4-carbon (LOW) 基础探针、C2 三重边界与去利润表消融，并用 99 次小规模动态测试排清阶段 2 工程雷区。",
+    items: [
+      { s: "done", t: "3 组 324 次基础探针全部实现 100% JSON 合法率、100% 调价方向一致率、hydrogen MEDIUM 零模板漂移" },
+      { s: "done", t: "去静态利润参考表消融（no_hint）证实 100% 方向一致与强固定预期非对称（±5% 达 2.05x–2.33x）" },
+      { s: "done", t: "C2 三重边界发现“取消全部降价但临近冲击 L=1 协调观望”的独特微观行为机制" },
+      { s: "done", t: "sim_harness.py 99 次小规模连通测试通过三方重载核验，并精准暴露 1D 缺口坍缩与粗预期网格雷区" }
+    ]
+  },
+  {
+    id: 3, code: "STAGE 2", title: "前置门槛与动态 GE 赛马", pct: 40, badge: "门槛 2 已过", cls: "b-next",
+    desc: "纯理论双参数混合基准（门槛 2）已在双机封版并通过独立审计；下一步统一修改 prompts.py（门槛 1）并升级二维市场出清引擎（门槛 3），随即启动正式动态一般均衡赛马。",
+    items: [
+      { s: "done", t: "门槛 2（已完成）：双机全分辨率封版 Diag+Cog (0.5, 0.85) 与 (1.0, 0.85)，独立子代理审计 PASS" },
+      { s: "wait", t: "门槛 1（已登记待统一改）：在 prompts.py 补齐 σ_u 年化分位数、删 3 月年化均值、统一 $2,117/3.36%、切默认 no_hint 并消融 L115 非对称提示" },
+      { s: "wait", t: "门槛 3：升级 sim_harness.py 为二维 (a, rp) + 5 档预期 + 无噪 Young 出清 + 在线 6 月预期，零 API 验收 RE-Grid-2D（含调幅峰度对账）" },
+      { s: "todo", t: "在主模型上正式跑齐五方纯理论 vs LLM 动态一般均衡总表，正面检验高外推 × 战略互补的货币非中性张力" }
+    ]
+  },
+  {
+    id: 4, code: "STAGE 3", title: "跨家族池化与自然语言反事实", pct: 0, badge: "规划完成", cls: "b-ready",
+    desc: "在外部实证锚定文本响应量级后，扩展多前沿大模型家族池化与在线带记忆多主体一般均衡模拟，运行央行反通胀沟通措辞与关税共同冲击叙事反事实并定稿论文。",
+    items: [
+      { s: "todo", t: "引入多款冻结前沿模型家族等权池化，核查跨模型方向一致性与横截面异质性" },
+      { s: "todo", t: "先用 CGK (2018) 公开信息更新权重与历史税率非对称传导锚定文本响应弹性" },
+      { s: "todo", t: "运行 s_m=0.70 在线多主体一般均衡反事实：央行反通胀措辞对比 + 关税宣布与共同冲击框架对照" },
+      { s: "todo", t: "完成三模板抗 Nagel 稳健性附录、全套图表与复现包整理" }
+    ]
+  }
+];
+
+let activeStage = 3;
+function renderStages() {
+  const grid = document.getElementById("stageGrid");
+  grid.innerHTML = STAGES.map(s => `
+    <div class="stage-card ${s.id === activeStage ? "active" : ""}" onclick="selectStage(${s.id})">
+      <div class="stage-num">${s.code}</div>
+      <div class="stage-title">${s.title}</div>
+      <span class="badge ${s.cls}">${s.badge}</span>
+      <div class="stage-bar"><div style="width:${s.pct}%"></div></div>
+    </div>
+  `).join("");
+  const cur = STAGES[activeStage];
+  document.getElementById("stageDetail").innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <strong style="font-size:15px;">${cur.code} · ${cur.title}</strong>
+      <span class="badge ${cur.cls}">进度 ${cur.pct}%</span>
+    </div>
+    <p style="margin:8px 0 4px; font-size:13.3px; color:var(--ink-soft);">${cur.desc}</p>
+    <ul class="check-list">
+      ${cur.items.map(it => {
+        const cls = it.s === "done" ? "dot-done" : (it.s === "wait" ? "dot-wait" : "dot-todo");
+        const sym = it.s === "done" ? "✓" : (it.s === "wait" ? "!" : "·");
+        return `<li><span class="dot ${cls}">${sym}</span><span>${it.t}</span></li>`;
+      }).join("")}
+    </ul>
+  `;
+}
+function selectStage(id) { activeStage = id; renderStages(); }
+renderStages();
+
+// 3. 14-sector official table
+const SECTORS_14 = [
+  ["Vehicle fuel & used cars", 7.66, 91.6, 4.9, 0.00002, 0.0519, 0.000070],
+  ["Utilities", 5.32, 49.4, 6.4, 0.000715, 0.0458, 0.00254],
+  ["Travel", 5.47, 43.7, 18.4, 0.00712, 0.1292, 0.0252],
+  ["Unprocessed food", 5.92, 25.4, 15.9, 0.01009, 0.0910, 0.0355],
+  ["Transportation goods", 8.31, 21.3, 8.9, 0.00368, 0.0483, 0.0128],
+  ["Services (1)", 7.68, 21.7, 4.0, 0.000707, 0.0208, 0.0025],
+  ["Processed food & other", 13.68, 11.9, 11.4, 0.01005, 0.0566, 0.0355],
+  ["Services (2)", 7.51, 8.4, 6.7, 0.00480, 0.0315, 0.0170],
+  ["Household furnishings", 5.01, 6.5, 10.1, 0.01320, 0.0485, 0.0470],
+  ["Services (3)", 7.83, 6.2, 8.8, 0.01040, 0.0415, 0.0375],
+  ["Recreation goods", 3.63, 6.1, 10.2, 0.01395, 0.0488, 0.0490],
+  ["Services (4)", 7.63, 4.9, 8.1, 0.01110, 0.0375, 0.0400],
+  ["Apparel", 6.48, 3.6, 12.4, 0.03150, 0.0606, 0.1150],
+  ["Services (5)", 7.87, 2.9, 13.5, 0.04620, 0.0679, 0.1700]
+];
+document.getElementById("sector14Body").innerHTML = SECTORS_14.map((r, i) => `
+  <tr>
+    <td class="num">${i + 1}</td>
+    <td>${r[0]}</td>
+    <td class="num">${r[1].toFixed(2)}</td>
+    <td class="num">${r[2].toFixed(1)}</td>
+    <td class="num">${r[3].toFixed(1)}</td>
+    <td class="num">${r[4].toFixed(5)}</td>
+    <td class="num">${r[5].toFixed(4)}</td>
+    <td class="num">${r[6].toFixed(5)}</td>
+  </tr>
+`).join("");
+
+// 4. Interactive 3-Way (RE vs Diag vs Cog) Kalman & Surge Simulator
+function updateSimulator() {
+  const sm = parseFloat(document.getElementById("slSm").value);
+  const rho = parseFloat(document.getElementById("slRho").value);
+  const su = parseFloat(document.getElementById("slSu").value) / 100.0;
+  const seta = parseFloat(document.getElementById("slSeta").value) / 100.0;
+  const th = parseFloat(document.getElementById("slTh").value);
+  const mq = parseFloat(document.getElementById("slMq").value);
+  const mcog = Math.pow(mq, 1.0 / 3.0);
+
+  document.getElementById("valSm").textContent = sm.toFixed(2);
+  document.getElementById("valRho").textContent = rho.toFixed(2);
+  document.getElementById("valSu").textContent = (su * 100).toFixed(3) + "%";
+  document.getElementById("valSeta").textContent = (seta * 100).toFixed(2) + "%";
+  document.getElementById("valTh").textContent = th.toFixed(2);
+  document.getElementById("valMq").textContent = mq.toFixed(2);
+
+  let P = 0.0, Sigma = 0.0, Ks = 0.0;
+  if (su > 0 && rho > 0) {
+    Sigma = su * su;
+    const invEta2 = 1.0 / (seta * seta);
+    for (let i = 0; i < 2000; i++) {
+      P = rho * rho * Sigma + su * su;
+      const sNew = 1.0 / (1.0 / P + invEta2);
+      if (Math.abs(sNew - Sigma) < 1e-16) { Sigma = sNew; break; }
+      Sigma = sNew;
+    }
+    P = rho * rho * Sigma + su * su;
+    Ks = P / (P + seta * seta);
+  }
+
+  const multRE = rho > 0 ? rho * (1 - Math.pow(rho, 12)) / (1 - rho) : 0.0;
+  const rm = mcog * rho;
+  const multCog = rm > 0 ? rm * (1 - Math.pow(rm, 12)) / (1 - rm) : 0.0;
+  const cogRatio = multRE > 1e-9 ? (multCog / multRE) : 1.0;
+
+  document.getElementById("outKs").textContent = Ks.toFixed(4);
+  document.getElementById("outElast").textContent = (1.0 - sm).toFixed(2);
+  document.getElementById("outRatio").textContent = `${(1 + th).toFixed(2)}x / ${cogRatio.toFixed(2)}x / ${((1 + th) * cogRatio).toFixed(2)}x`;
+
+  // Simulate deterministic +8% annualized surge (3.36% -> 11.36%) over 18 months
+  const mu = 0.0028;
+  const zTrue = mu + 0.08 / 12.0;
+  let zh = mu;
+  const ptsRE = [], ptsDiag = [], ptsCog = [], ptsDC = [];
+  const H = 18;
+  for (let h = 0; h < H; h++) {
+    const zPred = (1 - rho) * mu + rho * zh;
+    const e = zTrue - zPred;
+    zh = zPred + Ks * e;
+    const zDiag = zh + th * Ks * e;
+    const f12RE = (12 * mu + multRE * (zh - mu)) * 100.0;
+    const f12Diag = (12 * mu + multRE * (zDiag - mu)) * 100.0;
+    const f12Cog = (12 * mu + multCog * (zh - mu)) * 100.0;
+    const f12DC = (12 * mu + multCog * (zDiag - mu)) * 100.0;
+    ptsRE.push({ h, val: f12RE });
+    ptsDiag.push({ h, val: f12Diag });
+    ptsCog.push({ h, val: f12Cog });
+    ptsDC.push({ h, val: f12DC });
+  }
+  drawSurgeSvg(ptsRE, ptsDiag, ptsCog, ptsDC, mu * 1200.0, zTrue * 1200.0);
+}
+
+function drawSurgeSvg(ptsRE, ptsDiag, ptsCog, ptsDC, basePct, truePct) {
+  const svg = document.getElementById("surgeSvg");
+  const W = 640, H = 245, padL = 50, padR = 24, padT = 26, padB = 34;
+  const yMin = 2.5, yMax = 12.8;
+  const maxH = ptsRE.length - 1;
+  const xMap = h => padL + (h / maxH) * (W - padL - padR);
+  const yMap = v => padT + (1 - (Math.max(yMin, Math.min(yMax, v)) - yMin) / (yMax - yMin)) * (H - padT - padB);
+
+  let gridHtml = "";
+  for (let y = 3; y <= 12; y += 3) {
+    const py = yMap(y);
+    gridHtml += `<line x1="${padL}" y1="${py}" x2="${W - padR}" y2="${py}" stroke="#e5dfd3" stroke-width="1"/>`;
+    gridHtml += `<text x="${padL - 8}" y="${py + 4}" text-anchor="end" font-size="11" fill="#6f7887">${y}%</text>`;
+  }
+  for (let h = 0; h <= maxH; h += 3) {
+    const px = xMap(h);
+    gridHtml += `<text x="${px}" y="${H - 12}" text-anchor="middle" font-size="11" fill="#6f7887">h=${h}</text>`;
+  }
+  const poly = arr => arr.map(p => `${xMap(p.h).toFixed(1)},${yMap(p.val).toFixed(1)}`).join(" ");
+  const lastRE = ptsRE[maxH], lastD = ptsDiag[maxH], lastC = ptsCog[maxH], lastDC = ptsDC[maxH];
+
+  svg.innerHTML = `
+    ${gridHtml}
+    <line x1="${padL}" y1="${yMap(basePct)}" x2="${W - padR}" y2="${yMap(basePct)}" stroke="#9ca3af" stroke-dasharray="3,4" stroke-width="1.2"/>
+    <line x1="${padL}" y1="${yMap(truePct)}" x2="${W - padR}" y2="${yMap(truePct)}" stroke="#9e3b2e" stroke-dasharray="6,4" stroke-width="1.5"/>
+    <text x="${W - padR - 4}" y="${yMap(truePct) - 6}" text-anchor="end" font-size="10.8" font-weight="600" fill="#9e3b2e">真实持久趋势 11.36%</text>
+    <polyline fill="none" stroke="#9e3b2e" stroke-width="2.1" points="${poly(ptsDiag)}"/>
+    <polyline fill="none" stroke="#225478" stroke-width="2.4" points="${poly(ptsRE)}"/>
+    <polyline fill="none" stroke="#9a6518" stroke-width="2.2" points="${poly(ptsDC)}"/>
+    <polyline fill="none" stroke="#216e63" stroke-width="2.0" stroke-dasharray="5,3" points="${poly(ptsCog)}"/>
+    <text x="${padL + 4}" y="16" font-size="10.5" font-weight="700" fill="#9e3b2e">■ Diag (${lastD.val.toFixed(2)}%)</text>
+    <text x="${padL + 132}" y="16" font-size="10.5" font-weight="700" fill="#225478">■ RE (${lastRE.val.toFixed(2)}%)</text>
+    <text x="${padL + 245}" y="16" font-size="10.5" font-weight="700" fill="#9a6518">■ D+C (${lastDC.val.toFixed(2)}%)</text>
+    <text x="${padL + 372}" y="16" font-size="10.5" font-weight="700" fill="#216e63">■ Cog (${lastC.val.toFixed(2)}%)</text>
+  `;
+}
+["slSm", "slRho", "slSu", "slSeta", "slTh", "slMq"].forEach(id => {
+  document.getElementById(id).addEventListener("input", updateSimulator);
+});
+updateSimulator();
+
+// 5. Table VI four-way verified results & dynamic JSON loader
+const TABLE_VI_ROWS = [
+  { key: "one_sector_mean_sm0", label: "单部门（均值 21.1%）", sm: "0.0", off: "0.0597", ml0: "0.0597", py0: "0.0603", ml1: "0.0593", py1: "0.0602", fs: "20.18% / 8.40%" },
+  { key: "one_sector_mean_sm07", label: "单部门（均值 21.1%）", sm: "0.7", off: "0.1714", ml0: "0.1714", py0: "0.1750", ml1: "0.1763", py1: "0.1801", fs: "21.10% / 8.46%" },
+  { key: "one_sector_median_sm0", label: "单部门（中位 8.7%）", sm: "0.0", off: "0.2648", ml0: "0.2648", py0: "0.2665", ml1: "0.2675", py1: "0.2651", fs: "8.67% / 8.48%" },
+  { key: "one_sector_median_sm07", label: "单部门（中位 8.7%）", sm: "0.7", off: "0.6532", ml0: "0.6532", py0: "0.6617", ml1: "0.6513", py1: "0.6586", fs: "8.75% / 8.46%" },
+  { key: "six_sector_sm0", label: "6 部门一般均衡", sm: "0.0", off: "0.1362", ml0: "0.1362", py0: "0.1362", ml1: "0.1391", py1: "0.1370", fs: "21.30% / 9.90%" },
+  { key: "six_sector_sm07", label: "6 部门一般均衡", sm: "0.7", off: "0.4571", ml0: "0.4571", py0: "0.4571", ml1: "0.4728", py1: "0.4653", fs: "20.97% / 9.91%" },
+  { key: "fourteen_sector_sm0", label: "14 部门一般均衡", sm: "0.0", off: "0.1850", ml0: "0.1850", py0: "0.1850", ml1: "0.1856", py1: "0.1856", fs: "21.17% / 9.84%" },
+  { key: "fourteen_sector_sm07", label: "14 部门一般均衡", sm: "0.7", off: "0.6854", ml0: "0.6854", py0: "0.6854", ml1: "0.6854", py1: "0.6854", fs: "21.02% / 9.86%" }
+];
+
+function renderTableVI(auditData) {
+  document.getElementById("tableVIBody").innerHTML = TABLE_VI_ROWS.map(r => {
+    let ml0 = r.ml0, py0 = r.py0, ml1 = r.ml1, py1 = r.py1, fs = r.fs;
+    if (auditData && auditData.track_a_verbatim) {
+      const mkey = r.key.startsWith("one_sector") ? "var_c_sim_x1e4" : "var_c_q_x1e4";
+      const f = v => (typeof v === "number" ? v.toFixed(4) : "—");
+      ml0 = f(auditData.matlab_r2024a_orig?.[r.key]?.[mkey]);
+      py0 = f(auditData.track_a_verbatim?.[r.key]?.[mkey]);
+      ml1 = f(auditData.matlab_r2024a_fixed?.[r.key]?.[mkey]);
+      py1 = f(auditData.track_b_corrected?.[r.key]?.[mkey]);
+      const p1 = auditData.track_b_corrected?.[r.key];
+      if (p1) fs = `${(p1.av_freq*100).toFixed(2)}% / ${(p1.av_size_pc*100).toFixed(2)}%`;
+    }
+    return `
+      <tr>
+        <td><strong>${r.label}</strong></td>
+        <td class="center">${r.sm}</td>
+        <td class="num">${r.off}</td>
+        <td class="num"><strong>${ml0}</strong></td>
+        <td class="num">${py0}</td>
+        <td class="num"><strong>${ml1}</strong></td>
+        <td class="num">${py1}</td>
+        <td class="num">${fs}</td>
+        <td class="center"><span class="badge b-done">四方一致</span></td>
+      </tr>
+    `;
+  }).join("");
+}
+renderTableVI(null);
+
+document.getElementById("jsonFile").addEventListener("change", evt => {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      renderTableVI(data);
+      document.getElementById("jsonStatus").innerHTML = `已成功载入 <strong>${file.name}</strong>（更新时间：${data.meta?.updated_at || "未知"}），Table VI 实测列已刷新。`;
+    } catch (err) {
+      alert("JSON 解析失败：" + err.message);
+    }
+  };
+  reader.readAsText(file, "utf-8");
+});
+
+// 6. Commands (updated for GE-v3, Stage 1 wrap-up, and Stage 2 harness)
+const COMMANDS = [
+  { label: "1. GE-v3 行为求解器秒级嵌套自检（RE / Diag / Cog / Diag+Cog）", cmd: `& C:\\Users\\zhangyf\\anaconda3\\python.exe "01_研究设计与推进\\代码与探针\\behavioral_ge_solver.py" --mode dry-run` },
+  { label: "2. 求解单/双参数 GE-v3 全分辨率（re / diag / cog / diag_cog）", cmd: `& C:\\Users\\zhangyf\\anaconda3\\python.exe "01_研究设计与推进\\代码与探针\\behavioral_ge_solver.py" --mode full --variant diag_cog --theta-diag 0.5 --m-cog-quarterly 0.85` },
+  { label: "3. 阶段 1 基础 36 点 LLM 探针（走本地缓存）", cmd: `& C:\\Users\\zhangyf\\anaconda3\\python.exe "01_研究设计与推进\\代码与探针\\probe_36_runner.py" --model gemini-4-carbon --thinking-level LOW` },
+  { label: "4. 阶段 1 收尾双消融（C2 三重边界 + 去静态利润参考表）", cmd: `& C:\\Users\\zhangyf\\anaconda3\\python.exe "01_研究设计与推进\\代码与探针\\stage1_wrapup_runner.py" --model gemini-4-carbon --thinking-level LOW` },
+  { label: "5. 阶段 2 三方纯理论重载核验（零 API 调用）", cmd: `& C:\\Users\\zhangyf\\anaconda3\\python.exe "01_研究设计与推进\\代码与探针\\sim_harness.py" --mode verify-3way --n-firms 2000` },
+  { label: "6. 阶段 2 小规模端到端四方连通测试（no_hint）", cmd: `& C:\\Users\\zhangyf\\anaconda3\\python.exe "01_研究设计与推进\\代码与探针\\sim_harness.py" --mode smoke-4way --model gemini-4-carbon --thinking-level LOW --no-profit-hint` }
+];
+document.getElementById("cmdGrid").innerHTML = COMMANDS.map((c, idx) => `
+  <div class="cmd-card">
+    <div class="cmd-label">
+      <span>${c.label}</span>
+      <button class="copy-btn" onclick="copyCmd(${idx}, this)">复制</button>
+    </div>
+    <div style="word-break:break-all; line-height:1.5; color:#d8e3f0;">${c.cmd}</div>
+  </div>
+`).join("");
+
+function copyCmd(idx, btn) {
+  navigator.clipboard.writeText(COMMANDS[idx].cmd).then(() => {
+    btn.textContent = "已复制";
+    setTimeout(() => { btn.textContent = "复制"; }, 1400);
+  });
+}
+
+// 7. Major Column Switcher (supports both left sidebar & top sticky bar, plus show-all mode)
+const sections = Array.from(document.querySelectorAll("main > section"));
+const navLinks = Array.from(document.querySelectorAll("aside .nav-link[data-col]"));
+const colBtns = Array.from(document.querySelectorAll("#colBar .col-btn[data-col]"));
+const toggleAllBtn = document.getElementById("toggleAllCols");
+let currentColId = "sec-primer";
+
+function activateColumn(colId, shouldScroll = true) {
+  const targetSec = document.getElementById(colId);
+  if (!targetSec) return;
+  currentColId = colId;
+
+  // Ensure single-column mode highlights cleanly
+  sections.forEach(sec => sec.classList.toggle("col-active", sec.id === colId));
+  navLinks.forEach(a => a.classList.toggle("active", a.dataset.col === colId));
+  colBtns.forEach(b => b.classList.toggle("active", b.dataset.col === colId));
+
+  if (history.replaceState) {
+    history.replaceState(null, "", "#" + colId);
+  }
+  if (shouldScroll) {
+    if (document.body.classList.contains("col-mode")) {
+      const bar = document.getElementById("colBar");
+      const topY = bar ? Math.max(0, bar.offsetTop - 12) : 0;
+      window.scrollTo({ top: topY, behavior: "smooth" });
+    } else {
+      targetSec.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+}
+
+navLinks.forEach(a => {
+  a.addEventListener("click", evt => {
+    evt.preventDefault();
+    activateColumn(a.dataset.col, true);
+  });
+});
+
+colBtns.forEach(b => {
+  b.addEventListener("click", () => {
+    activateColumn(b.dataset.col, true);
+  });
+});
+
+toggleAllBtn.addEventListener("click", () => {
+  const isSingle = document.body.classList.toggle("col-mode");
+  toggleAllBtn.textContent = isSingle ? "展开全部栏目" : "切回单栏切换";
+  if (isSingle) {
+    activateColumn(currentColId, false);
+  }
+});
+
+// Restore column from URL hash if valid
+const initHash = (window.location.hash || "").replace(/^#/, "");
+if (initHash && document.getElementById(initHash)) {
+  activateColumn(initHash, false);
+} else {
+  activateColumn("sec-primer", false);
+}
+
+// Track active section while scrolling in "Show All" mode
+window.addEventListener("scroll", () => {
+  if (document.body.classList.contains("col-mode")) return;
+  let cur = sections[0].id;
+  sections.forEach(sec => {
+    if (window.scrollY >= sec.offsetTop - 130) cur = sec.id;
+  });
+  currentColId = cur;
+  navLinks.forEach(a => a.classList.toggle("active", a.dataset.col === cur));
+  colBtns.forEach(b => b.classList.toggle("active", b.dataset.col === cur));
+});
+</script>
+</body>
+</html>

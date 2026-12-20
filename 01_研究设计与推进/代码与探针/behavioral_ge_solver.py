@@ -2494,7 +2494,7 @@ def main() -> None:
         description="MenuLLM Behavioral GE Solver: Model C-Diag (Diagnostic Expectations) & Model C-Cog (Cognitive Discounting)"
     )
     parser.add_argument("--mode", choices=["dry-run", "full"], default="dry-run")
-    parser.add_argument("--variant", choices=["re", "diag", "cog", "both", "all"], default="both")
+    parser.add_argument("--variant", choices=["re", "diag", "cog", "diag_cog", "both", "all"], default="both")
     parser.add_argument("--theta-diag", type=float, default=DEFAULT_THETA_DIAG, help="Diagnosticity parameter (default: 0.5)")
     parser.add_argument(
         "--m-cog",
@@ -2549,6 +2549,8 @@ def main() -> None:
         run_list.append(("diag", args.theta_diag, 1.0))
     if args.variant in ("cog", "both", "all"):
         run_list.append(("cog", 0.0, m_cog_monthly))
+    if args.variant in ("diag_cog", "all"):
+        run_list.append(("diag_cog", args.theta_diag, m_cog_monthly))
 
     for vname, th, mc in run_list:
         vres = run_full_behavioral_variant(vname, theta_diag=th, m_cog=mc, policies_buf=policies_buf)
