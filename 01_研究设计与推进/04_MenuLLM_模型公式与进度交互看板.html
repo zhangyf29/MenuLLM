@@ -1076,19 +1076,19 @@
 
       <div style="margin-top:18px; display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px;">
         <div class="kpi">
-          <div class="kpi-label">Model C · 4D 持久趋势 GE（s<sub>m</sub>=0.70）</div>
-          <div class="kpi-val" style="font-size:15.5px;">连续 0.720 vs 离散 0.743 (×10<sup>-4</sup>)</div>
-          <div class="kpi-sub">月频 8.16% vs 8.05%（11 档离散几乎无损）；+8% 实时飙升一年后 RE 信念仅爬至 7.09%（真实 11.36%），6pp 反通胀牺牲率 0.422。</div>
+          <div class="kpi-label">Model C · 4D 持久趋势 GE（s<sub>m</sub>=0.70，&rho;<sub>z</sub>=0.99 主设定）</div>
+          <div class="kpi-val" style="font-size:15.5px;">连续 0.534 vs 离散 0.574 (×10<sup>-4</sup>)</div>
+          <div class="kpi-sub">月频 8.80% vs 8.73%（11 档离散零越界）；无噪累计产出乘数 1.431，6pp 反通胀牺牲率 0.188 / 0.231 / 0.272（T=24/36/60）。</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Model C · 战略互补关税首月传导</div>
-          <div class="kpi-val" style="font-size:15.5px;">+10% 46.4% · -10% 35.9% · 分阶段 5.1%</div>
-          <div class="kpi-sub">彻底消除旧 PE 93.4% 传导过快失真；+5% vs -5% 首月传导 24.7% vs 19.5%，首月调价率 17.8% vs 10.1%。</div>
+          <div class="kpi-label">Model C · 战略互补关税首月传导（&rho;<sub>z</sub>=0.99）</div>
+          <div class="kpi-val" style="font-size:15.5px;">+10% 52.4% · -10% 42.2% · 比值 1.24</div>
+          <div class="kpi-sub">精确 CES 曲率纯理性非对称上限；+5% vs -5% 首月传导 27.2% vs 25.1%（比值 1.09），彻底消除旧 PE 93.4% 过快失真。</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Model D · 私人信号微观信息基线</div>
-          <div class="kpi-val" style="font-size:15.5px;">&beta;<sub>CG</sub>=+0.634 · &beta;<sub>ind</sub>=+0.052</div>
-          <div class="kpi-sub">BGMS 个体斜率 95% CI [-0.002, +0.105] 覆盖 0；CGK RCT 干预组权重 h=0 为 1.000、h=6 为 1.025（零遗忘）。</div>
+          <div class="kpi-label">Model D · 私人信号微观信息基线（固定目标修正）</div>
+          <div class="kpi-val" style="font-size:15.5px;">&beta;<sub>CG</sub>=+0.601 · &beta;<sub>ind</sub>=-0.008</div>
+          <div class="kpi-sub">大样本个体斜率精确归零；CGK 含噪公开信号（&xi;=0.5/1/2）首期更新权重 0.810 / 0.559 / 0.344（精确揭示 1.000）。</div>
         </div>
       </div>
 
@@ -1102,7 +1102,7 @@
           <img src="实验输出/fig2_ge4d_persistent_dynamics.png" alt="4D GE Persistent Dynamics" style="width:100%; border-radius:8px; border:1px solid var(--line);" />
         </div>
         <div class="eq-card gold" style="padding:14px;">
-          <div class="eq-title" style="margin-bottom:8px;">图 3 · RE 基准四大经验谜题诊断（CG/BGMS、CGK RCT 无遗忘与 6pp 反通胀牺牲率）</div>
+          <div class="eq-title" style="margin-bottom:8px;">图 3 · RE 基准核心经验靶点诊断（CG/BGMS 固定目标、CGK 含噪对照与 6pp 反通胀牺牲率）</div>
           <img src="实验输出/fig3_re_puzzles_baseline.png" alt="RE Puzzles Baseline" style="width:100%; border-radius:8px; border:1px solid var(--line);" />
         </div>
       </div>
@@ -1325,14 +1325,14 @@ updateSimulator();
 
 // 5. Table VI four-way verified results & dynamic JSON loader
 const TABLE_VI_ROWS = [
-  { key: "one_sector_mean_sm0", label: "单部门（均值 21.1%）", sm: "0.0", off: "0.0597", ml0: "0.0597", py0: "0.0604", ml1: "0.0593", py1: "0.0603", fs: "20.18% / 8.40%" },
-  { key: "one_sector_mean_sm07", label: "单部门（均值 21.1%）", sm: "0.7", off: "0.1714", ml0: "0.1714", py0: "0.1759", ml1: "0.1763", py1: "0.1800", fs: "21.10% / 8.46%" },
-  { key: "one_sector_median_sm0", label: "单部门（中位 8.7%）", sm: "0.0", off: "0.2648", ml0: "0.2648", py0: "0.2690", ml1: "0.2675", py1: "0.2651", fs: "8.67% / 8.49%" },
-  { key: "one_sector_median_sm07", label: "单部门（中位 8.7%）", sm: "0.7", off: "0.6532", ml0: "0.6532", py0: "0.6649", ml1: "0.6513", py1: "0.6640", fs: "8.75% / 8.46%" },
-  { key: "six_sector_sm0", label: "6 部门一般均衡", sm: "0.0", off: "0.1362", ml0: "0.1362", py0: "0.1354", ml1: "0.1391", py1: "0.1347", fs: "21.30% / 9.91%" },
-  { key: "six_sector_sm07", label: "6 部门一般均衡", sm: "0.7", off: "0.4571", ml0: "0.4571", py0: "0.4483", ml1: "0.4728", py1: "0.4609", fs: "20.96% / 9.90%" },
-  { key: "fourteen_sector_sm0", label: "14 部门一般均衡", sm: "0.0", off: "0.1850", ml0: "0.1850", py0: "0.1856", ml1: "0.1856", py1: "0.1856", fs: "21.17% / 9.85%" },
-  { key: "fourteen_sector_sm07", label: "14 部门一般均衡", sm: "0.7", off: "0.6854", ml0: "0.6854", py0: "0.6854", ml1: "0.6854", py1: "0.5774*", fs: "21.04% / 9.88%" }
+  { key: "one_sector_mean_sm0", label: "单部门（均值 21.1%）", sm: "0.0", off: "0.0597", ml0: "0.0597", py0: "0.0603", ml1: "0.0593", py1: "0.0602", fs: "20.18% / 8.40%" },
+  { key: "one_sector_mean_sm07", label: "单部门（均值 21.1%）", sm: "0.7", off: "0.1714", ml0: "0.1714", py0: "0.1750", ml1: "0.1763", py1: "0.1801", fs: "21.10% / 8.46%" },
+  { key: "one_sector_median_sm0", label: "单部门（中位 8.7%）", sm: "0.0", off: "0.2648", ml0: "0.2648", py0: "0.2665", ml1: "0.2675", py1: "0.2651", fs: "8.67% / 8.48%" },
+  { key: "one_sector_median_sm07", label: "单部门（中位 8.7%）", sm: "0.7", off: "0.6532", ml0: "0.6532", py0: "0.6617", ml1: "0.6513", py1: "0.6655", fs: "8.75% / 8.46%" },
+  { key: "six_sector_sm0", label: "6 部门一般均衡", sm: "0.0", off: "0.1362", ml0: "0.1362", py0: "0.1362", ml1: "0.1391", py1: "0.1370", fs: "21.30% / 9.90%" },
+  { key: "six_sector_sm07", label: "6 部门一般均衡", sm: "0.7", off: "0.4571", ml0: "0.4571", py0: "0.4571", ml1: "0.4728", py1: "0.4653", fs: "20.97% / 9.91%" },
+  { key: "fourteen_sector_sm0", label: "14 部门一般均衡", sm: "0.0", off: "0.1850", ml0: "0.1850", py0: "0.1850", ml1: "0.1856", py1: "0.1856", fs: "21.17% / 9.84%" },
+  { key: "fourteen_sector_sm07", label: "14 部门一般均衡", sm: "0.7", off: "0.6854", ml0: "0.6854", py0: "0.6854", ml1: "0.6854", py1: "0.6854", fs: "21.02% / 9.86%" }
 ];
 
 function renderTableVI(auditData) {

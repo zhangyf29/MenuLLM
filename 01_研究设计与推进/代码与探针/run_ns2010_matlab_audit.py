@@ -1,5 +1,5 @@
 """
-MenuLLM — NS (2010, QJE; 2021 勘误) 官方 MATLAB R2023a 原版实跑 vs 三处隐患修正版实跑 + 四方对账器
+MenuLLM — NS (2010, QJE; 2021 勘误) 官方 MATLAB R2024a 原版实跑 vs 三处隐患修正版实跑 + 四方对账器
 ====================================================================================================
 设计原则：
 1. 严禁修改 02_参考文献/ 下的原始官方 .m 文件；全部复制到独立作业目录 work_dir 下分两份运行：
@@ -30,7 +30,7 @@ DEFAULT_NS_CODE_DIR = pathlib.Path(
     r"C:\Users\zhangyf\Desktop\LLM与理论模型\02_参考文献\02_菜单成本与通胀预期"
     r"\2010_Monetary_Non-neutrality_in_a_Multisector_Menu_Cost_Model\官方代码与勘误\MenuCostModelCode"
 )
-DEFAULT_MATLAB_EXE = pathlib.Path(r"C:\Program Files\MATLAB\R2023a\bin\matlab.exe")
+DEFAULT_MATLAB_EXE = pathlib.Path(r"C:\Program Files\MATLAB\R2024a\bin\matlab.exe")
 
 
 MATLAB_DRIVER_1S = r"""
@@ -430,7 +430,7 @@ def write_full_fourway_report(
         "# NS (2010, QJE; 2021 勘误) 原文 MATLAB 实跑 vs 修正三处隐患四方核验总报告",
         "",
         f"> 更新时间：{time.strftime('%Y-%m-%d %H:%M:%S')}  ",
-        "> 核验范围：全部 8 组基准（单部门均值/中位、6 部门、14 部门 × $s_m \\in \\{0, 0.70\\}$），在广州 PC 上以 **MATLAB R2023a 原版实跑**、**Python 逐字复现**、**MATLAB R2023a 三处修正实跑** 与 **Python 三处修正实跑** 四方对账，为后续 Model C 与 LLM 基准组确立无偏差基准锚点。",
+        "> 核验范围：全部 8 组基准（单部门均值/中位、6 部门、14 部门 × $s_m \\in \\{0, 0.70\\}$），由深圳 PC（**MATLAB R2024a 原版实跑 + 三处修正实跑**）与 Python（**逐字复现 + 三处修正实跑**）四方对账，为后续 Model C 与 LLM 基准组确立无偏差基准锚点。",
         "",
         "## 一、修正的三处 NS (2010) 2021 勘误官方代码隐患",
         "",
@@ -440,7 +440,7 @@ def write_full_fourway_report(
         "",
         "## 二、四方对账总表（$V(C_t)\\times 10^4$，按官方口径：单部门取 SimboG1S，多部门取 VarFromQ）",
         "",
-        "| 模型规格 | $s_m$ | 官方注释记录 | MATLAB R2023a 原版实跑 | Python 逐字复现 | MATLAB R2023a 三处修正 | Python 三处修正 | 修正后相对原版变动 | 修正版月频 / 幅度 |",
+        "| 模型规格 | $s_m$ | 官方注释记录 | MATLAB R2024a 原版实跑 | Python 逐字复现 | MATLAB R2024a 三处修正 | Python 三处修正 | 修正后相对原版变动 | 修正版月频 / 幅度 |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     for k in SPEC_ORDER:
@@ -539,8 +539,8 @@ def main() -> None:
             if jf.exists():
                 ml_fixed.update(json.loads(jf.read_text(encoding="utf-8")))
 
-    py_audit["matlab_r2023a_orig"] = ml_orig
-    py_audit["matlab_r2023a_fixed"] = ml_fixed
+    py_audit["matlab_r2024a_orig"] = ml_orig
+    py_audit["matlab_r2024a_fixed"] = ml_fixed
     py_audit.setdefault("meta", {})["fourway_updated_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
     py_json.write_text(json.dumps(py_audit, ensure_ascii=False, indent=2), encoding="utf-8")
     write_full_fourway_report(py_audit, ml_orig, ml_fixed, out_dir / "ns2010_code_vs_corrected_audit.md")

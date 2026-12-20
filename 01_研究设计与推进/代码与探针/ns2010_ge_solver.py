@@ -48,6 +48,9 @@ class NS2010Spec:
     sdf_mode: str = "exact_econ"     # "exact_econ" (rad[j]-G[j]) or "matlab_literal" (rad[j]-G[i])
     psi_rev_override: Optional[Tuple[float, ...]] = None  # used when scale_mode == "econ_exact"
     policy_extra_beta: Optional[bool] = None  # None -> True iff ns2010_code; explicit bool for ablation
+    # strict_matlab=True 时逐字对齐官方外层迭代细节：UpdateG 提前退出判据、
+    # MATLAB rng('default') 删点随机流 (MT19937, seed 5489)、SimboG1S burnin=20
+    strict_matlab: bool = False
 
 
 # =============================================================================
@@ -148,6 +151,43 @@ def get_official_specs() -> Dict[str, NS2010Spec]:
             agridsize=150, rpgridsize=400, radgridsize=60, max_it_on_g=60,
         ),
     }
+
+
+def equivalent_psi_rev_from_ns_code(spec: NS2010Spec) -> Tuple[float, ...]:
+    """把官方 K_j 按弹性稳态“菜单成本 / 总营收”占比等价换算为正文 Y_t=C_t+M_t 口径下的 psi_rev_j。
+
+    官方代码 sm>0 时营收尺度为 exp(rad+m) = C*M，sm=0 时为 C；在 c* = log C* 处两种口径的
+    菜单成本占营收比例严格相等。
+    """
+    from dataclasses import replace as _replace
+    env = build_steady_state_and_grids(_replace(spec, scale_mode="ns2010_code", psi_rev_override=None))
+    rev_matlab = (env["FlexSSC"] * env["FlexSSM"]) if spec.sm > 0.0 else env["FlexSSC"]
+    return tuple(
+        float(env["omega2"] * (k_j * env["FlexSSY"]) * (env["FlexSSC"] ** spec.gamma) / rev_matlab)
+        for k_j in spec.K
+    )
+
+
+def make_track_a_spec(key: str) -> NS2010Spec:
+    """Track A：官方 2021 勘误 MATLAB 代码逐字复现（三处隐患全部保留 + 外层迭代细节逐字对齐）。"""
+    from dataclasses import replace as _replace
+    return _replace(
+        get_official_specs()[key], name=f"{key}__verbatim",
+        scale_mode="ns2010_code", sdf_mode="matlab_literal",
+        policy_extra_beta=True, strict_matlab=True, psi_rev_override=None,
+    )
+
+
+def make_track_b_spec(key: str) -> NS2010Spec:
+    """Track B：修正三处隐患（Y_t=C_t+M_t、下期通胀 G(j) 贴现、去除多余 beta），菜单成本按稳态营收占比等价换算。"""
+    from dataclasses import replace as _replace
+    base = get_official_specs()[key]
+    return _replace(
+        base, name=f"{key}__corrected",
+        scale_mode="econ_exact", sdf_mode="exact_econ",
+        policy_extra_beta=False, strict_matlab=False,
+        psi_rev_override=equivalent_psi_rev_from_ns_code(base),
+    )
 
 
 def _matlab_mod(x: float, y: float) -> float:
@@ -531,6 +571,11 @@ def build_steady_state_and_grids(spec: NS2010Spec) -> dict:
     # Sector menu costs (N_sectors, N_rad)
     n_sec = len(spec.K)
     menucosts = np.empty((n_sec, spec.radgridsize), dtype=np.float64)
+    if spec.scale_mode == "econ_exact" and sm > 0.0 and spec.psi_rev_override is None:
+        raise ValueError(
+            "scale_mode='econ_exact' with sm>0 requires psi_rev_override; "
+            "official K is calibrated to the exp(rad+m) revenue scale (use make_track_b_spec)."
+        )
     for j in range(n_sec):
         if spec.scale_mode == "econ_exact" and spec.psi_rev_override is not None:
             menucosts[j] = spec.psi_rev_override[j] * FlexSSY * ((np.exp(rad) / FlexSSC) ** gamma)
@@ -583,6 +628,7 @@ def _update_g_shift(
     g_move_old: np.ndarray,
     rng: np.random.Generator,
     is_single_sector: bool,
+    strict_matlab: bool = False,
 ) -> Tuple[np.ndarray, np.ndarray, float]:
     """忠实对齐 UpdateG.m / UpdateGMultiSector.m 的阶梯感知律更新。"""
     n = g_shift_old.shape[0]
@@ -650,8 +696,13 @@ def _update_g_shift(
         g_move[:] = 0
 
     g_shift_new = g_shift_old + g_move
-    # Continue iterating whenever any grid point moved (ensuring final G, F, Q are mutually consistent)
-    sup_dif = max(float(np.max(np.abs(g_err))), rpinc) if np.any(g_move != 0) else 0.0
+    if strict_matlab:
+        # UpdateG.m / UpdateGMultiSector.m: supDifG = max|G_err|，无移动则置 0；
+        # 外层在 supDifG < 0.99*rpinc 时退出（即便本轮刚移动了格点）
+        sup_dif = float(np.max(np.abs(g_err))) if np.any(g_move != 0) else 0.0
+    else:
+        # 只要有格点移动就继续迭代，保证最终 (G, F, Q) 严格自洽
+        sup_dif = max(float(np.max(np.abs(g_err))), rpinc) if np.any(g_move != 0) else 0.0
     return g_shift_new, g_move, sup_dif
 
 
@@ -674,7 +725,8 @@ def solve_ns2010_ge(spec: NS2010Spec, seed: int = 0, verbose: bool = True) -> di
     pn_lo, pn_hi = _nonzero_bounds(ProbNgr)
 
     # Tolerances matching ge1Basic.m / geNBasic.m
-    mid_pi = rPi[n_rad // 2, n_a // 2, n_rp // 2]
+    # MATLAB 1-based rPi3d(floor(N_a/2), floor(N_rp/2), floor(N_rad/2)) -> 0-based 各维 N//2 - 1
+    mid_pi = rPi[n_rad // 2 - 1, n_a // 2 - 1, n_rp // 2 - 1]
     tol_v = (0.001 if is_single else 0.005) * abs(mid_pi) / (1.0 - spec.beta)
     tol_q = (1.0 / ssize) / (15.0 if is_single else 10.0)
 
@@ -696,7 +748,8 @@ def solve_ns2010_ge(spec: NS2010Spec, seed: int = 0, verbose: bool = True) -> di
     g_shift = env["g_shift_init"].copy()
     g_move_old = np.zeros(n_rad, dtype=np.int32)
     exp_rp_1m = np.ascontiguousarray(np.exp((1.0 - spec.theta) * rp), dtype=np.float64)
-    rng = np.random.default_rng(seed)
+    # MATLAB rand 与 numpy RandomState 在相同 MT19937 种子下逐位同流
+    rng = np.random.RandomState(5489) if spec.strict_matlab else np.random.default_rng(seed)
 
     use_extra_beta = (spec.scale_mode == "ns2010_code") if spec.policy_extra_beta is None else bool(spec.policy_extra_beta)
     extra_beta = spec.beta if use_extra_beta else 1.0
@@ -727,8 +780,9 @@ def solve_ns2010_ge(spec: NS2010Spec, seed: int = 0, verbose: bool = True) -> di
                 v_adj = 0.5 * (v_dif_max + v_dif_min)
                 v_it += 1
             erv += v_adj
-            ErVs[j] = erv
             rVs[j], F_idxs[j] = _extract_policy_ns2010(rPi, menucosts[j], erv, extra_beta)
+            # 对齐 EqSolverGE1Basic.m L30 / EqSolverGeNBasic.m L33：下一轮 VFI 以上一轮返回的 rV 热启动
+            ErVs[j] = rVs[j].copy()
             if it == 1 and j + 1 < n_sec:
                 ErVs[j + 1][:] = rVs[j]
 
@@ -747,6 +801,12 @@ def solve_ns2010_ge(spec: NS2010Spec, seed: int = 0, verbose: bool = True) -> di
                 q_cur, Q_tmp = Q_tmp, q_cur
                 q_it += 1
             Qs[j] = q_cur
+            # 对齐 UpdateG.m：用收敛后的 Q 重新前推一次得到当期 Q_preG（循环末步的 Q_preG 滞后一步）
+            _stadist_step_ns2010(
+                Qs[j], F_idxs[j], Probas[j], pa_lo, pa_hi,
+                ProbNgr, pn_lo, pn_hi, g_shift,
+                Q_f, Q_a, Q_preGs[j], Q_tmp,
+            )
             if it == 1 and j + 1 < n_sec:
                 Qs[j + 1][:] = q_cur
 
@@ -766,7 +826,7 @@ def solve_ns2010_ge(spec: NS2010Spec, seed: int = 0, verbose: bool = True) -> di
         g_err = np.where(w_zero | sf_zero, 0.0, g_err)
 
         g_shift_new, g_move, sup_dif = _update_g_shift(
-            g_shift, g_err, w_zero, rpinc, g_move_old, rng, is_single,
+            g_shift, g_err, w_zero, rpinc, g_move_old, rng, is_single, spec.strict_matlab,
         )
         g_move_old = g_move
         g_shift = g_shift_new
@@ -841,9 +901,15 @@ def solve_ns2010_ge(spec: NS2010Spec, seed: int = 0, verbose: bool = True) -> di
     var_c_q = float(np.sum(q_rad * (rad - e_rad) ** 2)) * 1e4
     sd_c_q = math.sqrt(var_c_q * 1e-4)
 
+    burnin = 20 if spec.strict_matlab else 50
     sim_res = simulate_smoothed_g(
         rad=rad, G=G, G_error=G_err_final, mu=spec.mu, sigma_eta=spec.sigma_eta,
-        n_sim=25000, burnin=50, seed=42,
+        n_sim=25000, burnin=burnin, seed=42,
+    )
+    # 大样本渐近口径，剔除 25,000 期有限样本蒙特卡洛波动
+    sim_long = simulate_smoothed_g(
+        rad=rad, G=G, G_error=G_err_final, mu=spec.mu, sigma_eta=spec.sigma_eta,
+        n_sim=500000, burnin=burnin, seed=20260101,
     )
 
     # 1-sigma nominal demand impulse response from smoothed G
@@ -887,7 +953,11 @@ def solve_ns2010_ge(spec: NS2010Spec, seed: int = 0, verbose: bool = True) -> di
             "var_c_q_x1e4": var_c_q,
             "sd_c_q": sd_c_q,
             "var_c_sim_x1e4": sim_res["var_c_x1e4"],
+            "var_c_sim_long_x1e4": sim_long["var_c_x1e4"],
             "sd_c_sim": sim_res["sd_c"],
+            "policy_extra_beta": bool(use_extra_beta),
+            "strict_matlab": bool(spec.strict_matlab),
+            "psi_rev": list(spec.psi_rev_override) if spec.psi_rev_override is not None else None,
             "max_abs_g_err": float(np.max(np.abs(G_err_final))),
             "weighted_abs_g_err": float(np.sum(q_rad * np.abs(G_err_final))),
             "ks_r2": sim_res["ks_r2"],

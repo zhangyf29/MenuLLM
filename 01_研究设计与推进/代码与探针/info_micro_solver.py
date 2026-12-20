@@ -109,15 +109,19 @@ def run_cg_bgms_experiment(
                 realized[t] = float(np.sum(pi[t + 1 : t + 13]))
 
             ts = np.arange(burn + k, burn + T, k)
+            # 固定目标修正（CG 2015 / BGMS 2020）：t-k 期对同一目标窗口 pi_{t+1..t+12} 的预测
+            # F_{t-k} = 12*pi_bar + rho^k * M12 * (z_hat_{t-k} - pi_bar)
+            mult12 = p.rho_z * (1.0 - p.rho_z ** 12) / (1.0 - p.rho_z)
+            f12_lag_fixed = 12.0 * p.pi_bar + (p.rho_z ** k) * mult12 * (z_hat[ts - k] - p.pi_bar)
             # Consensus CG regression
             f_bar = np.mean(f12, axis=1)
             err_cg = realized[ts] - f_bar[ts]
-            rev_cg = f_bar[ts] - f_bar[ts - k]
+            rev_cg = f_bar[ts] - np.mean(f12_lag_fixed, axis=1)
             cg_list.append(_ols_slope(rev_cg, err_cg))
 
             # Individual BGMS regressions (Pooled & Firm Fixed Effects)
             err_ind = realized[ts, None] - f12[ts]
-            rev_ind = f12[ts] - f12[ts - k]
+            rev_ind = f12[ts] - f12_lag_fixed
             ind_pool_list.append(_ols_slope(rev_ind.ravel(), err_ind.ravel()))
             err_dm = err_ind - np.mean(err_ind, axis=0, keepdims=True)
             rev_dm = rev_ind - np.mean(rev_ind, axis=0, keepdims=True)
@@ -140,10 +144,16 @@ def run_cg_bgms_experiment(
 
 def run_cgk_rct_experiment(
     p: InfoMicroParams = InfoMicroParams(),
-    n_firms: int = 4000,
+    n_firms: int = 60000,
     seed: int = 2026,
+    sigma_xi_mult: float = 0.0,
 ) -> dict:
-    """规范 CGK (2018) 随机对照信息干预实验：t0 时刻向处理组揭示真实趋势 z_{t0}。"""
+    """CGK (2018) 随机对照信息干预实验。
+
+    sigma_xi_mult = 0：t0 向处理组精确揭示 z_{t0}（理论权重恒为 1）。
+    sigma_xi_mult > 0：处理组收到含噪公开信号 y = z_{t0} + xi，sd(xi) = sigma_xi_mult * sqrt(P)（P 为稳态先验方差），
+    企业按贝叶斯规则把 y 与常规公私信号一起吸收，对应央行目标/官方预测本身并非未来通胀真值的情形。
+    """
     kal = solve_dual_kalman(p)
     rng = np.random.default_rng(seed)
 
@@ -180,19 +190,28 @@ def run_cgk_rct_experiment(
     f_prior = forecast_12m_micro(z_prior, p)
     f_signal = float(forecast_12m_micro(np.array([z_t0]), p)[0])
 
-    # Split 50/50 into Treatment (revealed true z_t0) and Control (normal filtering)
     half = n_firms // 2
-    z_treat = np.full(half, z_t0, dtype=np.float64)
-    z_ctrl = z_prior[half:].copy()
+    inv_eta2 = 1.0 / (p.sigma_eta ** 2)
+    inv_eps2 = 1.0 / (p.sigma_eps ** 2)
 
     # Control updates normally at t0
+    z_ctrl = z_prior[half:].copy()
     s_ctrl_0 = z_t0 + p.sigma_eps * rng.standard_normal(n_firms - half)
     z_ctrl = z_ctrl + kal.K_pi * (pi_hist[burn] - z_ctrl) + kal.K_s * (s_ctrl_0 - z_ctrl)
 
-    # Track post-treatment dynamics with exact Riccati variance for treatment (starts from Sigma=0)
-    sigma_treat = 0.0
-    inv_eta2 = 1.0 / (p.sigma_eta ** 2)
-    inv_eps2 = 1.0 / (p.sigma_eps ** 2)
+    if sigma_xi_mult <= 0.0:
+        # Exact revelation of z_t0 (posterior variance 0)
+        z_treat = np.full(half, z_t0, dtype=np.float64)
+        sigma_treat = 0.0
+    else:
+        # Regular update with pi_t0 and own private signal, then Bayesian absorption of noisy public signal y
+        s_tr_0 = z_t0 + p.sigma_eps * rng.standard_normal(half)
+        z_treat = z_prior[:half] + kal.K_pi * (pi_hist[burn] - z_prior[:half]) + kal.K_s * (s_tr_0 - z_prior[:half])
+        sigma_xi = sigma_xi_mult * math.sqrt(kal.P)
+        y_sig = z_t0 + sigma_xi * rng.standard_normal()
+        k_y = kal.Sigma / (kal.Sigma + sigma_xi ** 2)
+        z_treat = z_treat + k_y * (y_sig - z_treat)
+        sigma_treat = 1.0 / (1.0 / kal.Sigma + 1.0 / (sigma_xi ** 2))
 
     gap_treat = f_signal - f_prior[:half]
     gap_ctrl = f_signal - f_prior[half:]
@@ -234,6 +253,9 @@ def run_cgk_rct_experiment(
             "post_sd_ann_pct": math.sqrt(kal.Sigma) * 1200.0,
         },
         "z_t0_ann_pct": z_t0 * 1200.0,
+        "sigma_xi_mult": sigma_xi_mult,
+        "n_firms": n_firms,
+        "ctrl_weight_theory": {f"h{h}": 1.0 - (1.0 - kal.total_gain) ** (h + 1) for h in horizons},
         "horizons": res_horizons,
     }
 

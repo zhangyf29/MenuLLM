@@ -2,19 +2,21 @@
 MenuLLM — 全套一般均衡与微观信息 RE 基准主控脚本
 ================================================
 统一运行并导出：
-- Model A: NS (2010) 2021 勘误单部门一般均衡 (均值/中位数 x sm in {0, 0.70} + econ_exact 校准)
-- Model B: NS (2010) 2021 勘误多部门一般均衡 (6 部门 & 14 部门 x sm in {0, 0.70})
-- Model C: 单部门 4 维持久趋势一般均衡 (sm=0.70，连续 vs 11 档离散、货币脉冲、+8% 飙升、
-           永久 +-10% / +-5% & 分阶段 4x2.5% 关税冲击、高通胀反通胀)
-- Model D: 微观私人信号信息对照 (CG 2015 / BGMS 2020 / CGK 2018 RCT)
+- Model A: NS (2010) 2021 勘误单部门一般均衡（均值/中位数 x sm in {0, 0.70}）
+- Model B: NS (2010) 2021 勘误多部门一般均衡（6 部门 & 14 部门 x sm in {0, 0.70}）
+  主结果为 Track B（修正三处官方代码隐患），同时输出 Track A（官方代码逐字复现）对照。
+- Model C: 单部门 4 维持久趋势一般均衡（sm=0.70），base（rho_z=0.90）与 rho099（rho_z=0.99）两种持久成分设定
+- Model D: 微观私人信号信息对照（CG 2015 / BGMS 2020 固定目标修正回归 / CGK 2018 RCT）
 
 用法示例：
-  python run_all_ge_benchmarks.py --mode dry-run   # 仅执行秒级公式/代码自检，不计算均衡
-  python run_all_ge_benchmarks.py --mode model_a   # 仅运行单部门原版 GE
-  python run_all_ge_benchmarks.py --mode model_b   # 仅运行 6/14 部门原版 GE
-  python run_all_ge_benchmarks.py --mode model_c   # 仅运行 4 维持久趋势单部门 GE 及全部反事实
-  python run_all_ge_benchmarks.py --mode model_d   # 仅运行微观私人信号信息对照
-  python run_all_ge_benchmarks.py --mode all       # 完整运行全部四个模块并生成报告与策略归档
+  python run_all_ge_benchmarks.py --mode dry-run
+  python run_all_ge_benchmarks.py --mode model_ab --out-dir E:/_offload_jobs/x/out
+  python run_all_ge_benchmarks.py --mode model_c --model-c-variant base
+  python run_all_ge_benchmarks.py --mode model_c --model-c-variant rho099
+  python run_all_ge_benchmarks.py --mode model_d
+  python run_all_ge_benchmarks.py --mode all --model-c-variant both
+多台机器分别运行时，各自写入独立 --out-dir，再用 merge 模式合并：
+  python run_all_ge_benchmarks.py --mode merge --merge-from dirA dirB ...
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ from ge_4d_persistent_solver import (
     forecast_12m_growth,
     run_dry_unit_tests as dry_test_4d,
     simulate_ge_4d_clearing,
+    simulate_ge_4d_young_path,
     solve_ge_4d,
 )
 from info_micro_solver import (
@@ -41,12 +44,13 @@ from info_micro_solver import (
     run_cg_bgms_experiment,
     run_cgk_rct_experiment,
     run_dry_unit_tests as dry_test_info,
+    solve_dual_kalman,
 )
 from ns2010_ge_solver import (
-    NS2010Spec,
     build_steady_state_and_grids,
-    calibrate_econ_exact_one_sector,
     get_official_specs,
+    make_track_a_spec,
+    make_track_b_spec,
     solve_ns2010_ge,
 )
 
@@ -56,6 +60,16 @@ OUT_DIR = ROOT_DIR / "实验输出"
 SUMMARY_PATH = OUT_DIR / "ge_benchmark_summary.json"
 POLICIES_PATH = OUT_DIR / "re_ge_policies.npz"
 REPORT_PATH = OUT_DIR / "ge_benchmark_report.md"
+
+ONE_SECTOR_KEYS = ("one_sector_mean_sm0", "one_sector_mean_sm07", "one_sector_median_sm0", "one_sector_median_sm07")
+MULTI_SECTOR_KEYS = ("six_sector_sm0", "six_sector_sm07", "fourteen_sector_sm0", "fourteen_sector_sm07")
+TABLE_VI_2021 = {
+    "one_sector_mean_sm0": 0.0597, "one_sector_mean_sm07": 0.1714,
+    "one_sector_median_sm0": 0.2648, "one_sector_median_sm07": 0.6532,
+    "six_sector_sm0": 0.1362, "six_sector_sm07": 0.4571,
+    "fourteen_sector_sm0": 0.1850, "fourteen_sector_sm07": 0.6854,
+}
+MODEL_C_KEYS = {"base": "model_c_ge_4d_persistent", "rho099": "model_c_ge_4d_persistent_rho099"}
 
 
 def _configure_out_dir(out_dir_arg: str | None) -> None:
@@ -70,206 +84,300 @@ def _configure_out_dir(out_dir_arg: str | None) -> None:
 def _load_existing_summary() -> dict:
     if SUMMARY_PATH.exists():
         return json.loads(SUMMARY_PATH.read_text(encoding="utf-8"))
-    return {"meta": {"project": "MenuLLM", "version": "GE-v1"}}
+    return {"meta": {"project": "MenuLLM", "version": "GE-v2"}}
 
 
 def _save_summary(data: dict) -> None:
     data.setdefault("meta", {})["updated_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    data["meta"]["version"] = "GE-v2"
     SUMMARY_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _jsonable(x):
+    if isinstance(x, dict):
+        return {k: _jsonable(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_jsonable(v) for v in x]
+    if isinstance(x, np.ndarray):
+        return x.tolist()
+    if isinstance(x, (np.floating, np.integer)):
+        return x.item()
+    return x
 
 
 def run_dry_checks() -> None:
     print("=== [DRY-RUN] 轻量语法、稳态恒等式与网格校验 (不求解一般均衡) ===")
-    specs = get_official_specs()
-    for key in ("one_sector_median_sm0", "one_sector_median_sm07", "fourteen_sector_sm07"):
-        env = build_steady_state_and_grids(specs[key])
-        assert abs(float(env["ProbNgr"].sum(axis=1).min()) - 1.0) < 1e-12
-        assert abs(float(env["Probas"][0].sum(axis=1).min()) - 1.0) < 1e-12
-        print(f"  Model A/B [{key}]: grid={env['rPi'].shape}, FlexSSC={env['FlexSSC']:.5f}, "
-              f"FlexSSY={env['FlexSSY']:.5f}, rpinc={env['rpinc']:.5f} -> OK")
-    res_4d = dry_test_4d()
-    print(f"  Model C [GE-4D]: {res_4d} -> OK")
-    res_d = dry_test_info()
-    print(f"  Model D [Info-Micro]: {res_d} -> OK")
+    for key in ("one_sector_median_sm07", "fourteen_sector_sm07"):
+        for spec in (make_track_a_spec(key), make_track_b_spec(key)):
+            env = build_steady_state_and_grids(spec)
+            assert abs(float(env["ProbNgr"].sum(axis=1).min()) - 1.0) < 1e-12
+            print(f"  Model A/B [{spec.name}]: grid={env['rPi'].shape}, scale={spec.scale_mode}, "
+                  f"sdf={spec.sdf_mode}, extra_beta={spec.policy_extra_beta}, strict={spec.strict_matlab} -> OK")
+    print(f"  Model C [GE-4D]: {dry_test_4d()} -> OK")
+    print(f"  Model D [Info-Micro]: {dry_test_info()} -> OK")
     print("=== 全部轻量校验通过 ===")
 
 
-def run_model_a(summary: dict, policies_buf: dict) -> None:
-    print("\n================ Model A: NS (2010) 单部门一般均衡 (2021 勘误) ================")
-    specs = get_official_specs()
-    keys = (
-        "one_sector_mean_sm0",
-        "one_sector_mean_sm07",
-        "one_sector_median_sm0",
-        "one_sector_median_sm07",
-    )
-    res_a = {}
+# =============================================================================
+# Model A & B
+# =============================================================================
+
+def _ns_entry(sol: dict) -> dict:
+    entry = dict(sol["summary"])
+    entry["sector_stats"] = sol["sector_stats"]
+    entry["table_vi_2021"] = TABLE_VI_2021.get(entry["name"].split("__")[0])
+    return entry
+
+
+def run_model_ab(summary: dict, policies_buf: dict, keys: tuple) -> None:
+    print("\n================ Model A/B: NS (2010) 一般均衡（Track B 主结果 + Track A 逐字复现） ================")
+    a_main = summary.setdefault("model_a_one_sector_ge", {})
+    b_main = summary.setdefault("model_b_multisector_ge", {})
+    a_verb = summary.setdefault("model_a_one_sector_ge_verbatim", {})
+    b_verb = summary.setdefault("model_b_multisector_ge_verbatim", {})
     for k in keys:
-        sol = solve_ns2010_ge(specs[k], seed=0, verbose=True)
-        res_a[k] = sol["summary"]
-        if k in ("one_sector_median_sm0", "one_sector_median_sm07"):
-            policies_buf[f"{k}_G"] = sol["G"]
-            policies_buf[f"{k}_G_err"] = sol["G_error"]
-            policies_buf[f"{k}_rad"] = sol["rad"]
-            policies_buf[f"{k}_rp"] = sol["rp"]
-            policies_buf[f"{k}_a"] = sol["a"]
-            policies_buf[f"{k}_F_idx"] = sol["F_idxs"][0]
-            policies_buf[f"{k}_q_rad"] = sol["q_rad"]
-
-    # SDF index audit on median sm=0.7
-    spec_lit = replace(specs["one_sector_median_sm07"], sdf_mode="matlab_literal", name="one_sector_median_sm07_matlab_lit")
-    sol_lit = solve_ns2010_ge(spec_lit, seed=0, verbose=True)
-    res_a["sdf_audit_matlab_literal"] = sol_lit["summary"]
-
-    # Econ-exact Y_t = C_t + M_t calibration (sm=0.70) to anchor Model C
-    sol_ex = calibrate_econ_exact_one_sector(sm=0.70, target_freq=0.087, verbose=True)
-    res_a["one_sector_median_sm07_econ_exact"] = sol_ex["summary"]
-    policies_buf["model_a_econ_exact_G"] = sol_ex["G"]
-    policies_buf["model_a_econ_exact_rad"] = sol_ex["rad"]
-
-    summary["model_a_one_sector_ge"] = res_a
+        is_one = k in ONE_SECTOR_KEYS
+        sol_b = solve_ns2010_ge(make_track_b_spec(k), verbose=True)
+        (a_main if is_one else b_main)[k] = _ns_entry(sol_b)
+        _save_summary(summary)
+        sol_a = solve_ns2010_ge(make_track_a_spec(k), verbose=True)
+        (a_verb if is_one else b_verb)[k] = _ns_entry(sol_a)
+        _save_summary(summary)
+        if k == "one_sector_median_sm07":
+            pre = k
+        elif k == "fourteen_sector_sm07":
+            pre = "fourteen_sm07"
+        else:
+            pre = None
+        if pre is not None:
+            policies_buf[f"{pre}_G"] = sol_b["G"]
+            policies_buf[f"{pre}_G_err"] = sol_b["G_error"]
+            policies_buf[f"{pre}_rad"] = sol_b["rad"]
+            policies_buf[f"{pre}_q_rad"] = sol_b["q_rad"]
+            if is_one:
+                policies_buf[f"{pre}_rp"] = sol_b["rp"]
+                policies_buf[f"{pre}_a"] = sol_b["a"]
+                policies_buf[f"{pre}_F_idx"] = sol_b["F_idxs"][0]
+    summary["meta"]["model_ab_note"] = (
+        "Main entries = Track B (econ_exact Y=C+M, SDF uses next-period G(j), no extra beta, "
+        "menu cost converted at equal steady-state revenue share). *_verbatim = Track A "
+        "(official 2021-erratum MATLAB code incl. outer-loop details, strict_matlab=True)."
+    )
     _save_summary(summary)
 
 
-def run_model_b(summary: dict, policies_buf: dict) -> None:
-    print("\n================ Model B: NS (2010) 多部门一般均衡 (6 / 14 部门) ================")
-    specs = get_official_specs()
-    keys = (
-        "six_sector_sm0",
-        "six_sector_sm07",
-        "fourteen_sector_sm0",
-        "fourteen_sector_sm07",
-    )
-    res_b = {}
+def run_model_ab_strict_b(summary: dict, keys: tuple) -> None:
+    """Track B 的 MATLAB 对齐口径（strict_matlab=True），与深圳 PC MATLAB R2024a 三处修正版逐位可比。"""
+    print("\n================ Model A/B: Track B strict (MATLAB-aligned outer loop) ================", flush=True)
+    a_s = summary.setdefault("model_a_one_sector_ge_trackb_strict", {})
+    b_s = summary.setdefault("model_b_multisector_ge_trackb_strict", {})
     for k in keys:
-        sol = solve_ns2010_ge(specs[k], seed=0, verbose=True)
-        entry = dict(sol["summary"])
-        entry["sector_stats"] = sol["sector_stats"]
-        res_b[k] = entry
-        if k == "fourteen_sector_sm07":
-            policies_buf["fourteen_sm07_G"] = sol["G"]
-            policies_buf["fourteen_sm07_G_err"] = sol["G_error"]
-            policies_buf["fourteen_sm07_rad"] = sol["rad"]
-            policies_buf["fourteen_sm07_q_rad"] = sol["q_rad"]
-    summary["model_b_multisector_ge"] = res_b
-    _save_summary(summary)
+        sol = solve_ns2010_ge(replace(make_track_b_spec(k), strict_matlab=True), verbose=True)
+        (a_s if k in ONE_SECTOR_KEYS else b_s)[k] = _ns_entry(sol)
+        _save_summary(summary)
 
 
-def _calibrate_ge4d_psi_rev(base_params: GE4DParams, target_freq: float = 0.087) -> GE4DParams:
-    """在 4D GE 下用粗迭代校准 psi_rev 以匹配 8.7% 低通胀稳态月调价频率。"""
-    lo, hi = 0.015, 0.026
-    best_p = base_params
-    for it in range(5):
+# =============================================================================
+# Model C
+# =============================================================================
+
+def model_c_params(variant: str) -> GE4DParams:
+    base = GE4DParams()
+    if variant == "base":
+        return base
+    if variant == "rho099":
+        # 持久成分近随机游走；sigma_u 重标定使趋势无条件标准差与 base 相同
+        su = base.sigma_u * math.sqrt((1.0 - 0.99 ** 2) / (1.0 - base.rho_z ** 2))
+        return replace(base, rho_z=0.99, sigma_u=su)
+    raise ValueError(f"Unknown Model C variant: {variant}")
+
+
+def _draw_macro_path(p: GE4DParams, T: int, seed: int) -> np.ndarray:
+    rng = np.random.default_rng(seed)
+    dS = np.empty(T, dtype=np.float64)
+    zt = p.mu
+    for t in range(T):
+        zt = (1.0 - p.rho_z) * p.mu + p.rho_z * zt + p.sigma_u * rng.standard_normal()
+        dS[t] = zt + p.sigma_eta * rng.standard_normal()
+    return dS
+
+
+def _q_stats(sol: GE4DSolution) -> dict:
+    Q = sol.Q_dist
+    q_c = Q.sum(axis=(0, 2, 3))
+    e_c = float(np.sum(q_c * sol.rad_grid))
+    dp = np.abs(sol.F_rp - sol.rp_grid[None, None, None, :])
+    freq = float(np.sum(Q * sol.d_pol))
+    return {
+        "freq_Q": freq,
+        "mean_abs_dp_Q": float(np.sum(Q * sol.d_pol * dp)) / max(freq, 1e-12),
+        "var_c_Q_x1e4": float(np.sum(q_c * (sol.rad_grid - e_c) ** 2)) * 1e4,
+    }
+
+
+def _calibrate_ge4d_psi_rev(p0: GE4DParams, dS_cal: np.ndarray, burn: int, n_firms: int,
+                            target_freq: float = 0.087) -> tuple:
+    """按长样本面板仿真（共同随机数）的月调价频率二分校准 psi_rev，目标低通胀稳态月频 8.7%。"""
+    lo, hi = 0.014, 0.030
+    hist = []
+    best = None
+    for it in range(9):
         mid = 0.5 * (lo + hi)
-        cand = replace(base_params, psi_rev=mid, max_ks_iters=18)
-        sol = solve_ge_4d(cand, verbose=False)
-        fa = float(np.sum(sol.Q_dist * sol.d_pol))
-        best_p = replace(base_params, psi_rev=mid)
-        print(f"  [GE-4D cal iter {it+1}] psi_rev={mid:.5f} -> freq={fa*100:.2f}%")
-        if abs(fa - target_freq) < 0.0025:
+        sol = solve_ge_4d(replace(p0, psi_rev=mid), verbose=False)
+        sim = simulate_ge_4d_clearing(sol, dS_cal, n_firms=n_firms, seed=42)
+        f_sim = float(np.mean(sim["freq"][burn:]))
+        qs = _q_stats(sol)
+        hist.append({"psi_rev": mid, "freq_sim": f_sim, "freq_Q": qs["freq_Q"],
+                     "ks_iters": sol.ks_iters, "weighted_g_err": sol.weighted_g_err})
+        print(f"  [GE-4D cal {it+1}] psi_rev={mid:.5f} -> freq_sim={f_sim*100:.3f}%, freq_Q={qs['freq_Q']*100:.3f}%, "
+              f"KS iters={sol.ks_iters}, w|G_err|={sol.weighted_g_err:.2e} ({sol.solve_seconds:.0f}s)", flush=True)
+        if best is None or abs(f_sim - target_freq) < abs(best[2] - target_freq):
+            best = (mid, sol, f_sim)
+        if abs(f_sim - target_freq) < 0.0004:
             break
-        if fa > target_freq:
+        if f_sim > target_freq:
             lo = mid
         else:
             hi = mid
-    return best_p
+    return best[0], best[1], hist
 
 
-def run_model_c(summary: dict, policies_buf: dict) -> None:
-    print("\n================ Model C: 单部门 4 维持久趋势一般均衡 (sm=0.70) ================")
-    # Anchor psi_rev from Model A econ_exact if already computed
-    psi_init = (
-        summary.get("model_a_one_sector_ge", {})
-        .get("one_sector_median_sm07_econ_exact", {})
-        .get("psi_rev_calibrated", 0.02025)
-    )
-    p_base = GE4DParams(psi_rev=float(psi_init), action_mode="continuous")
-    p_cal = _calibrate_ge4d_psi_rev(p_base, target_freq=0.087)
+def _panel_stats(sol: GE4DSolution, sim: dict, burn: int) -> dict:
+    c_p = sim["c"][burn:]
+    pi_p = sim["pi"][burn:]
+    f12 = 100.0 * forecast_12m_growth(sim["z_hat"][burn:], sol.params)
+    out = {
+        "psi_rev": sol.params.psi_rev,
+        "action_mode": sol.params.action_mode,
+        "grid": [len(sol.z_grid), len(sol.rad_grid), len(sol.a_grid), len(sol.rp_grid)],
+        "ks_iters": sol.ks_iters,
+        "weighted_g_err": sol.weighted_g_err,
+        "max_g_err": sol.max_g_err,
+        "bellman_residual": sol.bellman_residual,
+        "solve_seconds": sol.solve_seconds,
+        "T_used": int(c_p.shape[0]),
+        "f_a_monthly": float(np.mean(sim["freq"][burn:])),
+        "n_a_annual": float(12.0 * np.mean(sim["freq"][burn:])),
+        "mean_abs_dp": float(np.mean(sim["mean_abs_dp"][burn:])),
+        "frac_increases": float(np.mean(sim["frac_up"][burn:])),
+        "off_menu_frac": float(np.mean(sim["off_menu_frac"][burn:])),
+        "var_c_x1e4": float(np.var(c_p, ddof=1)) * 1e4,
+        "sd_c": float(np.std(c_p, ddof=1)),
+        "pi_ann_mean_pct": float(np.mean(pi_p)) * 1200.0,
+        "pi_monthly_sd_pct": float(np.std(pi_p, ddof=1)) * 100.0,
+        "exp_12m_mean_pct": float(np.mean(f12)),
+        "exp_12m_sd_pct": float(np.std(f12, ddof=1)),
+    }
+    out.update(_q_stats(sol))
+    return out
 
-    # 1. Main 4D continuous GE
-    sol_c = solve_ge_4d(p_cal, verbose=True)
-    # 2. 11-bin discrete menu GE (lossless check for LLM)
-    sol_d = solve_ge_4d(replace(p_cal, action_mode="discrete_11"), verbose=True)
 
-    # Export policy tensors for future LLM comparison
-    policies_buf["ge4d_z_grid"] = sol_c.z_grid
-    policies_buf["ge4d_rad_grid"] = sol_c.rad_grid
-    policies_buf["ge4d_a_grid"] = sol_c.a_grid
-    policies_buf["ge4d_rp_grid"] = sol_c.rp_grid
-    policies_buf["ge4d_G_surf"] = sol_c.G_surf
-    policies_buf["ge4d_F_rp"] = sol_c.F_rp
-    policies_buf["ge4d_d_pol"] = sol_c.d_pol
-    policies_buf["ge4d_disc_F_rp"] = sol_d.F_rp
-    policies_buf["ge4d_disc_d_pol"] = sol_d.d_pol
+def run_model_c(summary: dict, policies_buf: dict, variant: str) -> None:
+    key = MODEL_C_KEYS[variant]
+    print(f"\n================ Model C [{variant}]: 单部门 4 维持久趋势一般均衡 (sm=0.70) ================", flush=True)
+    t0 = time.perf_counter()
+    p0 = model_c_params(variant)
+    res: dict = {"variant": variant}
 
-    # 3. Long steady-state market-clearing simulation (both continuous & discrete_11)
-    rng = np.random.default_rng(123)
-    T_sim, burn = 300, 60
-    z_true = np.empty(T_sim, dtype=np.float64)
-    dS_sim = np.empty(T_sim, dtype=np.float64)
-    zt = p_cal.mu
-    for t in range(T_sim):
-        zt = (1.0 - p_cal.rho_z) * p_cal.mu + p_cal.rho_z * zt + p_cal.sigma_u * rng.standard_normal()
-        z_true[t] = zt
-        dS_sim[t] = zt + p_cal.sigma_eta * rng.standard_normal()
+    # 0. 嵌套退化检验：rho_z = sigma_u = 0、sigma_eta=0.0065、psi_rev 取 Track B 单部门中位 sm=0.7 等价值
+    psi_nest = float(make_track_b_spec("one_sector_median_sm07").psi_rev_override[0])
+    sol_nest = solve_ge_4d(replace(p0, rho_z=0.0, sigma_u=0.0, sigma_eta=0.0065, psi_rev=psi_nest, n_z=1), verbose=False)
+    res["nesting_check_vs_model_a_track_b"] = {
+        "psi_rev": psi_nest,
+        **_q_stats(sol_nest),
+        "model_a_track_b_reference": {"freq": 0.0874878, "var_c_Q_x1e4": 0.6032240, "note": "MATLAB R2024a / Python strict"},
+    }
+    print(f"  nesting check: {res['nesting_check_vs_model_a_track_b']}", flush=True)
 
-    sim_cont = simulate_ge_4d_clearing(sol_c, dS_sim, n_firms=2500, seed=42)
-    sim_disc = simulate_ge_4d_clearing(sol_d, dS_sim, n_firms=2500, seed=42)
+    # 1. 校准与主求解
+    T_cal, burn = 1700, 200
+    dS_cal = _draw_macro_path(p0, T_cal, seed=123)
+    psi_star, sol_c, cal_hist = _calibrate_ge4d_psi_rev(p0, dS_cal, burn=burn, n_firms=3000)
+    p_cal = sol_c.params
+    res["calibration"] = {"target_freq": 0.087, "psi_rev": psi_star, "history": cal_hist}
+    sol_d = solve_ge_4d(replace(p_cal, action_mode="discrete_11"), verbose=False)
 
-    def _sim_stats(sol_obj: GE4DSolution, sim_obj: dict) -> dict:
-        c_p = sim_obj["c"][burn:]
-        pi_p = sim_obj["pi"][burn:]
-        fr_p = sim_obj["freq"][burn:]
-        f12 = 100.0 * forecast_12m_growth(sim_obj["z_hat"][burn:], sol_obj.params)
-        return {
-            "psi_rev": sol_obj.params.psi_rev,
-            "action_mode": sol_obj.params.action_mode,
-            "ks_iters": sol_obj.ks_iters,
-            "weighted_g_err": sol_obj.weighted_g_err,
-            "max_g_err": sol_obj.max_g_err,
-            "bellman_residual": sol_obj.bellman_residual,
-            "solve_seconds": sol_obj.solve_seconds,
-            "f_a_monthly": float(np.mean(fr_p)),
-            "n_a_annual": float(12.0 * np.mean(fr_p)),
-            "mean_abs_dp": float(np.mean(sim_obj["mean_abs_dp"][burn:])),
-            "frac_increases": float(np.mean(sim_obj["frac_up"][burn:])),
-            "var_c_x1e4": float(np.var(c_p, ddof=1)) * 1e4,
-            "sd_c": float(np.std(c_p, ddof=1)),
-            "pi_ann_mean_pct": float(np.mean(pi_p)) * 1200.0,
-            "pi_monthly_sd_pct": float(np.std(pi_p, ddof=1)) * 100.0,
-            "exp_12m_mean_pct": float(np.mean(f12)),
-            "exp_12m_sd_pct": float(np.std(f12, ddof=1)),
-        }
+    res["kalman_public"] = {
+        "K_S": sol_c.kalman.K_S, "sd_e": sol_c.kalman.sd_e,
+        "rho_z": p_cal.rho_z, "sigma_u": p_cal.sigma_u, "sigma_eta": p_cal.sigma_eta,
+        "trend_uncond_sd_ann_pct": p_cal.sigma_u / math.sqrt(1.0 - p_cal.rho_z ** 2) * 1200.0,
+    }
 
-    # 4. Event 1: +1 sigma_eta permanent nominal demand shock IRF (exact GE clearing)
-    T_ev, t0_ev = 48, 24
-    dS_base = np.full(T_ev, p_cal.mu, dtype=np.float64)
-    dS_mon = dS_base.copy()
-    dS_mon[t0_ev] += p_cal.sigma_eta
-    ev_base = simulate_ge_4d_clearing(sol_c, dS_base, n_firms=3000, seed=77)
-    ev_mon = simulate_ge_4d_clearing(sol_c, dS_mon, n_firms=3000, seed=77)
-    irf_c_mon = (100.0 * (ev_mon["c"][t0_ev:] - ev_base["c"][t0_ev:]) / p_cal.sigma_eta).tolist()
-    irf_p_mon = (100.0 * (ev_mon["log_P"][t0_ev:] - ev_base["log_P"][t0_ev:]) / p_cal.sigma_eta).tolist()
+    # 2. 长样本稳态面板（共同随机数，连续 vs 11 档离散）
+    T_ss = 2700
+    dS_ss = _draw_macro_path(p_cal, T_ss, seed=321)
+    sim_cont = simulate_ge_4d_clearing(sol_c, dS_ss, n_firms=4000, seed=7)
+    sim_disc = simulate_ge_4d_clearing(sol_d, dS_ss, n_firms=4000, seed=7)
+    res["steady_continuous"] = _panel_stats(sol_c, sim_cont, burn=300)
+    res["steady_discrete_11"] = _panel_stats(sol_d, sim_disc, burn=300)
+    print(f"  steady cont: freq={res['steady_continuous']['f_a_monthly']*100:.2f}%, "
+          f"|dp|={res['steady_continuous']['mean_abs_dp']*100:.2f}%, Var={res['steady_continuous']['var_c_x1e4']:.4f}", flush=True)
+    print(f"  steady disc: freq={res['steady_discrete_11']['f_a_monthly']*100:.2f}%, "
+          f"|dp|={res['steady_discrete_11']['mean_abs_dp']*100:.2f}%, Var={res['steady_discrete_11']['var_c_x1e4']:.4f}, "
+          f"off-menu={res['steady_discrete_11']['off_menu_frac']*100:.3f}%", flush=True)
 
-    # 5. Event 2: Real-time +8% annualized persistent inflation/demand surge (z jumps by +0.08/12)
-    dS_surge = dS_base.copy()
-    dS_surge[t0_ev:] = p_cal.mu + 0.08 / 12.0
-    ev_surge = simulate_ge_4d_clearing(sol_c, dS_surge, n_firms=3000, seed=77)
-    surge_rows = []
-    for h in range(12):
-        idx = t0_ev + h
-        surge_rows.append({
+    # 3. 货币冲击脉冲响应：无噪 Young 逐期出清（主口径）+ 多种子面板平均（供 LLM 面板对照）
+    H = 48
+    ds_base = np.full(H, p_cal.mu)
+    ds_mon = ds_base.copy()
+    ds_mon[0] += p_cal.sigma_eta
+    yb = simulate_ge_4d_young_path(sol_c, ds_base)
+    ym = simulate_ge_4d_young_path(sol_c, ds_mon)
+    irf_c = 100.0 * (ym["c"] - yb["c"]) / p_cal.sigma_eta
+    irf_p = 100.0 * (ym["log_P"] - yb["log_P"]) / p_cal.sigma_eta
+    pre, Hp, n_seeds = 150, 36, 20
+    panel_irfs = []
+    for s in range(n_seeds):
+        dsb = np.full(pre + Hp, p_cal.mu)
+        dsm = dsb.copy()
+        dsm[pre] += p_cal.sigma_eta
+        eb = simulate_ge_4d_clearing(sol_c, dsb, n_firms=3000, seed=1000 + s)
+        em = simulate_ge_4d_clearing(sol_c, dsm, n_firms=3000, seed=1000 + s)
+        panel_irfs.append(100.0 * (em["c"][pre:] - eb["c"][pre:]) / p_cal.sigma_eta)
+    panel_irfs = np.asarray(panel_irfs)
+    res["monetary_irf"] = {
+        "method": "Young (2010) histogram, deterministic macro path, exact 1D clearing each period",
+        "shock_size": p_cal.sigma_eta,
+        "irf_c_pct": irf_c.tolist(),
+        "irf_p_pct": irf_p.tolist(),
+        "cum_output_mult": float(np.sum(irf_c) / 100.0),
+        "burn_c_drift": yb["burn_c_drift"],
+        "panel_check": {
+            "n_seeds": n_seeds, "n_firms": 3000, "prewarm": pre,
+            "irf_c_mean_pct": panel_irfs.mean(axis=0).tolist(),
+            "irf_c_sd_pct": panel_irfs.std(axis=0, ddof=1).tolist(),
+            "cum_output_mult_mean": float(panel_irfs.sum(axis=1).mean() / 100.0),
+        },
+    }
+    print(f"  monetary IRF: Young cum mult={res['monetary_irf']['cum_output_mult']:.3f}, "
+          f"panel mean={res['monetary_irf']['panel_check']['cum_output_mult_mean']:.3f}", flush=True)
+
+    # 4. +8% 持久飙升（无噪口径）与两项诊断上限
+    ds_surge = np.full(H, p_cal.mu + 0.08 / 12.0)
+    ys = simulate_ge_4d_young_path(sol_c, ds_surge)
+    K = sol_c.kalman.K_S
+    frac_lim = K / (K + (1.0 - p_cal.rho_z) * (1.0 - K)) if p_cal.rho_z < 1.0 else 1.0
+    sol_hi = solve_ge_4d(replace(p_cal, mu=p_cal.mu + 0.08 / 12.0, rho_z=0.0, sigma_u=0.0, n_z=1), verbose=False)
+    res["realtime_8pct_surge"] = [
+        {
             "h": h,
             "true_z_ann_pct": (p_cal.mu + 0.08 / 12.0) * 1200.0,
-            "re_z_hat_ann_pct": float(ev_surge["z_hat"][idx]) * 1200.0,
-            "re_pi_ann_pct": float(ev_surge["pi"][idx]) * 1200.0,
-            "re_freq_pct": float(ev_surge["freq"][idx]) * 100.0,
-            "re_output_gap_pct": float(ev_surge["c"][idx] - ev_base["c"][idx]) * 100.0,
-        })
+            "re_z_hat_ann_pct": float(ys["z_hat"][h]) * 1200.0,
+            "re_pi_ann_pct": float(ys["pi"][h]) * 1200.0,
+            "re_freq_pct": float(ys["freq"][h]) * 100.0,
+            "re_output_gap_pct": float(ys["c"][h] - yb["c"][h]) * 100.0,
+        }
+        for h in range(24)
+    ]
+    res["surge_diagnostics"] = {
+        "belief_asymptote_ann_pct": (p_cal.mu + frac_lim * 0.08 / 12.0) * 1200.0,
+        "belief_asymptote_share_of_shock": frac_lim,
+        "known_high_trend_steady_freq_Q": _q_stats(sol_hi)["freq_Q"],
+        "baseline_freq_det": float(yb["freq"][0]),
+        "z_hat_h47_ann_pct": float(ys["z_hat"][-1]) * 1200.0,
+    }
 
-    # 6. Event 3: Common cost / tariff shocks in GE (sm=0.70 strategic complementarity!)
-    # Compare +10%, -10%, +5%, -5%, and phased 4 x +2.5%
-    cost_results = {}
+    # 5. 共同成本 / 关税冲击（无噪口径）
     shock_specs = {
         "cost_up_10pct": (0.10, "oneshot"),
         "cost_down_10pct": (-0.10, "oneshot"),
@@ -277,171 +385,215 @@ def run_model_c(summary: dict, policies_buf: dict) -> None:
         "cost_down_5pct": (-0.05, "oneshot"),
         "tariff_phased_4x2.5pct": (0.10, "phased4"),
     }
+    cost_results = {}
     for sname, (mag, kind) in shock_specs.items():
-        tau = np.zeros(T_ev, dtype=np.float64)
+        tau = np.zeros(H)
         if kind == "oneshot":
-            tau[t0_ev:] = mag
+            tau[:] = mag
         else:
             for q in range(4):
-                tau[t0_ev + q :] += mag / 4.0
-        ev_tau = simulate_ge_4d_clearing(sol_c, dS_base, common_cost_path=tau, n_firms=3000, seed=77)
-        dP = ev_tau["log_P"][t0_ev:] - ev_base["log_P"][t0_ev:]
-        dc = ev_tau["c"][t0_ev:] - ev_base["c"][t0_ev:]
-        # In NS2010 GE, steady-state long-run P pass-through of permanent cost shock is +mag (since S_t fixed, P rises & C falls)
-        pt = (dP / mag).tolist()
+                tau[q:] += mag / 4.0
+        yt = simulate_ge_4d_young_path(sol_c, ds_base, common_cost_path=tau)
+        dP = yt["log_P"] - yb["log_P"]
+        dc = yt["c"] - yb["c"]
+        pt = dP / mag
         cost_results[sname] = {
             "magnitude": mag,
-            "impact_freq_pct": float(ev_tau["freq"][t0_ev]) * 100.0,
-            "pass_through_h0": float(pt[0]),
-            "pass_through_h1": float(pt[1]),
-            "pass_through_h3": float(pt[3]),
-            "pass_through_h6": float(pt[6]),
+            "design": "unanticipated one-time permanent wedge" if kind == "oneshot"
+            else "four sequential unanticipated +2.5% wedges (NOT pre-announced)",
+            "impact_freq_pct": float(yt["freq"][0]) * 100.0,
+            "pass_through_h0": float(pt[0]), "pass_through_h1": float(pt[1]),
+            "pass_through_h3": float(pt[3]), "pass_through_h6": float(pt[6]),
             "pass_through_h11": float(pt[11]),
-            "pass_through_path": pt[:12],
-            "output_gap_path_pct": (100.0 * dc[:12]).tolist(),
+            "pass_through_path": pt[:12].tolist(),
+            "pass_through_path_long": pt.tolist(),
+            "output_vs_old_ss_pct": (100.0 * dc[:24]).tolist(),
+            "output_gap_vs_new_natural_pct": (100.0 * (dc + tau)[:24]).tolist(),
         }
+    for m in ("10", "5"):
+        up, dn = cost_results[f"cost_up_{m}pct"], cost_results[f"cost_down_{m}pct"]
+        cost_results[f"asymmetry_{m}pct_h0_ratio"] = up["pass_through_h0"] / max(dn["pass_through_h0"], 1e-9)
+    res["common_cost_tariffs"] = cost_results
 
-    # 7. Event 4: Disinflation from high inflation (+8% -> 0% excess) sacrifice ratio
-    T_dis = 60
-    dS_high = np.full(T_dis, p_cal.mu + 0.06 / 12.0, dtype=np.float64)
-    dS_dis = dS_high.copy()
-    dS_dis[30:] = p_cal.mu  # sudden permanent disinflation of 6pp annualized
-    ev_high = simulate_ge_4d_clearing(sol_c, dS_high, n_firms=3000, seed=77)
-    ev_dis = simulate_ge_4d_clearing(sol_c, dS_dis, n_firms=3000, seed=77)
-    c_loss_path = (100.0 * (ev_dis["c"][30:] - ev_high["c"][30:])).tolist()
-    pi_dis_path = (1200.0 * ev_dis["pi"][30:]).tolist()
-    # Cumulative annual output loss (%) per 1pp annualized inflation reduction
-    cum_output_loss_yr = -float(np.sum(ev_dis["c"][30:54] - ev_high["c"][30:54])) / 12.0 * 100.0
-    sacrifice_ratio = cum_output_loss_yr / 6.0
-
-    summary["model_c_ge_4d_persistent"] = {
-        "kalman_public": {
-            "K_S": sol_c.kalman.K_S,
-            "sd_e": sol_c.kalman.sd_e,
-            "rho_z": p_cal.rho_z,
-            "sigma_u": p_cal.sigma_u,
-            "sigma_eta": p_cal.sigma_eta,
-        },
-        "steady_continuous": _sim_stats(sol_c, sim_cont),
-        "steady_discrete_11": _sim_stats(sol_d, sim_disc),
-        "monetary_irf": {
-            "shock_size": p_cal.sigma_eta,
-            "irf_c_pct": irf_c_mon,
-            "irf_p_pct": irf_p_mon,
-            "cum_output_mult": float(sum(irf_c_mon) / 100.0),
-        },
-        "realtime_8pct_surge": surge_rows,
-        "common_cost_tariffs": cost_results,
-        "disinflation_6pp": {
-            "sacrifice_ratio_ann": sacrifice_ratio,
-            "output_gap_path_pct": c_loss_path[:18],
-            "pi_ann_path_pct": pi_dis_path[:18],
-        },
+    # 6. 6pp 反通胀：高通胀阶段 120 个月后永久回落至 mu；缺口相对低通胀自然稳态（确定性基线）
+    T_high, T_post = 120, 72
+    ds_dis = np.concatenate([np.full(T_high, p_cal.mu + 0.06 / 12.0), np.full(T_post, p_cal.mu)])
+    ds_norm = np.full(T_high + T_post, p_cal.mu)
+    yd = simulate_ge_4d_young_path(sol_c, ds_dis)
+    yn = simulate_ge_4d_young_path(sol_c, ds_norm)
+    gap = 100.0 * (yd["c"][T_high:] - yn["c"][T_high:])
+    sr = {f"T{n}": float(-np.sum(gap[:n]) / 12.0 / 6.0) for n in (24, 36, 60, 72)}
+    res["disinflation_6pp"] = {
+        "design": "120m at mu+6pp, then permanent return to mu; gap vs deterministic low-inflation steady state",
+        "sacrifice_ratio_ann": sr["T60"],
+        "sacrifice_ratio_by_truncation": sr,
+        "pre_switch_output_gap_pct": float(100.0 * (yd["c"][T_high - 1] - yn["c"][T_high - 1])),
+        "pre_switch_z_hat_ann_pct": float(yd["z_hat"][T_high - 1]) * 1200.0,
+        "pre_switch_true_trend_ann_pct": (p_cal.mu + 0.06 / 12.0) * 1200.0,
+        "output_gap_path_pct": gap[:36].tolist(),
+        "pi_ann_path_pct": (1200.0 * yd["pi"][T_high:T_high + 36]).tolist(),
+        "end_gap_pct": float(gap[-1]),
     }
+    print(f"  disinflation: SR(T24/36/60)={sr['T24']:.3f}/{sr['T36']:.3f}/{sr['T60']:.3f}, "
+          f"pre-switch gap={res['disinflation_6pp']['pre_switch_output_gap_pct']:.3f}%", flush=True)
+
+    res["total_seconds"] = time.perf_counter() - t0
+    summary[key] = _jsonable(res)
     _save_summary(summary)
 
+    pre = "ge4d" if variant == "base" else "ge4d_rho099"
+    policies_buf[f"{pre}_z_grid"] = sol_c.z_grid
+    policies_buf[f"{pre}_rad_grid"] = sol_c.rad_grid
+    policies_buf[f"{pre}_a_grid"] = sol_c.a_grid
+    policies_buf[f"{pre}_rp_grid"] = sol_c.rp_grid
+    policies_buf[f"{pre}_G_surf"] = sol_c.G_surf
+    policies_buf[f"{pre}_F_rp"] = sol_c.F_rp
+    policies_buf[f"{pre}_d_pol"] = sol_c.d_pol
+    policies_buf[f"{pre}_EV"] = sol_c.EV
+    policies_buf[f"{pre}_disc_EV"] = sol_d.EV
+
+
+# =============================================================================
+# Model D
+# =============================================================================
 
 def run_model_d(summary: dict) -> None:
-    print("\n================ Model D: 微观私人信号信息对照 (CG / BGMS / CGK) ================")
+    print("\n================ Model D: 微观私人信号信息对照 (CG / BGMS / CGK) ================", flush=True)
     p_info = InfoMicroParams()
-    cg_bgms = run_cg_bgms_experiment(p_info, n_histories=40, n_firms=200, T=240, burn=60, seed=2026)
-    rct = run_cgk_rct_experiment(p_info, n_firms=4000, seed=2026)
-    print(f"  CG (k=3): beta_CG={cg_bgms['k3_quarterly']['beta_cg']['mean']:.3f}, "
-          f"BGMS ind_pooled={cg_bgms['k3_quarterly']['beta_ind_pooled']['mean']:.3f}")
-    print(f"  CGK RCT: h0 treat={rct['horizons']['h0']['treat_weight']:.3f}, "
-          f"h6 treat={rct['horizons']['h6']['treat_weight']:.3f}, ctrl={rct['horizons']['h6']['ctrl_weight']:.3f}")
-    summary["model_d_info_micro"] = {
-        "cg_bgms": cg_bgms,
-        "cgk_rct": rct,
-    }
+    finite = run_cg_bgms_experiment(p_info, n_histories=400, n_firms=200, T=240, burn=60, seed=2026)
+    large = run_cg_bgms_experiment(p_info, n_histories=24, n_firms=200, T=4800, burn=60, seed=2027)
+    rct_exact = run_cgk_rct_experiment(p_info, n_firms=60000, seed=2026, sigma_xi_mult=0.0)
+    rct_noisy = {f"xi_{m:g}": run_cgk_rct_experiment(p_info, n_firms=60000, seed=2026, sigma_xi_mult=m)
+                 for m in (0.5, 1.0, 2.0)}
+    kal = solve_dual_kalman(p_info)
+    print(f"  CG k=3 finite={finite['k3_quarterly']['beta_cg']['mean']:.3f}, large={large['k3_quarterly']['beta_cg']['mean']:.3f}; "
+          f"BGMS k=3 finite={finite['k3_quarterly']['beta_ind_pooled']['mean']:.3f}, large={large['k3_quarterly']['beta_ind_pooled']['mean']:.3f}", flush=True)
+    summary["model_d_info_micro"] = _jsonable({
+        "regression_definition": "fixed-target revision: F_t(pi_{t+1..t+12}) - F_{t-k}(pi_{t+1..t+12})",
+        "cg_bgms": finite,
+        "cg_bgms_large_sample_T4800": large,
+        "cgk_rct": rct_exact,
+        "cgk_rct_noisy_public_signal": rct_noisy,
+        "kalman": {"K_pi": kal.K_pi, "K_s": kal.K_s, "total_gain": kal.total_gain},
+    })
     _save_summary(summary)
 
+
+# =============================================================================
+# Report & merge
+# =============================================================================
 
 def write_markdown_report(summary: dict) -> None:
     lines = [
-        "# MenuLLM 一般均衡与微观信息 RE 基准定量报告",
+        "# MenuLLM 一般均衡与微观信息 RE 基准定量报告（GE-v2）",
         "",
         f"> 更新时间：{summary.get('meta', {}).get('updated_at', '')}",
-        f"> 数据源：[ge_benchmark_summary.json](file:///{SUMMARY_PATH.as_posix()})",
+        "> 数据源：[ge_benchmark_summary.json](ge_benchmark_summary.json)",
         "",
     ]
-    if "model_a_one_sector_ge" in summary or "model_b_multisector_ge" in summary:
+    a_main = {**summary.get("model_a_one_sector_ge", {}), **summary.get("model_b_multisector_ge", {})}
+    a_verb = {**summary.get("model_a_one_sector_ge_verbatim", {}), **summary.get("model_b_multisector_ge_verbatim", {})}
+    if a_main:
         lines += [
-            "## 一、Model A & B：NS (2010, QJE) 2021 勘误 Table VI 复现对照",
+            "## 一、Model A & B：NS (2010) Table VI 复现（Track A 逐字复现 vs Track B 三处修正）",
             "",
-            "| 模型规格 | $s_m$ | 官方 2021 勘误 $V(C_t)\\times 10^4$ | 本文复现 $V_{\\text{Sim}}$ | 本文平稳 $V_Q$ | 月调价频率 | 中位/平均幅度 | 耗时 |",
-            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+            "| 规格 | 官方 2021 记录 | Track A $V_Q$ | Track A $V_{Sim}$ / 50 万期 | Track B $V_Q$ | Track B $V_{Sim}$ / 50 万期 | Track B 月频 / 幅度 |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
         ]
-        targets = {
-            "one_sector_mean_sm0": ("单部门（均值）", "0.060"),
-            "one_sector_mean_sm07": ("单部门（均值）", "0.171"),
-            "one_sector_median_sm0": ("单部门（中位）", "0.265"),
-            "one_sector_median_sm07": ("单部门（中位）", "0.653"),
-            "six_sector_sm0": ("6 部门模型", "0.136"),
-            "six_sector_sm07": ("6 部门模型", "0.457"),
-            "fourteen_sector_sm0": ("14 部门模型", "0.185"),
-            "fourteen_sector_sm07": ("14 部门模型", "0.685"),
-        }
-        merged = {}
-        merged.update(summary.get("model_a_one_sector_ge", {}))
-        merged.update(summary.get("model_b_multisector_ge", {}))
-        for k, (label, tgt) in targets.items():
-            if k in merged:
-                r = merged[k]
-                lines.append(
-                    f"| {label} | {r['sm']:.1f} | {tgt} | **{r['var_c_sim_x1e4']:.3f}** | "
-                    f"{r['var_c_q_x1e4']:.3f} | {r['av_freq']*100:.2f}% | {r['av_size_pc']*100:.2f}% | {r['solve_seconds']:.1f}s |"
-                )
-        lines.append("")
-
-    if "model_c_ge_4d_persistent" in summary:
-        mc = summary["model_c_ge_4d_persistent"]
-        sc = mc["steady_continuous"]
-        sd = mc["steady_discrete_11"]
+        for k in ONE_SECTOR_KEYS + MULTI_SECTOR_KEYS:
+            if k not in a_main:
+                continue
+            b = a_main[k]
+            a = a_verb.get(k, {})
+            lines.append(
+                f"| {k} | {TABLE_VI_2021[k]:.4f} | {a.get('var_c_q_x1e4', float('nan')):.4f} | "
+                f"{a.get('var_c_sim_x1e4', float('nan')):.4f} / {a.get('var_c_sim_long_x1e4', float('nan')):.4f} | "
+                f"{b['var_c_q_x1e4']:.4f} | {b['var_c_sim_x1e4']:.4f} / {b.get('var_c_sim_long_x1e4', float('nan')):.4f} | "
+                f"{b['av_freq']*100:.2f}% / {b['av_size_pc']*100:.2f}% |"
+            )
+        lines += ["", "> 单部门按官方口径看 $V_{Sim}$（SimboG1S），多部门看 $V_Q$（VarFromQ）。", ""]
+    for variant, key in MODEL_C_KEYS.items():
+        if key not in summary:
+            continue
+        mc = summary[key]
+        sc, sd = mc["steady_continuous"], mc["steady_discrete_11"]
         ct = mc["common_cost_tariffs"]
+        dis = mc["disinflation_6pp"]
         lines += [
-            "## 二、Model C：4 维持久趋势单部门一般均衡（$s_m=0.70$）",
+            f"## 二、Model C [{variant}]：4 维持久趋势单部门一般均衡（$\\rho_z={mc['kalman_public']['rho_z']}$）",
             "",
-            f"- 稳态公共卡尔曼增益：$K_S = {mc['kalman_public']['K_S']:.4f}$，$\\sigma_e = {mc['kalman_public']['sd_e']*100:.2f}\\%$。",
-            f"- 连续调价 vs 11 档离散菜单：月频 {sc['f_a_monthly']*100:.2f}% vs {sd['f_a_monthly']*100:.2f}%，产出方差 {sc['var_c_x1e4']:.3f} vs {sd['var_c_x1e4']:.3f}（$\\times 10^{-4}$）。",
-            f"- 战略互补（$s_m=0.70$）下的共同成本首月传导：+10% 为 {ct['cost_up_10pct']['pass_through_h0']*100:.1f}%，-10% 为 {ct['cost_down_10pct']['pass_through_h0']*100:.1f}%，分阶段 $4\\times 2.5\\%$ 为 {ct['tariff_phased_4x2.5pct']['pass_through_h0']*100:.1f}%。",
-            f"- 6pp 永久反通胀产出牺牲率：{mc['disinflation_6pp']['sacrifice_ratio_ann']:.3f}。",
+            f"- 公共卡尔曼增益 $K_S={mc['kalman_public']['K_S']:.4f}$；校准 $\\psi_{{rev}}={mc['calibration']['psi_rev']:.5f}$。",
+            f"- 稳态（面板 {sc['T_used']} 期）：连续 月频 {sc['f_a_monthly']*100:.2f}%、幅度 {sc['mean_abs_dp']*100:.2f}%、$V(C)$ {sc['var_c_x1e4']:.3f}；"
+            f"11 档离散 月频 {sd['f_a_monthly']*100:.2f}%、幅度 {sd['mean_abs_dp']*100:.2f}%、$V(C)$ {sd['var_c_x1e4']:.3f}、非法价位 {sd['off_menu_frac']*100:.3f}%。",
+            f"- 货币冲击累计产出乘数（无噪口径）{mc['monetary_irf']['cum_output_mult']:.3f}（20 种子面板均值 {mc['monetary_irf']['panel_check']['cum_output_mult_mean']:.3f}）。",
+            f"- 首月成本传导：+10% {ct['cost_up_10pct']['pass_through_h0']*100:.1f}%，-10% {ct['cost_down_10pct']['pass_through_h0']*100:.1f}%（比值 {ct['asymmetry_10pct_h0_ratio']:.2f}）；"
+            f"+5% {ct['cost_up_5pct']['pass_through_h0']*100:.1f}%，-5% {ct['cost_down_5pct']['pass_through_h0']*100:.1f}%（比值 {ct['asymmetry_5pct_h0_ratio']:.2f}）。",
+            f"- 6pp 反通胀牺牲率（T=24/36/60）：{dis['sacrifice_ratio_by_truncation']['T24']:.3f} / {dis['sacrifice_ratio_by_truncation']['T36']:.3f} / {dis['sacrifice_ratio_by_truncation']['T60']:.3f}；"
+            f"回落前产出缺口 {dis['pre_switch_output_gap_pct']:.3f}%，信念 {dis['pre_switch_z_hat_ann_pct']:.2f}% vs 真实 {dis['pre_switch_true_trend_ann_pct']:.2f}%。",
             "",
         ]
-
     if "model_d_info_micro" in summary:
         md = summary["model_d_info_micro"]
-        q = md["cg_bgms"]["k3_quarterly"]
+        q, ql = md["cg_bgms"]["k3_quarterly"], md["cg_bgms_large_sample_T4800"]["k3_quarterly"]
         r = md["cgk_rct"]["horizons"]
         lines += [
-            "## 三、Model D：私人信号微观信息对照基线",
+            "## 三、Model D：私人信号微观信息对照（固定目标修正）",
             "",
-            f"- CG 季度群体斜率 $\\beta_{{\\text{{CG}}}} = {q['beta_cg']['mean']:+.3f}$（SE {q['beta_cg']['se']:.3f}）；BGMS 个体斜率 $\\beta_{{\\text{{ind}}}} = {q['beta_ind_pooled']['mean']:+.3f}$（95% CI [{q['beta_ind_pooled']['ci95'][0]:+.3f}, {q['beta_ind_pooled']['ci95'][1]:+.3f}]）。",
-            f"- CGK RCT 干预组权重：$h=0$ 为 {r['h0']['treat_weight']:.3f}，$h=6$ 为 {r['h6']['treat_weight']:.3f}（无遗忘）；对照组 $h=6$ 追至 {r['h6']['ctrl_weight']:.3f}。",
-            "",
+            f"- 季度 $\\beta_{{CG}}$：有限样本 {q['beta_cg']['mean']:+.3f}（SE {q['beta_cg']['se']:.3f}），大样本 {ql['beta_cg']['mean']:+.3f}。",
+            f"- 季度 $\\beta_{{ind}}$：有限样本 {q['beta_ind_pooled']['mean']:+.3f}（SE {q['beta_ind_pooled']['se']:.3f}），大样本 {ql['beta_ind_pooled']['mean']:+.3f}。",
+            f"- CGK 精确揭示：处理组 h=0 {r['h0']['treat_weight']:.3f}，h=6 {r['h6']['treat_weight']:.3f}；对照组 h=6 {r['h6']['ctrl_weight']:.3f}，h=12 {r['h12']['ctrl_weight']:.3f}。",
         ]
-
+        for lab, rr in md.get("cgk_rct_noisy_public_signal", {}).items():
+            lines.append(f"- CGK 含噪公开信号 {lab}：处理组 h=0 权重 {rr['horizons']['h0']['treat_weight']:.3f}。")
+        lines.append("")
     REPORT_PATH.write_text("\n".join(lines), encoding="utf-8")
 
 
+def merge_summaries(dirs: list) -> None:
+    summary = _load_existing_summary()
+    policies_buf: dict = {}
+    if POLICIES_PATH.exists():
+        with np.load(POLICIES_PATH) as ex:
+            policies_buf.update({k: ex[k] for k in ex.files})
+    for d in dirs:
+        d = pathlib.Path(d)
+        s = json.loads((d / "ge_benchmark_summary.json").read_text(encoding="utf-8"))
+        for k, v in s.items():
+            if k == "meta":
+                summary.setdefault("meta", {}).setdefault("merged_from", []).append(str(d))
+                continue
+            if isinstance(v, dict) and isinstance(summary.get(k), dict) and k.startswith("model_") and "variant" not in v:
+                summary[k].update(v)
+            else:
+                summary[k] = v
+        pp = d / "re_ge_policies.npz"
+        if pp.exists():
+            with np.load(pp) as ex:
+                policies_buf.update({k: ex[k] for k in ex.files})
+    if policies_buf:
+        np.savez_compressed(POLICIES_PATH, **policies_buf)
+    _save_summary(summary)
+    write_markdown_report(summary)
+    print(f"Merged {len(dirs)} dirs -> {SUMMARY_PATH}")
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="MenuLLM General Equilibrium RE Benchmark Runner")
-    parser.add_argument(
-        "--mode",
-        choices=["dry-run", "model_a", "model_b", "model_c", "model_d", "all"],
-        default="dry-run",
-        help="选择运行模式（默认 dry-run 仅执行快速单元测试，不跑重均衡计算）",
-    )
-    parser.add_argument(
-        "--out-dir",
-        default=None,
-        help="可选自定义输出目录（用于 offload 远端先写入非同步盘，跑完再拷回同步目录）",
-    )
+    parser = argparse.ArgumentParser(description="MenuLLM General Equilibrium RE Benchmark Runner (GE-v2)")
+    parser.add_argument("--mode", choices=["dry-run", "model_ab", "model_a", "model_b", "model_ab_strict_b",
+                                           "model_c", "model_d", "all", "merge"],
+                        default="dry-run")
+    parser.add_argument("--model-c-variant", choices=["base", "rho099", "both"], default="base")
+    parser.add_argument("--ab-keys", default=None, help="逗号分隔的 Model A/B 规格子集")
+    parser.add_argument("--out-dir", default=None)
+    parser.add_argument("--merge-from", nargs="*", default=[])
     args = parser.parse_args()
     _configure_out_dir(args.out_dir)
 
     if args.mode == "dry-run":
         run_dry_checks()
+        return
+    if args.mode == "merge":
+        merge_summaries(args.merge_from)
         return
 
     t_all = time.perf_counter()
@@ -449,15 +601,26 @@ def main() -> None:
     policies_buf: dict = {}
     if POLICIES_PATH.exists():
         with np.load(POLICIES_PATH) as existing:
-            for k in existing.files:
-                policies_buf[k] = existing[k]
+            policies_buf.update({k: existing[k] for k in existing.files})
 
-    if args.mode in ("model_a", "all"):
-        run_model_a(summary, policies_buf)
-    if args.mode in ("model_b", "all"):
-        run_model_b(summary, policies_buf)
+    if args.mode in ("model_ab", "model_a", "model_b", "all"):
+        if args.ab_keys:
+            keys = tuple(args.ab_keys.split(","))
+        elif args.mode == "model_a":
+            keys = ONE_SECTOR_KEYS
+        elif args.mode == "model_b":
+            keys = MULTI_SECTOR_KEYS
+        else:
+            keys = ONE_SECTOR_KEYS + MULTI_SECTOR_KEYS
+        run_model_ab(summary, policies_buf, keys)
+    if args.mode == "model_ab_strict_b":
+        keys = tuple(args.ab_keys.split(",")) if args.ab_keys else ONE_SECTOR_KEYS + MULTI_SECTOR_KEYS
+        run_model_ab_strict_b(summary, keys)
     if args.mode in ("model_c", "all"):
-        run_model_c(summary, policies_buf)
+        variants = ("base", "rho099") if args.model_c_variant == "both" else (args.model_c_variant,)
+        for v in variants:
+            run_model_c(summary, policies_buf, v)
+            np.savez_compressed(POLICIES_PATH, **policies_buf)
     if args.mode in ("model_d", "all"):
         run_model_d(summary)
 

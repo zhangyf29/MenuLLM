@@ -32,8 +32,10 @@ from typing import Dict, Tuple
 
 from ns2010_ge_solver import (
     NS2010Spec,
-    build_steady_state_and_grids,
+    equivalent_psi_rev_from_ns_code,
     get_official_specs,
+    make_track_a_spec,
+    make_track_b_spec,
     solve_ns2010_ge,
 )
 
@@ -96,26 +98,6 @@ SPEC_ORDER: Tuple[str, ...] = (
 )
 
 
-def equivalent_psi_rev_from_ns_code(spec: NS2010Spec) -> Tuple[float, ...]:
-    """
-    将官方 MATLAB 代码里的 K_j 严格按稳态“菜单成本 / 稳态总营收”占比等价换算为正文 Y_t=C_t+M_t 口径下的 psi_rev_j。
-    - 当 sm == 0: rev_matlab == FlexSSC == FlexSSY -> psi_rev = omega2 * K_j * FlexSSC = ((theta-1)/theta) * K_j
-    - 当 sm > 0 : rev_matlab == FlexSSC * FlexSSM -> psi_rev = omega2 * (K_j * FlexSSY) * FlexSSC / (FlexSSC * FlexSSM)
-                                                               = omega2 * K_j * (FlexSSY / FlexSSM)
-    """
-    env = build_steady_state_and_grids(replace(spec, scale_mode="ns2010_code"))
-    omega2 = env["omega2"]
-    FlexSSC = env["FlexSSC"]
-    FlexSSM = env["FlexSSM"]
-    FlexSSY = env["FlexSSY"]
-    rev_matlab = (FlexSSC * FlexSSM) if spec.sm > 0.0 else FlexSSC
-    out = []
-    for k_j in spec.K:
-        mc_ss = omega2 * (k_j * FlexSSY) * (FlexSSC ** spec.gamma)
-        out.append(float(mc_ss / rev_matlab))
-    return tuple(out)
-
-
 def _extract_primary_var(summary: dict, metric: str) -> float:
     return float(summary["var_c_sim_x1e4"] if metric == "sim" else summary["var_c_q_x1e4"])
 
@@ -130,7 +112,7 @@ def write_audit_markdown(audit: dict, md_path: pathlib.Path) -> None:
         "",
         "## 一、审计发现的 NS (2010) 2021 勘误官方 MATLAB 代码三处隐患",
         "",
-        r"1. **总产出尺度笔误（`ge1Basic.m` L300 / `geNBasic.m` L343）**：当 $s_m > 0$ 时，代码把正文方程 (12) 的总产出 $Y_t = C_t + M_t$ 误写成了 `exp(rad3d + m3d)`（即 $C_t \cdot M_t$），不仅把当期利润绝对尺度缩小了 $M^* \approx 0.0389$ 倍（导致看似极小的 `K=0.00735` 实际对应菜单成本占营收 `1.989%`），还把总需求对消费的弹性从精确值 `1.3316` 夸大到了 `2.6316`。",
+        r"1. **总产出尺度笔误（`ge1Basic.m` L300 / `geNBasic.m` L343）**：当 $s_m > 0$ 时，代码把正文方程 (12) 的总产出 $Y_t = C_t + M_t$ 误写成了 `exp(rad3d + m3d)`（即 $C_t \cdot M_t$），不仅把当期利润绝对尺度缩小了 $C^*M^*/(C^*+M^*) \approx 0.0185$ 倍（约 1/54）（导致看似极小的 `K=0.00735` 实际对应菜单成本占营收 `1.989%`），还把总需求对消费的弹性从精确值 `1.3316` 夸大到了 `2.6316`。",
         r"2. **随机贴现因子索引方向（`CalculateGradInd.m` L22）**：2021 年勘误把 `+G` 修成了 `-G`，但 `repmat(G, [1, radgridsize])` 按行复制实际减去了当期索引的 `G(i)` 而非经济定义对应的下期通胀 `G(j)`（$c_{t+1} = \log(S_{t+1}/P_t) - G(\log(S_{t+1}/P_t))$）。",
         r"3. **策略提取多乘一次贴现因子（`VFIterationGEBasic.m` L104–105）**：VFI 循环内部（L75）`ErV` 已经乘过 $\beta$，收敛后提取最优策略 `rV_notchange = rPi + beta*ErV` 时又多乘了一次 $\beta = 0.9966$。",
         "",
@@ -217,14 +199,7 @@ def main() -> None:
 
     print("================ Track A: NS (2010) 官方 MATLAB 代码逐字复现 ================", flush=True)
     for k in keys_to_run:
-        sp_a = replace(
-            specs[k],
-            name=f"{k}__verbatim",
-            scale_mode="ns2010_code",
-            sdf_mode="matlab_literal",
-            policy_extra_beta=True,
-        )
-        sol_a = solve_ns2010_ge(sp_a, seed=0, verbose=True)
+        sol_a = solve_ns2010_ge(make_track_a_spec(k), verbose=True)
         entry_a = dict(sol_a["summary"])
         entry_a["sector_stats"] = sol_a["sector_stats"]
         audit["track_a_verbatim"][k] = entry_a
@@ -232,16 +207,9 @@ def main() -> None:
 
     print("\n================ Track B: 修正三处隐患后的经济精确基准组 ================", flush=True)
     for k in keys_to_run:
-        psi_equiv = equivalent_psi_rev_from_ns_code(specs[k])
-        sp_b = replace(
-            specs[k],
-            name=f"{k}__corrected",
-            scale_mode="econ_exact",
-            sdf_mode="exact_econ",
-            policy_extra_beta=False,
-            psi_rev_override=psi_equiv,
-        )
-        sol_b = solve_ns2010_ge(sp_b, seed=0, verbose=True)
+        sp_b = make_track_b_spec(k)
+        psi_equiv = sp_b.psi_rev_override
+        sol_b = solve_ns2010_ge(sp_b, verbose=True)
         entry_b = dict(sol_b["summary"])
         entry_b["psi_rev_equiv"] = list(psi_equiv)
         entry_b["sector_stats"] = sol_b["sector_stats"]
@@ -249,14 +217,13 @@ def main() -> None:
         json_path.write_text(json.dumps(audit, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print("\n================ 三项隐患逐项消融分解 (one_sector_median_sm07) ================", flush=True)
-    base_sp = specs["one_sector_median_sm07"]
     audit["ablation_median_sm07"]["step0_verbatim"] = audit["track_a_verbatim"]["one_sector_median_sm07"]
 
-    sp_s1 = replace(base_sp, name="ablation_step1_extra_beta", scale_mode="ns2010_code", sdf_mode="matlab_literal", policy_extra_beta=False)
-    audit["ablation_median_sm07"]["step1_fix_extra_beta"] = solve_ns2010_ge(sp_s1, seed=0, verbose=True)["summary"]
+    sp_s1 = replace(make_track_a_spec("one_sector_median_sm07"), name="ablation_step1_extra_beta", policy_extra_beta=False)
+    audit["ablation_median_sm07"]["step1_fix_extra_beta"] = solve_ns2010_ge(sp_s1, verbose=True)["summary"]
 
-    sp_s2 = replace(base_sp, name="ablation_step2_beta_sdf", scale_mode="ns2010_code", sdf_mode="exact_econ", policy_extra_beta=False)
-    audit["ablation_median_sm07"]["step2_fix_beta_and_sdf"] = solve_ns2010_ge(sp_s2, seed=0, verbose=True)["summary"]
+    sp_s2 = replace(sp_s1, name="ablation_step2_beta_sdf", sdf_mode="exact_econ")
+    audit["ablation_median_sm07"]["step2_fix_beta_and_sdf"] = solve_ns2010_ge(sp_s2, verbose=True)["summary"]
 
     audit["ablation_median_sm07"]["step3_fix_all_econ_exact"] = audit["track_b_corrected"]["one_sector_median_sm07"]
 
