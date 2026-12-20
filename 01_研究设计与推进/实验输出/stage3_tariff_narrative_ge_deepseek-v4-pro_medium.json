@@ -1,0 +1,212 @@
+{
+  "meta": {
+    "timestamp": "2026-12-20 21:55:19",
+    "model": "deepseek-v4-pro",
+    "thinking_level": "MEDIUM",
+    "menu_cost_usd": 2117.0,
+    "grid_shape": [
+      4,
+      3,
+      9
+    ],
+    "reps": 2,
+    "ok_rate": 1.0,
+    "use_batch_api": true,
+    "actual_spend_note": "Batch API 207 calls ($4.3521) + 9 direct backfill (~$0.45) = ~$4.80 total",
+    "api_stats": {
+      "cache_hits": 0,
+      "api_calls": 216,
+      "errors": 0,
+      "prompt_tokens": 367848,
+      "cached_tokens": 331904,
+      "output_tokens": 1470369,
+      "thoughts_tokens": 1466627,
+      "est_cost_usd": 2.9424
+    },
+    "elapsed_s": 1117.2
+  },
+  "tariff_ss_params": {
+    "+10%": {
+      "sL_list": [
+        -0.03,
+        0.03,
+        0.03
+      ],
+      "sU_list": [
+        0.1,
+        0.14,
+        0.12
+      ],
+      "gu_list": [
+        0.0225,
+        0.05,
+        0.1075
+      ],
+      "gd_list": [
+        -0.005,
+        0.0525,
+        0.08
+      ]
+    },
+    "-10%": {
+      "sL_list": [
+        -0.12,
+        -0.1,
+        -0.12
+      ],
+      "sU_list": [
+        -0.06,
+        0.03,
+        0.06
+      ],
+      "gu_list": [
+        -0.045,
+        -0.04,
+        0.05
+      ],
+      "gd_list": [
+        -0.0825,
+        -0.02,
+        -0.02
+      ]
+    },
+    "+5%": {
+      "sL_list": [
+        -0.06,
+        0.0,
+        -0.03
+      ],
+      "sU_list": [
+        0.12,
+        0.1,
+        0.1
+      ],
+      "gu_list": [
+        0.0025,
+        0.0525,
+        0.035
+      ],
+      "gd_list": [
+        0.02,
+        0.0275,
+        0.0275
+      ]
+    },
+    "-5%": {
+      "sL_list": [
+        -0.14,
+        -0.06,
+        0.0
+      ],
+      "sU_list": [
+        -0.03,
+        0.0,
+        0.08
+      ],
+      "gu_list": [
+        0.005,
+        0.0,
+        0.095
+      ],
+      "gd_list": [
+        -0.085,
+        -0.015,
+        -0.005
+      ]
+    }
+  },
+  "tariff_narrative_pe_qstar": {
+    "+10%": {
+      "mean_dp_pct": 8.26,
+      "pt_of_tau_pct": 82.59,
+      "freq_pct": 86.34
+    },
+    "-10%": {
+      "mean_dp_pct": -5.06,
+      "pt_of_tau_pct": 50.56,
+      "freq_pct": 57.49
+    },
+    "+5%": {
+      "mean_dp_pct": 4.9,
+      "pt_of_tau_pct": 98.04,
+      "freq_pct": 56.74
+    },
+    "-5%": {
+      "mean_dp_pct": -3.7,
+      "pt_of_tau_pct": 73.92,
+      "freq_pct": 59.95
+    },
+    "asym_10pct": 1.634,
+    "asym_5pct": 1.326
+  },
+  "anonymous_grid_ge": {
+    "+10%": {
+      "pt_h0_pct": 90.56,
+      "pt_h3_pct": 102.68,
+      "pt_h11_pct": 101.03
+    },
+    "-10%": {
+      "pt_h0_pct": 90.85,
+      "pt_h3_pct": 94.88,
+      "pt_h11_pct": 99.22
+    },
+    "+5%": {
+      "pt_h0_pct": 71.2,
+      "pt_h3_pct": 98.12,
+      "pt_h11_pct": 100.71
+    },
+    "-5%": {
+      "pt_h0_pct": 30.73,
+      "pt_h3_pct": 61.1,
+      "pt_h11_pct": 90.18
+    },
+    "asym_10pct_h0": 0.997,
+    "asym_5pct_h0": 2.317
+  },
+  "tariff_narrative_ge_consistent": {
+    "+10%": {
+      "pt_h0_pct": 96.62,
+      "pt_h1_pct": 101.75,
+      "pt_h3_pct": 104.53,
+      "pt_h6_pct": 103.95,
+      "pt_h11_pct": 101.25,
+      "pt_h35_pct": 99.96,
+      "freq_h0_pct": 82.46,
+      "max_clear_err": 2.1962518709195697e-08
+    },
+    "-10%": {
+      "pt_h0_pct": 95.54,
+      "pt_h1_pct": 97.72,
+      "pt_h3_pct": 97.79,
+      "pt_h6_pct": 98.55,
+      "pt_h11_pct": 99.93,
+      "pt_h35_pct": 100.08,
+      "freq_h0_pct": 87.12,
+      "max_clear_err": 1.1096933452294287e-05
+    },
+    "+5%": {
+      "pt_h0_pct": 87.92,
+      "pt_h1_pct": 98.16,
+      "pt_h3_pct": 104.75,
+      "pt_h6_pct": 105.25,
+      "pt_h11_pct": 101.15,
+      "pt_h35_pct": 100.0,
+      "freq_h0_pct": 55.54,
+      "max_clear_err": 1.678065514688287e-05
+    },
+    "-5%": {
+      "pt_h0_pct": 78.25,
+      "pt_h1_pct": 86.93,
+      "pt_h3_pct": 91.23,
+      "pt_h6_pct": 94.88,
+      "pt_h11_pct": 99.9,
+      "pt_h35_pct": 100.32,
+      "freq_h0_pct": 46.85,
+      "max_clear_err": 2.411712423932793e-08
+    },
+    "asym_10pct_h0": 1.011,
+    "asym_5pct_h0": 1.124,
+    "asym_10pct_h3": 1.069,
+    "asym_5pct_h3": 1.148
+  }
+}

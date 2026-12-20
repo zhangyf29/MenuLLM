@@ -40,7 +40,16 @@ def load_env_config(env_path: Optional[pathlib.Path] = None) -> Dict[str, str]:
                 continue
             k, v = s.split("=", 1)
             kv[k.strip()] = v.strip()
-    for env_k in ("GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_BASE_URL", "HTTP_PROXY", "HTTPS_PROXY"):
+    for env_k in (
+        "GEMINI_API_KEY",
+        "GEMINI_MODEL",
+        "GEMINI_BASE_URL",
+        "DEEPSEEK_API_KEY",
+        "DEEPSEEK_MODEL",
+        "DEEPSEEK_BASE_URL",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+    ):
         if not kv.get(env_k) and os.environ.get(env_k):
             kv[env_k] = os.environ[env_k]
     return kv
@@ -106,13 +115,22 @@ class CachedGeminiClient:
         max_retries: int = 4,
     ) -> None:
         kv = load_env_config()
-        self.api_key = kv.get("GEMINI_API_KEY", "")
-        if not self.api_key or "请在这里" in self.api_key:
-            raise RuntimeError("Missing valid GEMINI_API_KEY in .env")
         self.model = model or kv.get("GEMINI_MODEL", "gemini-4-hydrogen") or "gemini-4-hydrogen"
-        self.base_url = kv.get("GEMINI_BASE_URL", "").rstrip("/")
-        self.proxy_url = _detect_local_proxy(kv)
-        self.timeout = timeout
+        self.provider = "deepseek" if "deepseek" in self.model.lower() else "gemini"
+        if self.provider == "deepseek":
+            self.api_key = kv.get("DEEPSEEK_API_KEY", "")
+            if not self.api_key or "请在这里" in self.api_key:
+                raise RuntimeError("Missing valid DEEPSEEK_API_KEY in .env")
+            self.base_url = (kv.get("DEEPSEEK_BASE_URL", "") or "https://api.deepseek.com").rstrip("/")
+            # DeepSeek domestic endpoint works directly without local proxy; allow explicit override if needed
+            self.proxy_url = kv.get("DEEPSEEK_PROXY") or None
+        else:
+            self.api_key = kv.get("GEMINI_API_KEY", "")
+            if not self.api_key or "请在这里" in self.api_key:
+                raise RuntimeError("Missing valid GEMINI_API_KEY in .env")
+            self.base_url = kv.get("GEMINI_BASE_URL", "").rstrip("/")
+            self.proxy_url = _detect_local_proxy(kv)
+        self.timeout = max(timeout, 180) if self.provider == "deepseek" else timeout
         self.max_retries = max_retries
 
         if self.proxy_url:
@@ -149,6 +167,20 @@ class CachedGeminiClient:
         batch_discount: float = 1.0,
     ) -> float:
         m = self.model.lower()
+        if "deepseek" in m:
+            # DeepSeek official 2026 rates (off-peak 50% off on weekends / outside UTC 01-04 & 06-10 Mon-Fri)
+            # Note: OpenAI-format completion_tokens already includes reasoning_tokens
+            if "pro" in m or "reasoner" in m:
+                r_in, r_cache, r_out = 1.32, 0.044, 3.96
+            else:
+                r_in, r_cache, r_out = 0.30, 0.006, 1.20
+            tm_utc = time.gmtime()
+            is_peak = (tm_utc.tm_wday < 5) and (
+                (1 <= tm_utc.tm_hour < 4) or (6 <= tm_utc.tm_hour < 10)
+            )
+            offpeak_mult = 1.0 if is_peak else 0.5
+            non_cached = max(0, p_tok - cached_tok)
+            return batch_discount * offpeak_mult * (non_cached * r_in + cached_tok * r_cache + o_tok * r_out) / 1_000_000.0
         if "carbon" in m or "argon" in m:
             r_in, r_cache, r_out = 4.00, 0.20, 20.00
         elif "neon" in m:
@@ -193,16 +225,26 @@ class CachedGeminiClient:
                 if self.base_url.endswith("/chat/completions")
                 else f"{self.base_url}/chat/completions"
             )
-            body = {
+            body: Dict[str, Any] = {
                 "model": self.model,
                 "messages": [
                     {"role": "system", "content": req.system_prompt},
                     {"role": "user", "content": req.user_prompt},
                 ],
-                "temperature": req.temperature,
-                "max_tokens": req.max_output_tokens,
+                "max_tokens": max(req.max_output_tokens, 16384) if self.provider == "deepseek" else req.max_output_tokens,
                 "response_format": {"type": "json_object"},
             }
+            if self.provider == "deepseek":
+                tl = (req.thinking_level or "LOW").upper()
+                if tl == "NONE":
+                    body["thinking"] = {"type": "disabled"}
+                    body["temperature"] = req.temperature
+                else:
+                    body["thinking"] = {"type": "enabled"}
+                    effort_map = {"LOW": "low", "MEDIUM": "low", "HIGH": "high", "MAX": "max"}
+                    body["reasoning_effort"] = effort_map.get(tl, "low")
+            else:
+                body["temperature"] = req.temperature
             headers = {
                 "Content-Type": "application/json",
                 "Authorization": f"Bearer {self.api_key}",
@@ -212,16 +254,20 @@ class CachedGeminiClient:
             )
             with self.opener.open(http_req, timeout=self.timeout) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
-            text = data["choices"][0]["message"]["content"]
+            msg = data["choices"][0]["message"]
+            text = msg.get("content") or ""
             usage = data.get("usage", {})
             c_det = usage.get("completion_tokens_details") or {}
             p_det = usage.get("prompt_tokens_details") or {}
+            cached_tok = int(
+                usage.get("prompt_cache_hit_tokens", 0) or p_det.get("cached_tokens", 0)
+            )
             return (
                 text,
                 int(usage.get("prompt_tokens", 0)),
                 int(usage.get("completion_tokens", 0)),
                 int(c_det.get("reasoning_tokens", 0)),
-                int(p_det.get("cached_tokens", 0)),
+                cached_tok,
             )
 
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
@@ -568,7 +614,14 @@ class CachedGeminiClient:
         max_wait_s: float = 7200.0,
         chunk_size: int = 300,
     ) -> List[Dict[str, Any]]:
-        """完整执行 Gemini Batch API（5 折）：自动跳过已缓存项、分块提交、持久化 job 名称以防断线重连、完成后回填缓存。"""
+        """完整执行 Gemini Batch API（5 折）；若为 DeepSeek 等 OpenAI 兼容模型，自动转用高并发直连（享自动前缀缓存与非高峰半价）。"""
+        if self.provider != "gemini":
+            return self.run_batch(
+                requests,
+                validator=validator,
+                max_workers=24,
+                progress_label=display_name or self.model,
+            )
         # Filter uncached unique requests
         uncached_reqs: List[LLMRequest] = []
         seen: set = set()

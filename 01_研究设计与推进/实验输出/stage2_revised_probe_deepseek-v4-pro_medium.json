@@ -1,0 +1,94 @@
+{
+  "meta": {
+    "model": "deepseek-v4-pro",
+    "thinking_level": "MEDIUM",
+    "timestamp": "2026-12-20 20:39:18",
+    "api_stats": {
+      "cache_hits": 75,
+      "api_calls": 21,
+      "errors": 0,
+      "prompt_tokens": 34353,
+      "cached_tokens": 32256,
+      "output_tokens": 128417,
+      "thoughts_tokens": 128046,
+      "est_cost_usd": 0.2564
+    },
+    "elapsed_s": 196.8
+  },
+  "c1_revised": {
+    "base_flat_f12": 3.4,
+    "mean_ratio_vs_re": 0.71,
+    "rows": [
+      {
+        "scenario": "base_flat",
+        "re_f12": 3.36,
+        "ai_f12": 3.4,
+        "ratio": null
+      },
+      {
+        "scenario": "one_shock_+0.6",
+        "re_f12": 3.657,
+        "ai_f12": 3.5,
+        "ratio": 0.34
+      },
+      {
+        "scenario": "one_shock_+1.2",
+        "re_f12": 3.955,
+        "ai_f12": 3.4,
+        "ratio": 0.0
+      },
+      {
+        "scenario": "one_shock_-0.6",
+        "re_f12": 3.063,
+        "ai_f12": 3.333,
+        "ratio": 0.22
+      },
+      {
+        "scenario": "two_shocks_+0.6",
+        "re_f12": 3.939,
+        "ai_f12": 4.033,
+        "ratio": 1.09
+      },
+      {
+        "scenario": "three_shocks_+0.6",
+        "re_f12": 4.205,
+        "ai_f12": 4.933,
+        "ratio": 1.81
+      },
+      {
+        "scenario": "two_shocks_-0.6",
+        "re_f12": 2.781,
+        "ai_f12": 3.2,
+        "ratio": 0.35
+      },
+      {
+        "scenario": "three_shocks_+1.0",
+        "re_f12": 4.769,
+        "ai_f12": 5.033,
+        "ratio": 1.16
+      }
+    ]
+  },
+  "mod_b_l115_ablation": {
+    "clean": {
+      "pt": {
+        "+10%": 55.6,
+        "-10%": 44.4,
+        "+5%": 33.3,
+        "-5%": 13.3
+      },
+      "asym_10pct": 1.25,
+      "asym_5pct": 2.5
+    },
+    "with_L115": {
+      "pt": {
+        "+10%": 86.7,
+        "-10%": 33.3,
+        "+5%": 26.7,
+        "-5%": 26.7
+      },
+      "asym_10pct": 2.6,
+      "asym_5pct": 1.0
+    }
+  }
+}

@@ -753,9 +753,9 @@
           <div class="kpi-sub"><code>no_hint</code> 去利润表与 C2 三重边界通过，99 次连通测试排清阶段 2 雷区</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">阶段 2 &amp; 3 · 六方 GE 与政策叙事</div>
-          <div class="kpi-val">6-Way + 政策反事实 <span class="badge b-done">Carbon MED</span></div>
-          <div class="kpi-sub">586 网格 + 在线 6 月闭环 + 关税/央行叙事完赛（累计 <code>$16.66</code>），<code>IRF36=2.36 / 鹰派减损89% / 关税传导提速3倍</code></div>
+          <div class="kpi-label">阶段 2 &amp; 3 · 双家族 GE 与池化</div>
+          <div class="kpi-val">Gemini + DeepSeek <span class="badge b-done">双家族全量完赛</span></div>
+          <div class="kpi-sub">两大独立家族各 998 次全量复现 + 50/50 池化完赛：非线性预期、鹰派减损/模糊反噬、关税 PE&rarr;GE 机制 100% 跨家族复现</div>
         </div>
       </div>
     </div>
@@ -1322,14 +1322,20 @@
               <tr><td><strong>1. 局部均衡 PE（<code>Q*</code> 加权，固定 <code>P</code>，直接成本 <code>0.3&tau;</code> + 关税叙事）</strong></td><td class="center">固定 <code>3.36%</code></td><td class="center"><code>+5%/-5%</code>: <code>61.4 / 35.8%</code><br/><code>+10%/-10%</code>: <code>49.9 / 36.7%</code></td><td class="center">单企明显向下刚性（<code>+5%</code> 降价推迟至 <code>+14%</code>）</td><td class="center hl-accent"><strong>&plusmn;5% = <code>1.71x</code></strong> / &plusmn;10% = <code>1.36x</code><br/><span style="font-size:11px;">(全成本 <code>probe-revised</code> 达 <code>2.81x</code>)</span></td></tr>
               <tr><td><strong>2. 匿名静态网格 GE（无关税叙事，仅数字状态出清）</strong></td><td class="center">固定 <code>3.36%</code></td><td class="center"><code>+5%/-5% h0</code>: <code>15.4 / 13.6%</code><br/><code>+10%/-10% h0</code>: <code>22.6 / 17.6%</code></td><td class="center"><code>h3</code> 仅传导 <code>42.8 / 38.3%</code>（迟缓）</td><td class="center">&plusmn;5% = <code>1.13x</code> / &plusmn;10% = <code>1.28x</code></td></tr>
               <tr><td><strong>3. 显式关税叙事一致 GE（剩余未传导比例 <code>rem(&pi;)</code> 闭环出清）</strong></td><td class="center">固定 <code>3.36%</code> + 叙事</td><td class="center hl-teal"><code>+5%/-5% h0</code>: <strong><code>50.3 / 46.6%</code></strong><br/><code>+10%/-10% h0</code>: <strong><code>68.3 / 57.5%</code></strong></td><td class="center hl-teal"><strong>首月传导提速 3.0–3.3 倍</strong>；<code>h3</code> 达 <code>84.9 / 80.3%</code>；<code>h35</code> 精确收敛 <code>100.0%</code></td><td class="center hl-blue">&plusmn;5% = <code>1.08x</code> / &plusmn;10% = <code>1.19x</code><br/><span style="font-size:11px;">（GE 市场出清压缩微观 <code>1.71x</code> 非对称）</span></td></tr>
+              <tr class="panel-row"><td colspan="5">Panel D：跨模型家族全量对比 — <code>gemini-4-carbon (MEDIUM)</code> vs <code>deepseek-v4-pro (MEDIUM)</code> vs <strong>50/50 等权池化</strong>（全套 998 次独立复现，固定菜单成本 <code>$2,117</code>）</td></tr>
+              <tr><td><strong>C1 非线性预期（单月 / 连涨 2–3 月 / 连跌 2 月）</strong></td><td class="center"><code>0.62–0.67x</code> &rarr; <code>1.15–1.50x</code> / <code>0.69x</code><br/><span style="font-size:11px;">(Gemini Carbon)</span></td><td class="center"><code>0.00–0.34x</code> &rarr; <code>1.09–1.81x</code> / <code>0.35x</code><br/><span style="font-size:11px;">(DeepSeek-V4-Pro)</span></td><td class="center hl-teal"><code>0.42x</code> &rarr; <code>1.35x</code> / <code>0.52x</code><br/><span style="font-size:11px;">(50/50 跨家族池化)</span></td><td class="center hl-teal"><strong>100% 同向复现</strong><br/><span style="font-size:11px;">(无 L115 <code>&plusmn;5%</code>: <code>2.81x / 2.50x</code>)</span></td></tr>
+              <tr><td><strong>稳态矩：月频 / |&Delta;p| / 峰度 Kurt / 实测 &beta;<sub>c</sub></strong></td><td class="center"><code>8.38% / 9.23% / 1.49</code><br/>(&beta;<sub>c</sub>=<code>0.30</code>)</td><td class="center"><code>12.15% / 8.62% / 1.73</code><br/>(&beta;<sub>c</sub>=<strong><code>0.4375</code></strong> 直击 RE)</td><td class="center hl-teal"><strong><code>10.16% / 8.45% / 1.57</code></strong><br/>(&beta;<sub>c</sub>=<code>0.3688</code>)</td><td class="center hl-teal">双家族峰度均严格 &gt; RE (<code>1.32</code>)</td></tr>
+              <tr><td><strong>稳态 <code>V(C)&times;10<sup>4</sup></code> / 货币 IRF (36m / pos / HL)</strong></td><td class="center"><code>1.308</code> / <code>2.191 / +4.12 / 3.82m</code><br/><span style="font-size:11px;">(线性 <code>-0.362</code>)</span></td><td class="center"><code>0.623</code> / <code>0.312 / +1.34 / 1.51m</code><br/><span style="font-size:11px;">(线性 <code>-2.893</code>)</span></td><td class="center hl-teal"><strong><code>1.854</code></strong> / <code>0.876 / +3.01 / 2.88m</code><br/><span style="font-size:11px;">(线性 <code>-2.386</code>)</span></td><td class="center hl-teal">双家族均证实非线性滤波消除负尾</td></tr>
+              <tr><td><strong>央行 6pp 反通胀（鹰派 / 无声 / 模糊：峰谷跌幅 &amp; SR60）</strong></td><td class="center"><code>0.048 / 0.421 / 0.627 pp</code><br/>SR60: <code>0.217 / 0.299 / 0.344</code></td><td class="center"><code>0.239 / 0.801 / 0.938 pp</code><br/>SR60: <code>0.139 / 0.209 / 0.305</code></td><td class="center hl-teal">鹰派压低跌幅 <strong>70%–89%</strong><br/>模糊均令衰退恶化 <strong>+17%–49%</strong></td><td class="center hl-accent"><strong>全维度单调排序 100% 复现</strong><br/><span style="font-size:11px;">(首月预期模糊均跳升至 <code>8.60–8.75%</code>)</span></td></tr>
+              <tr><td><strong>关税叙事三层（PE &plusmn;5% &rarr; 匿名 GE &rarr; 关税一致 GE）</strong></td><td class="center">PE <code>1.71x</code> &rarr; 匿名 <code>15.4% (1.13x)</code><br/>&rarr; 叙事 GE <code>50.3% (1.08x)</code></td><td class="center">PE <code>1.33x</code> (<code>&plusmn;10% 1.63x</code>) &rarr; 匿名 <code>71.2% (2.32x)</code><br/>&rarr; 叙事 GE <code>87.9% (1.12x)</code></td><td class="center hl-teal">PE <code>1.76x</code> (<code>&plusmn;10% 1.96x</code>) &rarr; 匿名 <code>23.6% (1.17x)</code><br/>&rarr; 叙事 GE <strong><code>63.3% (1.16x)</code></strong></td><td class="center hl-blue">双家族均加速传导 + GE 压缩 PE 非对称<br/><span style="font-size:11px;">(<code>h35</code> 均精确收敛 <code>100.0%</code>)</span></td></tr>
             </tbody>
           </table>
         </div>
         <div class="callout blue">
-          <strong>阶段 3 核心理论贡献（纯参数化宏观模型无法触达的三大发现）</strong>：<br/>
-          1. <strong>央行模糊表态比沉默更差（Communication Backfire）</strong>：在完全相同的 6pp 紧缩路径下，鹰派可信承诺将产出峰谷回落压低 <code>88.6%</code>（<code>0.421 &rarr; 0.048 pp</code>）并压低 7 档主观不确定性（<code>1.81 pp</code>）；相反，强调“谨慎、顾及增长、无明确承诺”的渐进模糊表态反而把首月通胀预期推高至 <code>8.60%</code>（高于无声紧缩的 <code>7.15%</code>），使衰退跌幅恶化 <code>48.9%</code>（<code>0.627 pp</code>）。<br/>
-          2. <strong>关税叙事将宏观首月传导提速 3 倍，但 GE 出清会压缩微观非对称</strong>：完全相同的 <code>gemini-4-carbon</code> 模型，在局部均衡 PE（固定总物价）对 <code>&plusmn;5%</code> 关税叙事呈现强烈向下刚性（<code>61.4% vs 35.8% = 1.71x</code>）；接入 <code>s<sub>m</sub>=0.70</code> 匿名网格 GE 时传导塌缩至迟缓的 <code>15.4%</code>；加入显式关税叙事并用剩余缺口 <code>rem(&pi;)</code> 一致出清后，战略互补协调把首月传导猛增 <code>3.27</code> 倍至 <code>50.3%</code>（<code>+10%</code> 由 <code>22.6%</code> 跃升至 <code>68.3%</code>，<code>h35=100.0%</code>），而价格指数更快跳升自动缩减剩余未传导缺口，把微观 <code>1.71x</code> 非对称内生压缩回 <code>1.08x</code>——为“微观问卷强非对称 vs 宏观总物价弱非对称”的实证鸿沟提供了全新一般均衡机制解释。<br/>
-          3. <strong>在线 6 月连续记忆闭环验证</strong>：沿真实内生出清路径逐月询问 LLM，货币冲击预期曲线与 <code>NonlinearC1Exp</code> 高度贴合（<code>MAE=0.137 pp</code>，<code>IRF36=2.361</code>），同时诚实纠偏了反通胀代理的遗忘速度偏差（<code>SR60: 1.242 &rarr; 0.299</code>）。
+          <strong>阶段 3 核心理论贡献（经 Gemini 4 Carbon + DeepSeek-V4-Pro 双家族 1,996 次全量跨家族核验）</strong>：<br/>
+          1. <strong>央行模糊表态比沉默更差（Communication Backfire，100% 跨家族复现）</strong>：在完全相同的 6pp 紧缩路径下，鹰派可信承诺在两大家族上都将衰退峰谷跌幅压低 <code>70.2%–88.6%</code>（Gemini <code>0.421&rarr;0.048 pp</code>、DeepSeek <code>0.801&rarr;0.239 pp</code>）并压低 7 档主观不确定性（<code>1.77–1.81 pp</code>）；相反，渐进模糊表态在两大家族上都把首月通胀预期反推至 <code>8.60%–8.75%</code>（高于高通胀稳态），令衰退跌幅恶化 <code>17.1%–48.9%</code>、牺牲率上升 <code>15%–46%</code>。<br/>
+          2. <strong>关税叙事加速宏观传导，但 GE 市场出清内生压缩微观非对称（双家族一致成立）</strong>：50/50 跨家族池化下，企业在局部均衡 PE 对 <code>&plusmn;5% / &plusmn;10%</code> 关税叙事呈现极强向下刚性（<code>1.76x / 1.96x</code>）；进入匿名 GE 时首月传导较缓（<code>23.6% / 41.6%</code>），加入显式关税叙事并用剩余缺口 <code>rem(&pi;)</code> 一致出清后，首月传导加速至 <code>63.3% / 84.5%</code>（<code>h35=100.0%</code>），同时一般均衡出清将微观非对称压缩回 <code>1.16x / 1.25x</code>。此外，DeepSeek 在匿名静态网格下凭借更紧凑的上行阈值甚至自发产生 <code>&plusmn;5% = 2.32x</code> 的匿名 GE 非对称，但同时也伴随更高调频（<code>12.15%</code>）与更短货币半衰期（<code>1.51m</code>）。<br/>
+          3. <strong>两大家族的真实分化与 50/50 池化优势</strong>：Gemini 4 Carbon 偏“稳健慢调价”（<code>freq=8.38%</code>、在线货币冲击单调正向 <code>IRF36=+2.361</code>），DeepSeek-V4-Pro 偏“激进强推理”（直测 <code>&beta;<sub>c</sub>=0.4375</code> 逼近 RE、<code>Kurt=1.73</code>、在线货币冲击因 <code>1.81x</code> 连涨外推出现先扩张 <code>+1.444</code> 后内生过冲反转）；50/50 等权池化后，在非目标静态矩（<code>|dp|=8.45%</code>、<code>Kurt=1.57</code>）、货币非中性（<code>V(C)=1.854</code>、<code>HL=2.88m</code>）与关税传导之间取得了最均衡的综合表现。
         </div>
       </div>
 
@@ -1949,13 +1955,13 @@ const STAGES = [
     ]
   },
   {
-    id: 4, code: "STAGE 3", title: "自然语言反事实与跨家族收尾", pct: 70, badge: "核心反事实落盘", cls: "b-run",
-    desc: "已完成核心自然语言一般均衡反事实（央行 6pp 反通胀沟通三组闭环 GE + 显式关税叙事三层 PE/GE 分解，合计实花 ~$7.26，原 $17 预算剩余 ~$0.34）；待补充跨家族模型池化与论文图表终稿。",
+    id: 4, code: "STAGE 3", title: "自然语言反事实与跨家族池化", pct: 85, badge: "双家族完赛", cls: "b-done",
+    desc: "已完成 Google Gemini 4 Carbon (MEDIUM) 与 DeepSeek-V4-Pro (MEDIUM) 两大独立模型家族各 998 次全量实验（100% 缓存）及 50/50 跨家族等权池化一般均衡，全面核验了非线性预期、央行沟通反噬与关税 PE→GE 三层机制；余 CGK (2018) 外部锚定与论文终稿图表。",
     items: [
-      { s: "done", t: "阶段 3B 央行反通胀沟通 GE（$2.46 含在线校验）：鹰派可信承诺将产出峰谷跌幅压低 88.6%（0.421→0.048pp），渐进模糊表态反使首月预期升至 8.60% 并使衰退恶化 48.9%（0.627pp）" },
-      { s: "done", t: "阶段 3A 显式关税叙事 GE（Batch 5 折 ~$4.80，215/216 缓存）：揭示 PE 强非对称（±5% 1.71x）→ 匿名 GE 迟缓（15.4%）→ 关税叙事一致 GE 提速 3.27 倍（50.3%/68.3%，h35=100.0%）且 GE 出清压缩非对称至 1.08x" },
-      { s: "todo", t: "（后续加值）引入第二/第三前沿大模型家族做等权池化与 CGK (2018) 公开信息更新弹性外部锚定" },
-      { s: "todo", t: "完成三模板抗 Nagel 稳健性附录、论文发表级图表与完整复现包整理" }
+      { s: "done", t: "阶段 3B 央行反通胀沟通 GE（Gemini $2.46 + DeepSeek $0.71）：双家族 100% 复现鹰派减损（-70% 至 -89%）与模糊表态反噬（首月预期升至 8.60%–8.75%，衰退恶化 +17% 至 +49%）" },
+      { s: "done", t: "阶段 3A 显式关税叙事 GE（Gemini ~$4.80 + DeepSeek $2.94）：双家族一致证实微观 PE 强非对称（池化 1.76x/1.96x）→ 叙事一致 GE 传导大提速（h35=100.0%）且 GE 出清压缩非对称（1.16x/1.25x）" },
+      { s: "done", t: "跨模型家族 50/50 等权池化（Gemini 4 Carbon + DeepSeek-V4-Pro，零额外 API）：稳态 |dp|=8.45%、Kurt=1.57、β_c=0.369、V(C)=1.854、HL=2.88m，全面验证跨家族共性与个体定价风格分化" },
+      { s: "todo", t: "（可选收尾）补充 CGK (2018) 信息干预弹性外部锚定、三模板抗 Nagel 稳健性附录与论文发表级图表" }
     ]
   }
 ];
