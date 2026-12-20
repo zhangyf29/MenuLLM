@@ -753,9 +753,9 @@
           <div class="kpi-sub"><code>no_hint</code> 去利润表与 C2 三重边界通过，99 次连通测试排清阶段 2 雷区</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">阶段 2 · 六方动态一般均衡</div>
-          <div class="kpi-val">6-Way 首版落盘 <span class="badge b-done">Carbon MED</span></div>
-          <div class="kpi-sub">Batch 半价 586/586 完赛（<code>$9.37</code>），<code>freq=8.38% / Kurt=1.49 / IRF36=2.191 / SR=1.242</code></div>
+          <div class="kpi-label">阶段 2 &amp; 3 · 六方 GE 与政策叙事</div>
+          <div class="kpi-val">6-Way + 政策反事实 <span class="badge b-done">Carbon MED</span></div>
+          <div class="kpi-sub">586 网格 + 在线 6 月闭环 + 关税/央行叙事完赛（累计 <code>$16.66</code>），<code>IRF36=2.36 / 鹰派减损89% / 关税传导提速3倍</code></div>
         </div>
       </div>
     </div>
@@ -1254,6 +1254,7 @@
 
       <div class="tabs" data-tab-group="results">
         <button class="tab-btn active" data-target="r-3way">GE-v3 五方纯理论 + 旗舰 LLM 六方动态 GE 总表</button>
+        <button class="tab-btn" data-target="r-stage3">阶段 2 在线连续记忆 + 阶段 3 央行/关税叙事 GE</button>
         <button class="tab-btn" data-target="r-stage1">阶段 1/2 局部探针、修订复测与消融诊断</button>
         <button class="tab-btn" data-target="r-ns2010">NS (2010) Table VI 四方对账与高清图谱</button>
       </div>
@@ -1278,11 +1279,11 @@
               <tr><td>稳态月调价频率（连续 / 11 档离散）</td><td class="center"><code>8.78 / 8.65%</code></td><td class="center"><code>8.78 / 8.64%</code></td><td class="center"><code>8.78 / 8.63%</code></td><td class="center"><code>8.78 / 8.78%</code> (11 档 <code>8.63/8.64%</code>)</td><td class="center hl-teal"><code>8.38%</code> (RE-Grid <code>9.27%</code>)</td></tr>
               <tr><td>稳态平均绝对调幅 |&Delta;p| / 涨价占比 / 峰度 Kurt</td><td class="center"><code>8.80% / 66.3% / 1.32</code></td><td class="center"><code>8.80% / — / —</code></td><td class="center"><code>8.75% / — / —</code></td><td class="center"><code>8.75% / 8.76%</code></td><td class="center hl-teal"><code>9.23% / 63.1% / 1.49</code></td></tr>
               <tr><td>稳态产出方差 <math><mi>V</mi><mo>(</mo><mi>C</mi><mo>)</mo><mo>&times;</mo><msup><mn>10</mn><mn>4</mn></msup></math>（连续 / 11 档）</td><td class="center"><code>0.5832 / 0.6369</code></td><td class="center"><code>0.5623 / 0.6163</code></td><td class="center hl-teal"><code>0.7278 / 0.8156</code></td><td class="center"><code>0.7086 / 0.6880</code></td><td class="center hl-accent"><code>1.3081</code> (&beta;<sub>c</sub>=0.45 时 <code>0.7220</code>)</td></tr>
-              <tr><td>Young 货币冲击累计产出乘数（36m / 60m）</td><td class="center"><code>1.538 / 1.193</code></td><td class="center"><code>1.512 / 1.172</code></td><td class="center hl-teal"><code>2.108 / 1.769</code></td><td class="center"><code>2.090 / 2.064</code> (60m <code>1.76/1.74</code>)</td><td class="center hl-accent"><code>2.191 / 1.075</code> (无发散)</td></tr>
-              <tr><td>Young 货币冲击正部 / 半衰期</td><td class="center"><code>+2.713 / 2.48m</code></td><td class="center"><code>+2.668 / 2.47m</code></td><td class="center hl-teal"><code>+3.102 / 2.75m</code></td><td class="center"><code>+3.063 / +3.014</code> (<code>2.75/2.73m</code>)</td><td class="center hl-accent"><code>+4.118 / 3.82m</code> (&beta;<sub>c</sub>=0.45 <code>+3.07/2.89m</code>)</td></tr>
-              <tr><td>匿名网格 &plusmn;10% 共同成本首月传导（涨 / 跌 / 比值）</td><td class="center"><code>52.2 / 41.5 (1.26x)</code></td><td class="center"><code>52.1 / 41.5 (1.26x)</code></td><td class="center"><code>48.8 / 37.6 (1.30x)</code></td><td class="center"><code>1.30x / 1.31x</code></td><td class="center"><code>22.6 / 17.6 (1.29x)</code><br/><span style="font-size:11px;color:var(--accent);">显式共同冲击叙事 <code>1.59x</code></span></td></tr>
-              <tr><td>匿名网格 &plusmn;5% 共同成本首月传导（涨 / 跌 / 比值）</td><td class="center"><code>27.7 / 24.9 (1.11x)</code></td><td class="center"><code>27.7 / 24.9 (1.11x)</code></td><td class="center"><code>25.9 / 22.7 (1.14x)</code></td><td class="center"><code>1.14x / 1.14x</code></td><td class="center"><code>15.4 / 13.6 (1.13x)</code><br/><span style="font-size:11px;color:var(--accent);">显式共同冲击叙事 <code>2.81x</code></span></td></tr>
-              <tr><td>6pp 非宣布学习反通胀峰谷跌幅 / 牺牲率 T60</td><td class="center"><code>1.208 pp / 0.299</code></td><td class="center"><code>1.188 pp / 0.293</code></td><td class="center"><code>1.333 pp / 0.259</code></td><td class="center"><code>1.315/1.295pp</code> (<code>0.254/0.248</code>)</td><td class="center hl-accent"><code>0.772 pp / 1.242</code> (贴近 Ball 1994)</td></tr>
+              <tr><td>Young 货币冲击累计产出乘数（36m / 60m）</td><td class="center"><code>1.538 / 1.193</code></td><td class="center"><code>1.512 / 1.172</code></td><td class="center hl-teal"><code>2.108 / 1.769</code></td><td class="center"><code>2.090 / 2.064</code> (60m <code>1.76/1.74</code>)</td><td class="center hl-accent"><code>2.191 / 1.075</code><br/><span style="font-size:11px;color:var(--teal);">在线 6 月闭环 <code>2.361 / 2.632</code></span></td></tr>
+              <tr><td>Young 货币冲击正部 / 半衰期</td><td class="center"><code>+2.713 / 2.48m</code></td><td class="center"><code>+2.668 / 2.47m</code></td><td class="center hl-teal"><code>+3.102 / 2.75m</code></td><td class="center"><code>+3.063 / +3.014</code> (<code>2.75/2.73m</code>)</td><td class="center hl-accent"><code>+4.118 / 3.82m</code><br/><span style="font-size:11px;color:var(--teal);">在线闭环 <code>+3.606 / 3.28m</code></span></td></tr>
+              <tr><td>匿名网格 &plusmn;10% 共同成本首月传导（涨 / 跌 / 比值）</td><td class="center"><code>52.2 / 41.5 (1.26x)</code></td><td class="center"><code>52.1 / 41.5 (1.26x)</code></td><td class="center"><code>48.8 / 37.6 (1.30x)</code></td><td class="center"><code>1.30x / 1.31x</code></td><td class="center"><code>22.6 / 17.6 (1.28x)</code><br/><span style="font-size:11px;color:var(--accent);">关税叙事 GE <code>68.3 / 57.5 (1.19x)</code></span></td></tr>
+              <tr><td>匿名网格 &plusmn;5% 共同成本首月传导（涨 / 跌 / 比值）</td><td class="center"><code>27.7 / 24.9 (1.11x)</code></td><td class="center"><code>27.7 / 24.9 (1.11x)</code></td><td class="center"><code>25.9 / 22.7 (1.14x)</code></td><td class="center"><code>1.14x / 1.14x</code></td><td class="center"><code>15.4 / 13.6 (1.13x)</code><br/><span style="font-size:11px;color:var(--accent);">关税叙事 GE <code>50.3 / 46.6 (1.08x)</code></span></td></tr>
+              <tr><td>6pp 非宣布学习反通胀峰谷跌幅 / 牺牲率 T60</td><td class="center"><code>1.208 pp / 0.299</code></td><td class="center"><code>1.188 pp / 0.293</code></td><td class="center"><code>1.333 pp / 0.259</code></td><td class="center"><code>1.315/1.295pp</code> (<code>0.254/0.248</code>)</td><td class="center hl-accent">代理 <code>0.772 pp / 1.242</code><br/><span style="font-size:11px;color:var(--teal);">在线 6 月闭环 <code>0.421 pp / 0.299</code></span></td></tr>
               <tr class="panel-row"><td colspan="6">Panel B：Model D 局部均衡私人信息（<code>T=4800 burn=60</code>）与修订版 C1 / C2 局部前瞻考场</td></tr>
               <tr><td>Model D (<code>rho090</code>) 季度 <math><msub><mi>&beta;</mi><mtext>CG</mtext></msub><mo>/</mo><msub><mi>&beta;</mi><mtext>ind</mtext></msub></math>（M=400）</td><td class="center"><code>+0.488 / -0.073</code></td><td class="center hl-accent"><code>+0.241 / -0.242</code></td><td class="center hl-blue"><code>+0.948 / +0.207</code></td><td class="center"><code>+0.643/-0.038</code> | <code>+0.356/-0.227</code></td><td class="center">阶段 3 面板回归待测</td></tr>
               <tr><td>Model D (<code>rho090</code>) 季度 <math><msub><mi>&beta;</mi><mtext>CG</mtext></msub><mo>/</mo><msub><mi>&beta;</mi><mtext>ind</mtext></msub></math>（T=4800）</td><td class="center"><code>+0.601 / -0.008</code></td><td class="center hl-accent"><code>+0.326 / -0.198</code></td><td class="center hl-blue"><code>+1.172 / +0.343</code></td><td class="center"><code>+0.816/+0.055</code> | <code>+0.484/-0.164</code></td><td class="center">—</td></tr>
@@ -1292,7 +1293,43 @@
           </table>
         </div>
         <div class="callout teal">
-          <strong>阶段 2 六方首版核心发现（<code>gemini-4-carbon MEDIUM</code>, 586/586 完整缓存，Batch 5 折实花 <code>$9.37</code>）</strong>：（1）零重校直接复用 RE <code>$2,117</code> 菜单成本，非目标静态矩即高度贴近美国微观数据（<code>freq=8.38%</code>、<code>|dp|=9.23%</code>、<code>frac_up=63.1%</code>、Alvarez et al. 2016 峰度 <code>1.49 &gt; RE 1.32</code>）；（2）<strong>非线性预期切换是维持正向强货币非中性的关键</strong>：单月冷静过滤（<code>0.65x</code>）叠加自身直接成本反应（&beta;<sub>c</sub>=0.30）把货币冲击半衰期推至 <code>3.82m</code>（<code>IRF36=2.191</code>、<code>V(C)=1.3081</code>，彻底消除线性近似的负尾发散），且 6pp 反通胀牺牲率 <code>1.242</code> 精准落入 Ball (1994) 实证区间；（3）<strong>重要诚实边界</strong>：在匿名静态网格下（未告知“全行业永久共同冲击”），LLM 一般均衡 &plusmn;5% 传导比仅为 <code>1.13x</code>（与 RE <code>1.11x</code> 相近），而一旦赋予“全行业永久成本变动”显式语义框架（<code>probe-revised</code>），同款模型 &plusmn;5% 非对称立刻跃升至 <code>2.81x</code>（&plusmn;10% 为 <code>1.59x</code>）——精准引出阶段 3 自然语言共同冲击与央行沟通反事实。
+          <strong>阶段 2 六方首版核心发现（<code>gemini-4-carbon MEDIUM</code>, 586/586 完整缓存，Batch 5 折实花 <code>$9.40</code>）</strong>：（1）零重校直接复用 RE <code>$2,117</code> 菜单成本，非目标静态矩即高度贴近美国微观数据（<code>freq=8.38%</code>、<code>|dp|=9.23%</code>、<code>frac_up=63.1%</code>、Alvarez et al. 2016 峰度 <code>1.49 &gt; RE 1.32</code>）；（2）<strong>非线性预期切换经在线 6 月连续记忆闭环严格验证</strong>：在线闭环与 <code>NonlinearC1Exp</code> 代理的 12m 预期平均绝对误差仅 <code>0.137 pp</code>，且在线闭环的货币非中性更稳健（<code>IRF36=2.361</code>、<code>IRF60=2.632</code>、半衰期 <code>3.28m</code>，零负尾发散）；（3）<strong>两项经在线与阶段 3 检验修正的诚实边界</strong>：第一，反通胀代理函数此前给出 <code>SR60=1.242</code> 源于借用卡尔曼极慢遗忘率（<code>K_S=0.0538</code>），真实 6 月滚动记忆下无声紧缩为 <code>0.299</code>，但央行纯措辞干预造成强烈单调分离（见「阶段 3 央行/关税叙事 GE」标签页）；第二，显式关税叙事把一般均衡首月传导提速 <code>3</code> 倍以上，同时市场出清把微观 PE 的 <code>1.71x</code> 非对称压缩回 <code>1.08x</code>。
+        </div>
+      </div>
+
+      <!-- Tab 3.1b Stage 2 Online Memory + Stage 3 Natural-Language GE Counterfactuals -->
+      <div class="tab-pane" id="r-stage3">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>实验模块与处理组（<code>gemini-4-carbon MEDIUM</code>，无噪 Young 2D GE）</th>
+                <th class="center">首月 / 关键期预期 <code>f12</code></th>
+                <th class="center">主观不确定性 SD / 传导速度</th>
+                <th class="center">宏观产出响应（峰谷跌幅 / IRF）</th>
+                <th class="center">牺牲率 <code>SR12 / 36 / 60</code> 或非对称比</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="panel-row"><td colspan="5">Panel A：阶段 2 收尾 — 货币冲击 <code>+1&sigma;<sub>&eta;</sub></code> 在线 6 月连续记忆闭环校验（<code>t=0..11</code> 逐月在线出清，对标 CS 2026 Figure A.I）</td></tr>
+              <tr><td><strong>代理函数 <code>NonlinearC1Exp</code>（阶段 2 主轨）</strong></td><td class="center"><code>t0=3.59%</code> &rarr; <code>t11=3.51%</code></td><td class="center">拟合自 <code>probe-revised</code></td><td class="center"><code>IRF36=2.191 / 60m=1.075</code> (<code>HL=3.82m</code>)</td><td class="center">正部累积 <code>+4.118</code></td></tr>
+              <tr><td><strong>在线 6 月连续记忆闭环（<code>online-mem</code>, 实花 <code>$2.46</code>）</strong></td><td class="center hl-teal"><code>t0=3.50%</code> &rarr; <code>t4=3.80%</code> &rarr; <code>t11=3.40%</code></td><td class="center hl-teal">与代理 <code>MAE = 0.137 pp</code></td><td class="center hl-teal"><code>IRF36=2.361 / 60m=2.632</code> (<code>HL=3.28m</code>)</td><td class="center hl-teal">正部 <code>+3.606</code>（零负尾过冲）</td></tr>
+              <tr class="panel-row"><td colspan="5">Panel B：阶段 3B — 央行 6pp 反通胀沟通措辞一般均衡（完全相同实际货币路径，纯自然语言干预，<code>ss_high f12=7.80%</code>）</td></tr>
+              <tr><td><strong>鹰派可信承诺（<code>hawkish</code>）</strong>：明确永久降 6pp 并坚守 <code>3.36%</code></td><td class="center hl-teal"><code>t0=5.30% / t1=3.70% / t3=3.35%</code></td><td class="center hl-teal">7 档 SD <code>1.81 pp</code>（最低）</td><td class="center hl-teal">峰谷跌幅 <code>0.048 pp</code>（<strong>-88.6%</strong>）</td><td class="center hl-teal"><code>0.202 / 0.245 / 0.217</code></td></tr>
+              <tr><td><strong>无声紧缩（<code>silent</code>）</strong>：<code>upcoming_event = "none."</code></td><td class="center"><code>t0=7.15% / t1=5.75% / t3=3.55%</code></td><td class="center">7 档 SD <code>2.10 pp</code></td><td class="center">峰谷跌幅 <code>0.421 pp</code>（基准）</td><td class="center"><code>0.262 / 0.327 / 0.299</code></td></tr>
+              <tr><td><strong>渐进模糊表态（<code>ambiguous</code>）</strong>：希望缓和、顾及增长、无承诺</td><td class="center hl-accent"><code>t0=8.60% / t1=6.35% / t3=3.75%</code></td><td class="center hl-accent">7 档 SD <code>2.16 pp</code>（最高）</td><td class="center hl-accent">峰谷跌幅 <code>0.627 pp</code>（<strong>恶化 +48.9%</strong>）</td><td class="center hl-accent"><code>0.292 / 0.371 / 0.344</code></td></tr>
+              <tr class="panel-row"><td colspan="5">Panel C：阶段 3A — 显式关税/永久性共同成本叙事三层分解（<code>s<sub>m</sub>=0.70</code>，215/216 缓存，Batch+补齐约 <code>$4.80</code>，剩余缺口一致 GE 出清）</td></tr>
+              <tr><td><strong>1. 局部均衡 PE（<code>Q*</code> 加权，固定 <code>P</code>，直接成本 <code>0.3&tau;</code> + 关税叙事）</strong></td><td class="center">固定 <code>3.36%</code></td><td class="center"><code>+5%/-5%</code>: <code>61.4 / 35.8%</code><br/><code>+10%/-10%</code>: <code>49.9 / 36.7%</code></td><td class="center">单企明显向下刚性（<code>+5%</code> 降价推迟至 <code>+14%</code>）</td><td class="center hl-accent"><strong>&plusmn;5% = <code>1.71x</code></strong> / &plusmn;10% = <code>1.36x</code><br/><span style="font-size:11px;">(全成本 <code>probe-revised</code> 达 <code>2.81x</code>)</span></td></tr>
+              <tr><td><strong>2. 匿名静态网格 GE（无关税叙事，仅数字状态出清）</strong></td><td class="center">固定 <code>3.36%</code></td><td class="center"><code>+5%/-5% h0</code>: <code>15.4 / 13.6%</code><br/><code>+10%/-10% h0</code>: <code>22.6 / 17.6%</code></td><td class="center"><code>h3</code> 仅传导 <code>42.8 / 38.3%</code>（迟缓）</td><td class="center">&plusmn;5% = <code>1.13x</code> / &plusmn;10% = <code>1.28x</code></td></tr>
+              <tr><td><strong>3. 显式关税叙事一致 GE（剩余未传导比例 <code>rem(&pi;)</code> 闭环出清）</strong></td><td class="center">固定 <code>3.36%</code> + 叙事</td><td class="center hl-teal"><code>+5%/-5% h0</code>: <strong><code>50.3 / 46.6%</code></strong><br/><code>+10%/-10% h0</code>: <strong><code>68.3 / 57.5%</code></strong></td><td class="center hl-teal"><strong>首月传导提速 3.0–3.3 倍</strong>；<code>h3</code> 达 <code>84.9 / 80.3%</code>；<code>h35</code> 精确收敛 <code>100.0%</code></td><td class="center hl-blue">&plusmn;5% = <code>1.08x</code> / &plusmn;10% = <code>1.19x</code><br/><span style="font-size:11px;">（GE 市场出清压缩微观 <code>1.71x</code> 非对称）</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout blue">
+          <strong>阶段 3 核心理论贡献（纯参数化宏观模型无法触达的三大发现）</strong>：<br/>
+          1. <strong>央行模糊表态比沉默更差（Communication Backfire）</strong>：在完全相同的 6pp 紧缩路径下，鹰派可信承诺将产出峰谷回落压低 <code>88.6%</code>（<code>0.421 &rarr; 0.048 pp</code>）并压低 7 档主观不确定性（<code>1.81 pp</code>）；相反，强调“谨慎、顾及增长、无明确承诺”的渐进模糊表态反而把首月通胀预期推高至 <code>8.60%</code>（高于无声紧缩的 <code>7.15%</code>），使衰退跌幅恶化 <code>48.9%</code>（<code>0.627 pp</code>）。<br/>
+          2. <strong>关税叙事将宏观首月传导提速 3 倍，但 GE 出清会压缩微观非对称</strong>：完全相同的 <code>gemini-4-carbon</code> 模型，在局部均衡 PE（固定总物价）对 <code>&plusmn;5%</code> 关税叙事呈现强烈向下刚性（<code>61.4% vs 35.8% = 1.71x</code>）；接入 <code>s<sub>m</sub>=0.70</code> 匿名网格 GE 时传导塌缩至迟缓的 <code>15.4%</code>；加入显式关税叙事并用剩余缺口 <code>rem(&pi;)</code> 一致出清后，战略互补协调把首月传导猛增 <code>3.27</code> 倍至 <code>50.3%</code>（<code>+10%</code> 由 <code>22.6%</code> 跃升至 <code>68.3%</code>，<code>h35=100.0%</code>），而价格指数更快跳升自动缩减剩余未传导缺口，把微观 <code>1.71x</code> 非对称内生压缩回 <code>1.08x</code>——为“微观问卷强非对称 vs 宏观总物价弱非对称”的实证鸿沟提供了全新一般均衡机制解释。<br/>
+          3. <strong>在线 6 月连续记忆闭环验证</strong>：沿真实内生出清路径逐月询问 LLM，货币冲击预期曲线与 <code>NonlinearC1Exp</code> 高度贴合（<code>MAE=0.137 pp</code>，<code>IRF36=2.361</code>），同时诚实纠偏了反通胀代理的遗忘速度偏差（<code>SR60: 1.242 &rarr; 0.299</code>）。
         </div>
       </div>
 
@@ -1902,28 +1939,28 @@ const STAGES = [
     ]
   },
   {
-    id: 3, code: "STAGE 2", title: "六方动态一般均衡赛马", pct: 90, badge: "Carbon 首版完成", cls: "b-done",
-    desc: "已通过 Google 官方 Batch API（5 折）完成顶配旗舰 gemini-4-carbon (MEDIUM) 完整 586/586 二维策略网格与 β_c 采样（实花 $9.37），并在二维无噪 Young 引擎跑出首份六方动态一般均衡赛马总表；余约 $7.6 余额待做在线 6 月连续记忆交叉核验与阶段 3 政策叙事。",
+    id: 3, code: "STAGE 2", title: "六方动态一般均衡赛马", pct: 100, badge: "全量完赛", cls: "b-done",
+    desc: "已通过 Google 官方 Batch API（5 折）完成顶配旗舰 gemini-4-carbon (MEDIUM) 完整 586/586 二维策略网格与 β_c 采样（实花 $9.40），并在二维无噪 Young 引擎跑出完整六方动态一般均衡总表，且通过 12 个月在线连续记忆闭环回测校验（MAE=0.137pp，IRF36=2.361 / 60m=2.632）。",
     items: [
       { s: "done", t: "门槛 2（已完成）：双机全分辨率封版 Diag+Cog (0.5, 0.85) 与 (1.0, 0.85)，独立子代理审计 PASS" },
       { s: "done", t: "门槛 1（双旗舰复测 PASS）：prompts.py 信息对称修订在 carbon MEDIUM ($2.80) 与 hydrogen MEDIUM ($2.00) 上一致复现“单月冷静 0.62–0.67x → 连涨外推 1.15–1.50x”非线性机制，彻底删除 L115 后 ±5% 仍维持 2.81x–4.00x" },
       { s: "done", t: "门槛 3（零 API 验收 PASS）：sim_harness.py 升级二维 Ss 水平插值无噪 Young 出清 + 在线 6 月预期模块，RE-Grid-2D 稳态 |dp|=8.78%、Kurt=1.32、V(C)=0.6686、max_err=1.98e-8" },
-      { s: "done", t: "主赛马首版落盘：gemini-4-carbon (MEDIUM) 586/586 完整网格（$9.37）跑齐六方一般均衡，零重校命中 freq=8.38%、|dp|=9.23%、Kurt=1.49、IRF36=2.191（HL=3.82m）、反通胀 SR60=1.242" }
+      { s: "done", t: "主赛马与在线闭环完赛：586/586 网格（$9.40）零重校命中 freq=8.38%、|dp|=9.23%、Kurt=1.49；12m 在线连续记忆闭环校验 MAE=0.137pp、IRF36=2.361 / 60m=2.632（HL=3.28m）" }
     ]
   },
   {
-    id: 4, code: "STAGE 3", title: "跨家族池化与自然语言反事实", pct: 0, badge: "规划完成", cls: "b-ready",
-    desc: "在外部实证锚定文本响应量级后，扩展多前沿大模型家族池化与在线带记忆多主体一般均衡模拟，运行央行反通胀沟通措辞与关税共同冲击叙事反事实并定稿论文。",
+    id: 4, code: "STAGE 3", title: "自然语言反事实与跨家族收尾", pct: 70, badge: "核心反事实落盘", cls: "b-run",
+    desc: "已完成核心自然语言一般均衡反事实（央行 6pp 反通胀沟通三组闭环 GE + 显式关税叙事三层 PE/GE 分解，合计实花 ~$7.26，原 $17 预算剩余 ~$0.34）；待补充跨家族模型池化与论文图表终稿。",
     items: [
-      { s: "todo", t: "引入多款冻结前沿模型家族等权池化，核查跨模型方向一致性与横截面异质性" },
-      { s: "todo", t: "先用 CGK (2018) 公开信息更新权重与历史税率非对称传导锚定文本响应弹性" },
-      { s: "todo", t: "运行 s_m=0.70 在线多主体一般均衡反事实：央行反通胀措辞对比 + 关税宣布与共同冲击框架对照" },
-      { s: "todo", t: "完成三模板抗 Nagel 稳健性附录、全套图表与复现包整理" }
+      { s: "done", t: "阶段 3B 央行反通胀沟通 GE（$2.46 含在线校验）：鹰派可信承诺将产出峰谷跌幅压低 88.6%（0.421→0.048pp），渐进模糊表态反使首月预期升至 8.60% 并使衰退恶化 48.9%（0.627pp）" },
+      { s: "done", t: "阶段 3A 显式关税叙事 GE（Batch 5 折 ~$4.80，215/216 缓存）：揭示 PE 强非对称（±5% 1.71x）→ 匿名 GE 迟缓（15.4%）→ 关税叙事一致 GE 提速 3.27 倍（50.3%/68.3%，h35=100.0%）且 GE 出清压缩非对称至 1.08x" },
+      { s: "todo", t: "（后续加值）引入第二/第三前沿大模型家族做等权池化与 CGK (2018) 公开信息更新弹性外部锚定" },
+      { s: "todo", t: "完成三模板抗 Nagel 稳健性附录、论文发表级图表与完整复现包整理" }
     ]
   }
 ];
 
-let activeStage = 3;
+let activeStage = 4;
 function renderStages() {
   const grid = document.getElementById("stageGrid");
   grid.innerHTML = STAGES.map(s => `

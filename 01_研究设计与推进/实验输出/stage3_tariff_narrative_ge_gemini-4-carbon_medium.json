@@ -1,0 +1,212 @@
+{
+  "meta": {
+    "timestamp": "2026-12-20 19:50:48",
+    "model": "gemini-4-carbon",
+    "thinking_level": "MEDIUM",
+    "menu_cost_usd": 2117.0,
+    "grid_shape": [
+      4,
+      3,
+      9
+    ],
+    "reps": 2,
+    "ok_rate": 0.9953703703703703,
+    "use_batch_api": true,
+    "actual_spend_note": "Batch API 207 calls ($4.3521) + 9 direct backfill (~$0.45) = ~$4.80 total",
+    "api_stats": {
+      "cache_hits": 0,
+      "api_calls": 0,
+      "errors": 0,
+      "prompt_tokens": 0,
+      "cached_tokens": 0,
+      "output_tokens": 0,
+      "thoughts_tokens": 0,
+      "est_cost_usd": 0.0
+    },
+    "elapsed_s": 3.1
+  },
+  "tariff_ss_params": {
+    "+10%": {
+      "sL_list": [
+        -0.08,
+        -0.03,
+        -0.03
+      ],
+      "sU_list": [
+        0.14,
+        0.14,
+        0.17
+      ],
+      "gu_list": [
+        0.005,
+        0.045,
+        0.0825
+      ],
+      "gd_list": [
+        0.045,
+        0.0575,
+        0.1
+      ]
+    },
+    "-10%": {
+      "sL_list": [
+        -0.17,
+        -0.12,
+        -0.08
+      ],
+      "sU_list": [
+        0.08,
+        0.03,
+        0.08
+      ],
+      "gu_list": [
+        -0.1,
+        -0.045,
+        0.005
+      ],
+      "gd_list": [
+        -0.03,
+        -0.0325,
+        0.04
+      ]
+    },
+    "+5%": {
+      "sL_list": [
+        -0.08,
+        -0.03,
+        -0.03
+      ],
+      "sU_list": [
+        0.08,
+        0.12,
+        0.17
+      ],
+      "gu_list": [
+        -0.02,
+        0.045,
+        0.0575
+      ],
+      "gd_list": [
+        -0.005,
+        0.045,
+        0.1
+      ]
+    },
+    "-5%": {
+      "sL_list": [
+        -0.12,
+        -0.08,
+        -0.08
+      ],
+      "sU_list": [
+        0.06,
+        0.03,
+        0.08
+      ],
+      "gu_list": [
+        -0.0775,
+        0.005,
+        0.03
+      ],
+      "gd_list": [
+        -0.045,
+        0.0,
+        0.04
+      ]
+    }
+  },
+  "tariff_narrative_pe_qstar": {
+    "+10%": {
+      "mean_dp_pct": 4.99,
+      "pt_of_tau_pct": 49.94,
+      "freq_pct": 44.24
+    },
+    "-10%": {
+      "mean_dp_pct": -3.67,
+      "pt_of_tau_pct": 36.74,
+      "freq_pct": 41.5
+    },
+    "+5%": {
+      "mean_dp_pct": 3.07,
+      "pt_of_tau_pct": 61.37,
+      "freq_pct": 31.11
+    },
+    "-5%": {
+      "mean_dp_pct": -1.79,
+      "pt_of_tau_pct": 35.83,
+      "freq_pct": 31.38
+    },
+    "asym_10pct": 1.359,
+    "asym_5pct": 1.713
+  },
+  "anonymous_grid_ge": {
+    "+10%": {
+      "pt_h0_pct": 22.62,
+      "pt_h3_pct": 55.48,
+      "pt_h11_pct": 88.21
+    },
+    "-10%": {
+      "pt_h0_pct": 17.6,
+      "pt_h3_pct": 43.56,
+      "pt_h11_pct": 74.55
+    },
+    "+5%": {
+      "pt_h0_pct": 15.44,
+      "pt_h3_pct": 42.81,
+      "pt_h11_pct": 80.78
+    },
+    "-5%": {
+      "pt_h0_pct": 13.64,
+      "pt_h3_pct": 38.3,
+      "pt_h11_pct": 71.73
+    },
+    "asym_10pct_h0": 1.285,
+    "asym_5pct_h0": 1.132
+  },
+  "tariff_narrative_ge_consistent": {
+    "+10%": {
+      "pt_h0_pct": 68.3,
+      "pt_h1_pct": 82.43,
+      "pt_h3_pct": 94.09,
+      "pt_h6_pct": 99.19,
+      "pt_h11_pct": 100.53,
+      "pt_h35_pct": 100.01,
+      "freq_h0_pct": 59.15,
+      "max_clear_err": 5.8464109241772915e-06
+    },
+    "-10%": {
+      "pt_h0_pct": 57.47,
+      "pt_h1_pct": 70.71,
+      "pt_h3_pct": 84.66,
+      "pt_h6_pct": 93.42,
+      "pt_h11_pct": 98.11,
+      "pt_h35_pct": 100.16,
+      "freq_h0_pct": 55.43,
+      "max_clear_err": 6.01679604408574e-09
+    },
+    "+5%": {
+      "pt_h0_pct": 50.34,
+      "pt_h1_pct": 67.25,
+      "pt_h3_pct": 84.92,
+      "pt_h6_pct": 95.58,
+      "pt_h11_pct": 100.5,
+      "pt_h35_pct": 99.96,
+      "freq_h0_pct": 28.29,
+      "max_clear_err": 2.049732865029298e-08
+    },
+    "-5%": {
+      "pt_h0_pct": 46.59,
+      "pt_h1_pct": 62.78,
+      "pt_h3_pct": 80.3,
+      "pt_h6_pct": 91.32,
+      "pt_h11_pct": 97.34,
+      "pt_h35_pct": 100.23,
+      "freq_h0_pct": 29.59,
+      "max_clear_err": 1.6485665018875645e-08
+    },
+    "asym_10pct_h0": 1.188,
+    "asym_5pct_h0": 1.08,
+    "asym_10pct_h3": 1.111,
+    "asym_5pct_h3": 1.058
+  }
+}
