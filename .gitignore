@@ -33,3 +33,4 @@ desktop.ini
 # Dual-PC intermediate shard outputs & raw LLM API response caches
 01_研究设计与推进/实验输出/out_*/
 01_研究设计与推进/实验输出/llm_cache/
+01_研究设计与推进/99_探索性实验与归档/**/llm_cache/

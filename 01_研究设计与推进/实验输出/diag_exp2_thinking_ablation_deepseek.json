@@ -1,0 +1,212 @@
+{
+  "meta": {
+    "timestamp": "2026-12-20 22:41:10",
+    "elapsed_s": 238.6
+  },
+  "variants": {
+    "deepseek-v4-pro_none": {
+      "model": "deepseek-v4-pro",
+      "thinking_level": "NONE",
+      "c1_slopes": {
+        "1m_mean": 0.17,
+        "up_run_mean": 2.22,
+        "dn_run": 0.78,
+        "all": {
+          "base_flat": null,
+          "one_shock_+0.6": 0.0,
+          "one_shock_+1.2": 0.0,
+          "one_shock_-0.6": 0.5,
+          "two_shocks_+0.6": 2.07,
+          "three_shocks_+0.6": 2.31,
+          "two_shocks_-0.6": 0.78,
+          "three_shocks_+1.0": 2.27
+        }
+      },
+      "mod_b_clean": {
+        "pt": {
+          "+10%": 93.3,
+          "-10%": -16.7,
+          "+5%": 100.0,
+          "-5%": 86.7
+        },
+        "asym_10pct": 933333.33,
+        "asym_5pct": 1.15
+      },
+      "ss_at_336": {
+        "sL": [
+          -0.025,
+          -0.11,
+          -0.025
+        ],
+        "sU": [
+          0.03,
+          0.13,
+          0.03
+        ]
+      },
+      "young_steady": {
+        "freq_pct": 18.94,
+        "abs_dp_pct": 9.72,
+        "frac_up_pct": 61.2,
+        "kurt": 1.59,
+        "var_c_x1e4": 0.8499
+      },
+      "young_irf": {
+        "h0_pct": 66.8,
+        "cum_36m": 2.577,
+        "cum_pos": 2.578,
+        "hl_months": 2.31
+      },
+      "anon_ge_asym": {
+        "asym_10": 1.66,
+        "asym_5": 1.42
+      },
+      "api_stats": {
+        "cache_hits": 106,
+        "api_calls": 0,
+        "errors": 0,
+        "prompt_tokens": 0,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "thoughts_tokens": 0,
+        "est_cost_usd": 0.0
+      }
+    },
+    "deepseek-flash_none": {
+      "model": "deepseek-flash",
+      "thinking_level": "NONE",
+      "c1_slopes": {
+        "1m_mean": 0.14,
+        "up_run_mean": 1.25,
+        "dn_run": -0.0,
+        "all": {
+          "base_flat": null,
+          "one_shock_+0.6": 0.17,
+          "one_shock_+1.2": 0.25,
+          "one_shock_-0.6": -0.0,
+          "two_shocks_+0.6": 0.35,
+          "three_shocks_+0.6": 1.12,
+          "two_shocks_-0.6": -0.0,
+          "three_shocks_+1.0": 2.27
+        }
+      },
+      "mod_b_clean": {
+        "pt": {
+          "+10%": 116.7,
+          "-10%": -90.0,
+          "+5%": 116.7,
+          "-5%": -126.7
+        },
+        "asym_10pct": 1166666.67,
+        "asym_5pct": 1166666.67
+      },
+      "ss_at_336": {
+        "sL": [
+          -0.125,
+          -0.0125,
+          -0.14
+        ],
+        "sU": [
+          0.015,
+          0.045,
+          0.13
+        ]
+      },
+      "young_steady": {
+        "freq_pct": 12.46,
+        "abs_dp_pct": 6.67,
+        "frac_up_pct": 69.2,
+        "kurt": 2.47,
+        "var_c_x1e4": 0.545
+      },
+      "young_irf": {
+        "h0_pct": 54.0,
+        "cum_36m": 1.229,
+        "cum_pos": 1.47,
+        "hl_months": 1.24
+      },
+      "anon_ge_asym": {
+        "asym_10": 0.76,
+        "asym_5": 1.31
+      },
+      "api_stats": {
+        "cache_hits": 106,
+        "api_calls": 0,
+        "errors": 0,
+        "prompt_tokens": 0,
+        "cached_tokens": 0,
+        "output_tokens": 0,
+        "thoughts_tokens": 0,
+        "est_cost_usd": 0.0
+      }
+    },
+    "deepseek-flash_medium": {
+      "model": "deepseek-flash",
+      "thinking_level": "MEDIUM",
+      "c1_slopes": {
+        "1m_mean": 0.0,
+        "up_run_mean": 1.49,
+        "dn_run": 0.26,
+        "all": {
+          "base_flat": null,
+          "one_shock_+0.6": 0.0,
+          "one_shock_+1.2": 0.0,
+          "one_shock_-0.6": -0.0,
+          "two_shocks_+0.6": 1.21,
+          "three_shocks_+0.6": 1.72,
+          "two_shocks_-0.6": 0.26,
+          "three_shocks_+1.0": 1.53
+        }
+      },
+      "mod_b_clean": {
+        "pt": {
+          "+10%": 116.7,
+          "-10%": 86.7,
+          "+5%": 130.0,
+          "-5%": 40.0
+        },
+        "asym_10pct": 1.35,
+        "asym_5pct": 3.25
+      },
+      "ss_at_336": {
+        "sL": [
+          -0.1,
+          -0.025,
+          -0.025
+        ],
+        "sU": [
+          0.03,
+          0.045,
+          0.13
+        ]
+      },
+      "young_steady": {
+        "freq_pct": 17.45,
+        "abs_dp_pct": 5.7,
+        "frac_up_pct": 65.5,
+        "kurt": 1.83,
+        "var_c_x1e4": 0.6641
+      },
+      "young_irf": {
+        "h0_pct": 69.0,
+        "cum_36m": 2.288,
+        "cum_pos": 2.292,
+        "hl_months": 1.92
+      },
+      "anon_ge_asym": {
+        "asym_10": 0.83,
+        "asym_5": 1.06
+      },
+      "api_stats": {
+        "cache_hits": 104,
+        "api_calls": 2,
+        "errors": 0,
+        "prompt_tokens": 3206,
+        "cached_tokens": 2816,
+        "output_tokens": 22199,
+        "thoughts_tokens": 22168,
+        "est_cost_usd": 0.0134
+      }
+    }
+  }
+}

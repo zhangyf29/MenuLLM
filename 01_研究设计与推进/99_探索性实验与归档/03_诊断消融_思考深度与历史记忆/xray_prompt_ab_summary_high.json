@@ -1,0 +1,470 @@
+{
+  "generated_at": "2026-12-21 21:57:43",
+  "model": "deepseek-v4-pro",
+  "thinking_level": "HIGH",
+  "menu_cost_usd": 2117.0,
+  "note": "Archived X-ray prompt A/B diagnostic runs; full verbatim reasoning_text and raw_response preserved in corresponding llm_cache/*.jsonl files.",
+  "experiments": {
+    "v1_xray_4cells": {
+      "cache_file": "01_研究设计与推进\\实验输出\\llm_cache\\xray_pricing_reasoning_high.jsonl",
+      "description": "Current prompts.py neutral_acct=True (CS2026 opening + precomputed -5.0% gap, no non-lock rule)",
+      "n_calls": 4,
+      "n_ok": 4,
+      "total_thoughts_tokens": 70085,
+      "avg_thoughts_tokens": 17521.2,
+      "total_est_cost_usd": 0.1391,
+      "cells": {
+        "f336_a0_g-005": [
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 6,
+            "thoughts_tokens": 8687,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ],
+        "f600_a-006_g-005": [
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 10220,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ],
+        "f1000_a0_g-005": [
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 10,
+            "thoughts_tokens": 10275,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ],
+        "f1000_a+012_g-005": [
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 15,
+            "thoughts_tokens": 40903,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ]
+      },
+      "prompt_tokens": 6698,
+      "cached_tokens": 6656,
+      "output_tokens": 70153
+    },
+    "v2_maxprofit_ces": {
+      "cache_file": "01_研究设计与推进\\实验输出\\llm_cache\\xray_opt_v2_ab_high.jsonl",
+      "description": "REJECTED vs CS2026: replaced opening with maximize long-run profits + explicit CES formula + non-lock + no -5.0% gap",
+      "n_calls": 12,
+      "n_ok": 12,
+      "total_thoughts_tokens": 442740,
+      "avg_thoughts_tokens": 36895.0,
+      "total_est_cost_usd": 0.8899,
+      "cells": {
+        "v2_modB_minus5": [
+          {
+            "rep_idx": 1,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 16721,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          },
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 31066,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ],
+        "v2_f1000_a0_g-005": [
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 10,
+            "thoughts_tokens": 20327,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          },
+          {
+            "rep_idx": 1,
+            "ok": true,
+            "dp": 10,
+            "thoughts_tokens": 22695,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ],
+        "v2_f336_a0_g-005": [
+          {
+            "rep_idx": 1,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 33041,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          },
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 42078,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ],
+        "v2_modB_plus5": [
+          {
+            "rep_idx": 1,
+            "ok": true,
+            "dp": 10,
+            "thoughts_tokens": 43731,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          },
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 10,
+            "thoughts_tokens": 42669,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ],
+        "v2_f336_a0_g-009": [
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 15,
+            "thoughts_tokens": 46159,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          },
+          {
+            "rep_idx": 1,
+            "ok": true,
+            "dp": 10,
+            "thoughts_tokens": 45361,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ],
+        "v2_f1000_a+12_g-05": [
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 64487,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          },
+          {
+            "rep_idx": 1,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 34405,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ]
+      },
+      "prompt_tokens": 21112,
+      "cached_tokens": 1664,
+      "output_tokens": 442957
+    },
+    "v2b_noformula_nomax": {
+      "cache_file": "01_研究设计与推进\\实验输出\\llm_cache\\xray_opt_v2b_ab_high.jsonl",
+      "description": "REJECTED vs CS2026: removed CS2026 opening (first-person neutral), kept non-lock + no -5.0% gap",
+      "n_calls": 12,
+      "n_ok": 12,
+      "total_thoughts_tokens": 313769,
+      "avg_thoughts_tokens": 26147.4,
+      "total_est_cost_usd": 0.6343,
+      "cells": {
+        "v2b_modB_plus5": [
+          {
+            "rep_idx": 1,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 1738,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          },
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 51464,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ],
+        "v2b_f1000_a+12_g-05": [
+          {
+            "rep_idx": 1,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 6841,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          },
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 28718,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ],
+        "v2b_f336_a0_g-009": [
+          {
+            "rep_idx": 1,
+            "ok": true,
+            "dp": 10,
+            "thoughts_tokens": 11803,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          },
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 10,
+            "thoughts_tokens": 18524,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ],
+        "v2b_modB_minus5": [
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 12689,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          },
+          {
+            "rep_idx": 1,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 13938,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ],
+        "v2b_f1000_a0_g-005": [
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 10,
+            "thoughts_tokens": 29346,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          },
+          {
+            "rep_idx": 1,
+            "ok": true,
+            "dp": 10,
+            "thoughts_tokens": 46052,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ],
+        "v2b_f336_a0_g-005": [
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 57158,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          },
+          {
+            "rep_idx": 1,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 35498,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ]
+      },
+      "prompt_tokens": 20848,
+      "cached_tokens": 1664,
+      "output_tokens": 313959
+    },
+    "v3_cs2026_strict": {
+      "cache_file": "01_研究设计与推进\\实验输出\\llm_cache\\xray_opt_v3_cs2026_high.jsonl",
+      "description": "STRICTLY CS2026-COMPLIANT: 100% verbatim CS2026 Appendix A.1 opening + ONLY truthful monthly non-lock rule + raw ledger without precomputed -5.0% gap",
+      "n_calls": 12,
+      "n_ok": 12,
+      "total_thoughts_tokens": 213534,
+      "avg_thoughts_tokens": 17794.5,
+      "total_est_cost_usd": 0.4361,
+      "cells": {
+        "v3_f336_a0_g-009": [
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 1368,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          },
+          {
+            "rep_idx": 1,
+            "ok": true,
+            "dp": 10,
+            "thoughts_tokens": 18009,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ],
+        "v3_modB_minus5": [
+          {
+            "rep_idx": 1,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 1837,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          },
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 10730,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ],
+        "v3_f336_a0_g-005": [
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 3417,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          },
+          {
+            "rep_idx": 1,
+            "ok": true,
+            "dp": 6,
+            "thoughts_tokens": 11161,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ],
+        "v3_modB_plus5": [
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 0,
+            "thoughts_tokens": 5479,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          },
+          {
+            "rep_idx": 1,
+            "ok": true,
+            "dp": 6,
+            "thoughts_tokens": 29614,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ],
+        "v3_f1000_a0_g-005": [
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 6,
+            "thoughts_tokens": 10526,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          },
+          {
+            "rep_idx": 1,
+            "ok": true,
+            "dp": 10,
+            "thoughts_tokens": 34699,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ],
+        "v3_f1000_a+12_g-05": [
+          {
+            "rep_idx": 1,
+            "ok": true,
+            "dp": 10,
+            "thoughts_tokens": 46136,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          },
+          {
+            "rep_idx": 0,
+            "ok": true,
+            "dp": 6,
+            "thoughts_tokens": 40558,
+            "finish_reason": "stop",
+            "has_reasoning_text": true,
+            "has_raw_response": true
+          }
+        ]
+      },
+      "prompt_tokens": 21220,
+      "cached_tokens": 1664,
+      "output_tokens": 213720
+    }
+  },
+  "total_xray_cost_usd": 2.0994
+}

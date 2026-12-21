@@ -130,7 +130,7 @@ class CachedGeminiClient:
                 raise RuntimeError("Missing valid GEMINI_API_KEY in .env")
             self.base_url = kv.get("GEMINI_BASE_URL", "").rstrip("/")
             self.proxy_url = _detect_local_proxy(kv)
-        self.timeout = max(timeout, 180) if self.provider == "deepseek" else timeout
+        self.timeout = max(timeout, 480) if self.provider == "deepseek" else timeout
         self.max_retries = max_retries
 
         if self.proxy_url:
@@ -218,20 +218,21 @@ class CachedGeminiClient:
         payload = json.dumps(obj, sort_keys=True, ensure_ascii=False)
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
-    def _call_remote(self, req: LLMRequest) -> Tuple[str, int, int, int, int]:
+    def _call_remote(self, req: LLMRequest) -> Tuple[str, int, int, int, int, str, str, Dict[str, Any], Dict[str, Any]]:
         if self.base_url:
             url = (
                 self.base_url
                 if self.base_url.endswith("/chat/completions")
                 else f"{self.base_url}/chat/completions"
             )
+            ds_max_tok = 65536 if (req.thinking_level or "LOW").upper() in ("HIGH", "MAX") else 16384
             body: Dict[str, Any] = {
                 "model": self.model,
                 "messages": [
                     {"role": "system", "content": req.system_prompt},
                     {"role": "user", "content": req.user_prompt},
                 ],
-                "max_tokens": max(req.max_output_tokens, 16384) if self.provider == "deepseek" else req.max_output_tokens,
+                "max_tokens": max(req.max_output_tokens, ds_max_tok) if self.provider == "deepseek" else req.max_output_tokens,
                 "response_format": {"type": "json_object"},
             }
             if self.provider == "deepseek":
@@ -254,20 +255,34 @@ class CachedGeminiClient:
             )
             with self.opener.open(http_req, timeout=self.timeout) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
-            msg = data["choices"][0]["message"]
+            choice0 = data["choices"][0]
+            msg = choice0["message"]
             text = msg.get("content") or ""
+            reasoning_text = msg.get("reasoning_content") or msg.get("reasoning") or ""
+            finish_reason = str(choice0.get("finish_reason") or "")
             usage = data.get("usage", {})
             c_det = usage.get("completion_tokens_details") or {}
             p_det = usage.get("prompt_tokens_details") or {}
             cached_tok = int(
                 usage.get("prompt_cache_hit_tokens", 0) or p_det.get("cached_tokens", 0)
             )
+            req_params = {
+                "max_tokens": body.get("max_tokens"),
+                "thinking": body.get("thinking"),
+                "reasoning_effort": body.get("reasoning_effort"),
+                "temperature": body.get("temperature"),
+                "thinking_level": req.thinking_level,
+            }
             return (
                 text,
                 int(usage.get("prompt_tokens", 0)),
                 int(usage.get("completion_tokens", 0)),
                 int(c_det.get("reasoning_tokens", 0)),
                 cached_tok,
+                reasoning_text,
+                finish_reason,
+                req_params,
+                data,
             )
 
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
@@ -295,17 +310,30 @@ class CachedGeminiClient:
         cands = data.get("candidates", [])
         if not cands:
             raise RuntimeError(f"Empty candidates: {str(data)[:200]}")
-        parts = cands[0].get("content", {}).get("parts", [])
+        cand0 = cands[0]
+        parts = cand0.get("content", {}).get("parts", [])
         text = "".join(pt.get("text", "") for pt in parts if not pt.get("thought") and "text" in pt)
+        reasoning_text = "".join(pt.get("text", "") for pt in parts if pt.get("thought") and "text" in pt)
+        finish_reason = str(cand0.get("finishReason") or "")
         if not text:
             text = "".join(pt.get("text", "") for pt in parts if "text" in pt)
         usage = data.get("usageMetadata", {})
+        req_params = {
+            "maxOutputTokens": gen_cfg.get("maxOutputTokens"),
+            "temperature": gen_cfg.get("temperature"),
+            "thinkingConfig": gen_cfg.get("thinkingConfig"),
+            "thinking_level": req.thinking_level,
+        }
         return (
             text,
             int(usage.get("promptTokenCount", 0)),
             int(usage.get("candidatesTokenCount", 0)),
             int(usage.get("thoughtsTokenCount", 0)),
             int(usage.get("cachedContentTokenCount", 0)),
+            reasoning_text,
+            finish_reason,
+            req_params,
+            data,
         )
 
     def query_one(
@@ -324,7 +352,7 @@ class CachedGeminiClient:
         for attempt in range(self.max_retries):
             t0 = time.perf_counter()
             try:
-                raw_text, p_tok, o_tok, th_tok, cache_tok = self._call_remote(req)
+                raw_text, p_tok, o_tok, th_tok, cache_tok, reasoning_text, finish_reason, req_params, raw_response = self._call_remote(req)
                 parsed = extract_json_object(raw_text)
                 valid = (parsed is not None) and (validator(parsed) if validator else True)
                 if not valid:
@@ -340,6 +368,10 @@ class CachedGeminiClient:
                     "ok": bool(valid),
                     "parsed": parsed,
                     "raw_text": raw_text,
+                    "reasoning_text": reasoning_text,
+                    "finish_reason": finish_reason,
+                    "request_params": req_params,
+                    "raw_response": raw_response,
                     "prompt_tokens": p_tok,
                     "cached_tokens": cache_tok,
                     "output_tokens": o_tok,
@@ -449,17 +481,30 @@ class CachedGeminiClient:
         cands = data.get("candidates", [])
         if not cands:
             raise RuntimeError(f"Empty candidates: {str(data)[:200]}")
-        parts = cands[0].get("content", {}).get("parts", [])
+        cand0 = cands[0]
+        parts = cand0.get("content", {}).get("parts", [])
         text = "".join(pt.get("text", "") for pt in parts if not pt.get("thought") and "text" in pt)
+        reasoning_text = "".join(pt.get("text", "") for pt in parts if pt.get("thought") and "text" in pt)
+        finish_reason = str(cand0.get("finishReason") or "")
         if not text:
             text = "".join(pt.get("text", "") for pt in parts if "text" in pt)
         usage = data.get("usageMetadata", {})
+        req_params = {
+            "maxOutputTokens": gen_cfg.get("maxOutputTokens"),
+            "temperature": gen_cfg.get("temperature"),
+            "thinkingConfig": gen_cfg.get("thinkingConfig"),
+            "thinking_level": req.thinking_level,
+        }
         return (
             text,
             int(usage.get("promptTokenCount", 0)),
             int(usage.get("candidatesTokenCount", 0)),
             int(usage.get("thoughtsTokenCount", 0)),
             int(usage.get("cachedContentTokenCount", 0)),
+            reasoning_text,
+            finish_reason,
+            req_params,
+            data,
         )
 
     def submit_batch_api(

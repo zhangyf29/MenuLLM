@@ -1,0 +1,156 @@
+{
+  "meta": {
+    "timestamp": "2026-12-21 03:17:29",
+    "model": "deepseek-v4-pro",
+    "thinking_level": "MEDIUM",
+    "menu_cost_usd": 8200.0,
+    "ok_rate": 1.0,
+    "api_stats": {
+      "cache_hits": 0,
+      "api_calls": 162,
+      "errors": 0,
+      "prompt_tokens": 257364,
+      "cached_tokens": 229632,
+      "output_tokens": 1043251,
+      "thoughts_tokens": 1040274,
+      "est_cost_usd": 2.089
+    },
+    "elapsed_s": 636.7
+  },
+  "base_pe_steady": {
+    "dp_base_monthly_pct": 0.28,
+    "freq_base_monthly_pct": 10.23
+  },
+  "cross_section_pre_shock": {
+    "excess_infl_path_pp": [
+      1.0107,
+      -0.1323,
+      1.6043
+    ],
+    "cum_excess_infl_3m_pp": 2.4827,
+    "raw_dp_path_pp": [
+      1.2907,
+      0.1477,
+      1.8843
+    ],
+    "freq_path_pct": [
+      8.57,
+      10.3,
+      18.48
+    ]
+  },
+  "lead_policy_diagnostics": {
+    "L3": {
+      "gap_grid": [
+        -0.18,
+        -0.12,
+        -0.08,
+        -0.05,
+        -0.02,
+        0.01,
+        0.05,
+        0.1,
+        0.16
+      ],
+      "p_adj_at_a0": [
+        1.0,
+        1.0,
+        1.0,
+        0.5,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "mean_dp_pct_at_a0": [
+        20.0,
+        15.0,
+        17.5,
+        7.5,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -10.5
+      ]
+    },
+    "L2": {
+      "gap_grid": [
+        -0.18,
+        -0.12,
+        -0.08,
+        -0.05,
+        -0.02,
+        0.01,
+        0.05,
+        0.1,
+        0.16
+      ],
+      "p_adj_at_a0": [
+        1.0,
+        1.0,
+        0.5,
+        0.5,
+        0.0,
+        0.0,
+        0.0,
+        0.5,
+        0.5
+      ],
+      "mean_dp_pct_at_a0": [
+        20.0,
+        20.0,
+        5.0,
+        3.0,
+        0.0,
+        0.0,
+        0.0,
+        -3.0,
+        -7.5
+      ]
+    },
+    "L1": {
+      "gap_grid": [
+        -0.18,
+        -0.12,
+        -0.08,
+        -0.05,
+        -0.02,
+        0.01,
+        0.05,
+        0.1,
+        0.16
+      ],
+      "p_adj_at_a0": [
+        1.0,
+        1.0,
+        1.0,
+        0.5,
+        0.5,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mean_dp_pct_at_a0": [
+        20.0,
+        17.5,
+        10.0,
+        5.0,
+        5.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "pure_theory_refs_pp": {
+    "re_rho099": 1.611,
+    "diag_theta05": 1.611,
+    "cog_mq085": 1.373,
+    "diag_cog_05_085_rho099": 1.373,
+    "diag_cog_10_085_rho099": 1.373
+  }
+}

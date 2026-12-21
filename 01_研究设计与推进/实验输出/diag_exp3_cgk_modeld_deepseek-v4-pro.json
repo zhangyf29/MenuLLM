@@ -1,0 +1,234 @@
+{
+  "re_paired_model_d": {
+    "beta_cg": 0.961,
+    "beta_ind_pooled": 0.122,
+    "beta_ind_fe": 0.12,
+    "cross_firm_sd_pp": 0.318,
+    "consensus_rmse_pp": 1.581
+  },
+  "by_thinking": {
+    "MEDIUM": {
+      "cgk_2018_rct": {
+        "weights": {
+          "T_cb_target": {
+            "update_weight_w": 0.785,
+            "mean_abs_gap_pp": 1.883,
+            "mean_abs_rev_pp": 1.508
+          },
+          "T_recent_cpi": {
+            "update_weight_w": 0.745,
+            "mean_abs_gap_pp": 1.883,
+            "mean_abs_rev_pp": 1.3
+          }
+        },
+        "rows": [
+          {
+            "profile": "p01_low_1.2",
+            "prior_f12": 1.9,
+            "T_cb_target": 3.4,
+            "T_recent_cpi": 3.4
+          },
+          {
+            "profile": "p02_low_1.8",
+            "prior_f12": 2.55,
+            "T_cb_target": 3.4,
+            "T_recent_cpi": 3.4
+          },
+          {
+            "profile": "p03_low_2.4",
+            "prior_f12": 3.2,
+            "T_cb_target": 3.3,
+            "T_recent_cpi": 3.1
+          },
+          {
+            "profile": "p04_base_3.4",
+            "prior_f12": 3.4,
+            "T_cb_target": 3.4,
+            "T_recent_cpi": 3.4
+          },
+          {
+            "profile": "p05_mod_4.5",
+            "prior_f12": 4.5,
+            "T_cb_target": 3.7,
+            "T_recent_cpi": 3.9
+          },
+          {
+            "profile": "p06_mod_5.4",
+            "prior_f12": 5.0,
+            "T_cb_target": 3.5,
+            "T_recent_cpi": 4.2
+          },
+          {
+            "profile": "p07_hi_6.2",
+            "prior_f12": 6.0,
+            "T_cb_target": 3.7,
+            "T_recent_cpi": 4.1
+          },
+          {
+            "profile": "p08_hi_7.2",
+            "prior_f12": 5.9,
+            "T_cb_target": 4.05,
+            "T_recent_cpi": 4.3
+          },
+          {
+            "profile": "p09_hi_8.2",
+            "prior_f12": 8.15,
+            "T_cb_target": 4.1,
+            "T_recent_cpi": 4.0
+          },
+          {
+            "profile": "p10_hi_9.2",
+            "prior_f12": 8.15,
+            "T_cb_target": 5.25,
+            "T_recent_cpi": 5.2
+          },
+          {
+            "profile": "p11_vol_up",
+            "prior_f12": 5.65,
+            "T_cb_target": 3.9,
+            "T_recent_cpi": 4.75
+          },
+          {
+            "profile": "p12_vol_dn",
+            "prior_f12": 2.9,
+            "T_cb_target": 3.4,
+            "T_recent_cpi": 3.15
+          }
+        ],
+        "empirical_cgk_range": "0.35-0.55"
+      },
+      "model_d_panel": {
+        "beta_cg": 0.624,
+        "beta_ind_pooled": -0.161,
+        "beta_ind_fe": -0.161,
+        "cross_firm_sd_pp": 0.364,
+        "consensus_rmse_pp": 1.632,
+        "ok_rate": 1.0
+      },
+      "api_stats": {
+        "cache_hits": 16,
+        "api_calls": 248,
+        "errors": 0,
+        "prompt_tokens": 424105,
+        "cached_tokens": 355072,
+        "output_tokens": 933197,
+        "thoughts_tokens": 915996,
+        "est_cost_usd": 1.9011
+      }
+    },
+    "NONE": {
+      "cgk_2018_rct": {
+        "weights": {
+          "T_cb_target": {
+            "update_weight_w": 0.837,
+            "mean_abs_gap_pp": 2.387,
+            "mean_abs_rev_pp": 2.054
+          },
+          "T_recent_cpi": {
+            "update_weight_w": 0.348,
+            "mean_abs_gap_pp": 2.387,
+            "mean_abs_rev_pp": 0.738
+          }
+        },
+        "rows": [
+          {
+            "profile": "p01_low_1.2",
+            "prior_f12": 1.25,
+            "T_cb_target": 3.4,
+            "T_recent_cpi": 2.3
+          },
+          {
+            "profile": "p02_low_1.8",
+            "prior_f12": 1.95,
+            "T_cb_target": 3.4,
+            "T_recent_cpi": 3.4
+          },
+          {
+            "profile": "p03_low_2.4",
+            "prior_f12": 2.4,
+            "T_cb_target": 2.95,
+            "T_recent_cpi": 3.4
+          },
+          {
+            "profile": "p04_base_3.4",
+            "prior_f12": 3.4,
+            "T_cb_target": 3.4,
+            "T_recent_cpi": 3.4
+          },
+          {
+            "profile": "p05_mod_4.5",
+            "prior_f12": 4.65,
+            "T_cb_target": 4.2,
+            "T_recent_cpi": 3.9
+          },
+          {
+            "profile": "p06_mod_5.4",
+            "prior_f12": 5.5,
+            "T_cb_target": 3.4,
+            "T_recent_cpi": 5.4
+          },
+          {
+            "profile": "p07_hi_6.2",
+            "prior_f12": 5.95,
+            "T_cb_target": 3.4,
+            "T_recent_cpi": 5.8
+          },
+          {
+            "profile": "p08_hi_7.2",
+            "prior_f12": 7.2,
+            "T_cb_target": 3.4,
+            "T_recent_cpi": 7.1
+          },
+          {
+            "profile": "p09_hi_8.2",
+            "prior_f12": 8.3,
+            "T_cb_target": 3.95,
+            "T_recent_cpi": 8.25
+          },
+          {
+            "profile": "p10_hi_9.2",
+            "prior_f12": 9.2,
+            "T_cb_target": 5.6,
+            "T_recent_cpi": 6.3
+          },
+          {
+            "profile": "p11_vol_up",
+            "prior_f12": 6.65,
+            "T_cb_target": 3.4,
+            "T_recent_cpi": 5.75
+          },
+          {
+            "profile": "p12_vol_dn",
+            "prior_f12": 3.0,
+            "T_cb_target": 3.4,
+            "T_recent_cpi": 3.4
+          }
+        ],
+        "empirical_cgk_range": "0.35-0.55"
+      },
+      "model_d_panel": {
+        "beta_cg": 0.375,
+        "beta_ind_pooled": -0.269,
+        "beta_ind_fe": -0.269,
+        "cross_firm_sd_pp": 0.267,
+        "consensus_rmse_pp": 1.759,
+        "ok_rate": 1.0
+      },
+      "api_stats": {
+        "cache_hits": 0,
+        "api_calls": 264,
+        "errors": 0,
+        "prompt_tokens": 452664,
+        "cached_tokens": 442368,
+        "output_tokens": 17970,
+        "thoughts_tokens": 0,
+        "est_cost_usd": 0.0521
+      }
+    }
+  },
+  "meta": {
+    "timestamp": "2026-12-20 22:57:51",
+    "model": "deepseek-v4-pro",
+    "elapsed_s": 1121.1
+  }
+}

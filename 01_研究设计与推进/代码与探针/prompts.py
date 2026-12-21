@@ -6,8 +6,8 @@ MenuLLM — CS2026 风格企业定价提示词库（Model C 一般均衡环境�
    基准单位成本 $75.00，需求弹性 4，中间品份额 70%，劳动份额 30%，GE-v3 校准稳态菜单成本 $2,117）。
 2. 彻底去术语化、匿名去日期、不贴行业标签，严禁向 LLM 泄露 RE 卡尔曼后验 z_hat_t，
    且显式禁止刻意复现任何命名实证结果；严格对齐 CS2026 信息对称性（提供持久趋势创新
-   sigma_u 年化分位数与信噪比刻度，删去预计算 3 个月年化均值，默认无静态利润表 no_hint，
-   并将口头利润非对称提示拆为可消融开关）。
+   sigma_u 年化分位数与纯客观月度噪声分布，删去预计算信噪比倍数、口头信号提取指导
+   与预计算 3 个月年化均值，默认无静态利润表 no_hint，并将口头利润非对称提示拆为可消融开关）。
 3. 行动菜单严格对齐 ge_4d_persistent_solver.py 的 11 档对称离散菜单（底层对数加法 exp(dp/100)，
    ±20% 对应算术变动 +22.14% / -18.13%）：
    [-20, -15, -10, -6, -3, 0, +3, +6, +10, +15, +20] (%).
@@ -144,7 +144,7 @@ Your nominal posted price stays fixed from month to month unless you pay a one-t
 
 Over the long run, economy-wide inflation averages 3.36% per year (0.28% per month). Actual monthly nominal spending growth and inflation equal an unobserved persistent underlying trend plus a large temporary monthly noise shock:
 - Underlying trend: The hidden trend is very persistent (about 99% of any deviation from 3.36% carries over from one month to the next), but it moves very gradually. In any single month, a new shock shifts the underlying monthly trend rate by only about ±0.032 percentage points (roughly ±0.39 percentage points annualized); cumulated over a full 12-month year, the underlying annualized trend shifts by less than 1.3 percentage points about two-thirds of the time and less than 2.5 percentage points about 19 times out of 20. Across decades, the underlying annualized trend stays within roughly 0.6% to 6.1% about two-thirds of the time.
-- Temporary monthly noise: On top of that slow-moving trend, each individual month experiences an independent temporary fluctuation with a typical size of ±0.60 percentage points in that month (roughly 18 to 19 times larger than a single month's trend shift; about two in three monthly noise shocks are within ±0.60 percentage points and 19 in 20 are within ±1.20 percentage points). Because temporary monthly noise is much larger than monthly trend drift, a single high or low monthly reading is mostly temporary noise, whereas sustained deviations over many months are stronger evidence that the underlying trend has shifted.
+- Temporary monthly noise: On top of that slow-moving trend, each individual month experiences an independent temporary fluctuation with a typical size of ±0.60 percentage points in that month (about two in three monthly noise shocks are within ±0.60 percentage points and 19 in 20 are within ±1.20 percentage points).
 - You do not observe the hidden underlying trend directly; you only observe recent monthly readings of economy-wide inflation and spending growth, along with any explicitly announced upcoming events.
 
 # Available pricing actions
@@ -199,8 +199,9 @@ def build_user_prompt(
     template: str = "A",
     include_profit_hint: bool = False,
     include_3m_avg: bool = False,
+    neutral_acct: bool = False,
 ) -> str:
-    """构造月度状态 User Prompt。支持三套中性排版模板 (A 标准叙述 / B 表格清单 / C 倒序菜单提示)、默认无静态利润参考表 (no_hint) 与无预计算 3 月均值。"""
+    """构造月度状态 User Prompt。支持三套中性排版模板 (A/B/C)、默认无静态利润参考表 (no_hint)、无预计算 3 月均值，以及纯中性 ERP 当月静态会计报表 (neutral_acct，不含任何动作建议)。"""
     p_cur = snap.current_price_usd
     mc_cur = snap.unit_mc_usd
     p_opt = snap.flex_opt_price_usd
@@ -261,6 +262,22 @@ def build_user_prompt(
             f"of {snap.cost_wedge_pct:+.1f}% took effect at the start of this month and is ALREADY "
             f"included in your unit production cost of ${mc_cur:.2f} below."
         )
+
+    if neutral_acct:
+        return f"""This month's operating report for your firm:
+
+- Current posted price: ${p_cur:.2f} (economy-wide average price is $100.00, so your price is {100.0*(math.exp(snap.rp_cur)-1.0):+.1f}% vs economy average).
+- Current unit production cost: ${mc_cur:.2f} (normal is $75.00; your firm-specific cost component is {a_cost_pct:+.1f}% vs normal).
+- Single-month frictionless benchmark price (4/3 x your current unit cost): ${p_opt:.2f}. Your current posted price of ${p_cur:.2f} is {gap_pct:+.1f}% relative to this single-month benchmark.
+- Economy-wide real demand: {c_pct:+.1f}% relative to normal.
+- Current-month operating projection if you keep your price unchanged at ${p_cur:.2f} ($0 fee): about {q_stay:,.0f} units sold, ${rev_stay:,.0f} revenue, and ${pi_stay:,.0f} monthly operating profit.
+- Fixed repricing fee for any non-zero change from the 11-option menu: ${snap.menu_cost_usd:,.0f} this month ($0 if you keep your price unchanged).{cost_shock_line}
+
+{macro_section}
+
+Known upcoming events: {snap.upcoming_event}
+
+{question_line}"""
 
     if template == "B":
         # Compact structured ledger format (neutral alternative template for Nagel 2026 check)

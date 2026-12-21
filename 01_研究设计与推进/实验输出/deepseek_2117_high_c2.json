@@ -1,0 +1,169 @@
+{
+  "meta": {
+    "timestamp": "2026-12-21 20:29:09",
+    "model": "deepseek-v4-pro",
+    "thinking_level": "HIGH",
+    "menu_cost_usd": 2117.0,
+    "ok_rate": 1.0,
+    "api_stats": {
+      "cache_hits": 162,
+      "api_calls": 0,
+      "errors": 0,
+      "prompt_tokens": 0,
+      "cached_tokens": 0,
+      "output_tokens": 0,
+      "thoughts_tokens": 0,
+      "est_cost_usd": 0.0
+    },
+    "cache_audit": {
+      "cache_file": "master2117_acct_c2_deepseek-v4-pro_high.jsonl",
+      "exists": true,
+      "n_lines": 162,
+      "n_unique_ok": 162,
+      "n_ok": 162,
+      "n_err": 0,
+      "prompt_tokens": 285882,
+      "cached_tokens": 249728,
+      "output_tokens": 2737950,
+      "thoughts_tokens": 2735150,
+      "est_cost_usd": 5.4505
+    },
+    "elapsed_s": 11.2
+  },
+  "base_pe_steady": {
+    "dp_base_monthly_pct": 0.28,
+    "freq_base_monthly_pct": 19.48
+  },
+  "cross_section_pre_shock": {
+    "excess_infl_path_pp": [
+      0.2516,
+      0.3504,
+      0.567
+    ],
+    "cum_excess_infl_3m_pp": 1.169,
+    "raw_dp_path_pp": [
+      0.5316,
+      0.6304,
+      0.847
+    ],
+    "freq_path_pct": [
+      7.04,
+      4.17,
+      4.72
+    ]
+  },
+  "lead_policy_diagnostics": {
+    "L3": {
+      "gap_grid": [
+        -0.14,
+        -0.1,
+        -0.07,
+        -0.04,
+        -0.015,
+        0.01,
+        0.04,
+        0.08,
+        0.13
+      ],
+      "p_adj_at_a0": [
+        1.0,
+        1.0,
+        0.5,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mean_dp_pct_at_a0": [
+        15.0,
+        15.0,
+        3.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "L2": {
+      "gap_grid": [
+        -0.14,
+        -0.1,
+        -0.07,
+        -0.04,
+        -0.015,
+        0.01,
+        0.04,
+        0.08,
+        0.13
+      ],
+      "p_adj_at_a0": [
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mean_dp_pct_at_a0": [
+        15.0,
+        15.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "L1": {
+      "gap_grid": [
+        -0.14,
+        -0.1,
+        -0.07,
+        -0.04,
+        -0.015,
+        0.01,
+        0.04,
+        0.08,
+        0.13
+      ],
+      "p_adj_at_a0": [
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mean_dp_pct_at_a0": [
+        15.0,
+        15.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "pure_theory_refs_pp": {
+    "re_rho099": 1.611,
+    "diag_theta05": 1.611,
+    "cog_mq085": 1.373,
+    "diag_cog_05_085_rho099": 1.373,
+    "diag_cog_10_085_rho099": 1.373
+  }
+}
