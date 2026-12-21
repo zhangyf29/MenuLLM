@@ -723,8 +723,8 @@
 
     <div class="sidebar-foot">
       <div><strong>维护约定</strong>：本 HTML 看板为项目唯一长期更新主入口（100% 离线可用），后续进展、公式与实验结果直接写入本页，不再新增零散 Markdown 总结文档。</div>
-      <div style="margin-top:8px;"><strong>当前状态</strong>：GE-v3 五方纯理论与模型内生政策反事实封版；<code>prompts.py</code> L147 双重去泄题清洗完成；DeepSeek <code>$2,117</code> 清洗版全套 1,522 次调用（64Q Model D <code>&minus;0.409</code>、C1 <code>0.60x&rarr;2.18x</code>、GE 非对称 <code>2.41x/1.96x</code>、C2 <code>+2.943 pp</code>、24m 反通胀）与零 API 同频 RE（<code>17.21%</code>）全部完赛审计 PASS；探索性成果独立封存于 <code>99_探索性实验与归档/</code>。</div>
-      <div style="margin-top:6px;"><strong>更新日期</strong>：2026-12-21（统一 <code>$2,117</code> 清洗版主表 + 同频 RE 对照全量完赛）</div>
+      <div style="margin-top:8px;"><strong>当前状态</strong>：GE-v3 五方纯理论与模型内生政策反事实封版；<code>prompts.py</code> 已清 L147 并新增纯中性当月会计账表 <code>neutral_acct=True</code>，<code>llm_client.py</code> 升级真 <code>HIGH</code>（65536 tok / 480s）与全量无损思维链落盘；DeepSeek <code>$2,117</code> 真 <code>HIGH</code> 全套 1,561 次调用（三大异象与政策 A/B 全通，配零 API 同频 RE <code>14.57%</code>）审计 PASS；X-ray 思维链诊断已锁定货币负尾物理歧义，探索归档隔离于 <code>99_探索性实验与归档/</code>。</div>
+      <div style="margin-top:6px;"><strong>更新日期</strong>：2026-12-21（Round 2 真 <code>HIGH + neutral_acct</code> 全套完赛 + 同频 RE <code>14.57%</code> + X-ray 思维链诊断）</div>
     </div>
   </aside>
 
@@ -754,8 +754,8 @@
         </div>
         <div class="kpi">
           <div class="kpi-label">阶段 2 &amp; 3 · 统一 <code>$2,117</code> 主线</div>
-          <div class="kpi-val">DeepSeek <code>$2,117</code> <span class="badge b-done">审计 PASS</span></div>
-          <div class="kpi-sub">1,522/1,522 合法（0 错，实付 $15.84）：64Q Model D <code>&minus;0.409</code>、GE <code>&plusmn;5%=2.41x</code>、C2 <code>+2.943pp</code> + 同频 RE <code>17.21%</code> 已入表</div>
+          <div class="kpi-val">DeepSeek HIGH <span class="badge b-done">审计 PASS</span></div>
+          <div class="kpi-sub">1,561/1,561 合法（0 错，累计 $36.84）：三大异象全通（Model D <code>&minus;0.409</code>、GE <code>&plusmn;10%=2.91x</code>、C2 <code>+1.169pp</code>）、政策 A <code>0.558x</code>，配同频 RE <code>14.57%</code>；剩余 <code>IRF36m</code> 负尾待拍板</div>
         </div>
       </div>
     </div>
@@ -1205,16 +1205,16 @@
             <p>双机全分辨率已补齐两组 <code>Diag + Cog</code> 基准并获独立子代理 PASS 核验：文献标准组合 <code>(0.5, 0.85)</code> 在预期端互相抵消，无法复现 BGMS 个体过度反应；但调大诊断参数后的 <code>(1.0, 0.85)</code> <strong>确实能同时搞定预期摩擦与货币非中性放大</strong>。这一关键对照要求论文必须诚实收缩叙事——<strong>不再宣称“只有大模型才能化解预期过度外推与货币非中性的矛盾”</strong>，而是把核心边界精准划在双参数调参版仍无法突破的三道墙（对称菜单成本下 &plusmn;5% 传导锁死 <code>1.14x</code>、临近冲击无竞争者协调观望、无自然语言政策接口），同时诚实注明模型尚未显式内嵌 Rotemberg (2005, 2011) 客户愤怒成本或 Kimball (1995) 拟扭折需求。</p>
           </div>
           <div class="lim-card critical">
-            <h5>3. 强预期外推在 s<sub>m</sub>=0.70 下反噬货币非中性 <span class="badge b-next">首要证伪检验</span></h5>
-            <p>仅 <code>1.33x</code> 诊断外推就已压缩货币乘数，而阶段 1 探针测得 LLM 修正倍数高达 <code>2.91x–3.56x</code>。在 <math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math> 强战略互补下存在两种归宿：若外推主导，正向冲击触发总物价超调使货币非中性弱于甚至反向偏离 RE（类似 CS 2026 中永久收入传导率 <code>0.81</code> 过高的模型短板）；若向下刚性与协调观望对冲，则演化出“正向超调、负向粘滞”的非对称货币非中性。这是阶段 2 必须正面检验的核心张力。</p>
+            <h5>3. 强预期外推与定价斜率过陡在 s<sub>m</sub>=0.70 下反噬货币非中性 <span class="badge b-next">核心未解难题</span></h5>
+            <p>仅 <code>1.33x</code> 诊断外推就已压缩货币乘数，而在 <math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math> 强战略互补下，DeepSeek <code>HIGH + neutral_acct</code> 虽已将三大异象与政策 A/B 全部修通，但离线货币冲击仍呈负尾（<code>IRF 36m = &minus;6.65</code>，冻结 Ss 随预期斜率即可翻正至 <code>+1.93</code>），12 月在线记忆闭环更因预期—定价正反馈螺旋放大至 <code>&minus;19.37</code>（<code>f12</code> 冲至 <code>6.10%</code>）。X-ray 原始思维链拆解显示，这既来自物理规则歧义（未写明逐月可重调不锁价 12 个月、账表预计算 <code>&minus;5.0%</code> 缺口诱发与 <code>10%</code> 年通胀机械相加），也折射出大模型在一般均衡动态跨期定价中的内在斜率过敏风险。</p>
           </div>
-          <div class="lim-card critical">
-            <h5>4. 阶段 1 提示词的两处信息对称性隐患 <span class="badge b-next">阶段 2 前修正</span></h5>
-            <p>一是 <code>prompts.py</code> L133 只给了月度噪音 <code>&plusmn;0.6pp</code>，缺漏持久趋势创新 <math><msub><mi>&sigma;</mi><mi>u</mi></msub><mo>&approx;</mo><mn>0.0324</mn></math> pp/月（信噪比 <code>1:18.5</code>，<math><msub><mi>&rho;</mi><mi>z</mi></msub><mo>=</mo><mn>0.99</mn></math>）的定量年化分位数，且 L232 预计算了 <code>3-month annualized inflation average</code>，导致阶段 1 的 <code>2.91x–3.56x</code> 尚无法干净识别为纯认知外推；二是 L115 口头强调“定价偏低比偏高更伤利润率”，可能额外放大损失厌恶，须做删除 vs 保留消融。</p>
+          <div class="lim-card teal">
+            <h5>4. 提示词信息对称清洗与 X-ray 思维链边界核验 <span class="badge b-done">已清洗 · v3 待决策</span></h5>
+            <p>阶段 1 的两处信息对称隐患均已完成清洗：<code>prompts.py</code> 已补齐持久趋势创新 <math><msub><mi>&sigma;</mi><mi>u</mi></msub><mo>&approx;</mo><mn>0.0324</mn></math> pp/月年化分位数、删除 L147 预计算信噪比倍数与口头信号指导、默认关闭 L115 口头非对称提示与预计算 3 月均值，并新增纯中性当月会计账表 <code>neutral_acct=True</code>。最新 X-ray 思维链诊断进一步揭示：按 CS 2026 Appendix A.1 严守人类经理开场白、仅补充“逐月可重调不锁价”并删去预计算缺口的 <code>v3</code> 合规版可在小样本下把极端跳价从 <code>+15%</code> 压回 <code>+6%/+10%</code>，同时保留单点随机波动与高思考成本边界，待决策是否重跑 586 次网格。</p>
           </div>
           <div class="lim-card blue">
-            <h5>5. 局部探针迈向一般均衡的三重鸿沟与单家族局限 <span class="badge b-ready">阶段 2/3 推进</span></h5>
-            <p>目前 LLM 证据仅来自 Gemini 4 单一家族的局部探针。迈向一般均衡还须跨越三道鸿沟：<math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math> 总物价内生反馈；Alvarez et al. (2016) 充分统计量要求阶段 2 除校准月频 <code>8.7%</code> 外，必须核对非目标静态矩（稳态平均绝对调幅对标 <code>8.5%</code>、涨价占比与调幅峰度），防止把 11 档整数偏好误认作预期效应；以及静态网格与在线 6 个月连续记忆的一致性交叉检验。</p>
+            <h5>5. 跨模型家族对齐与多群体异质一般均衡 <span class="badge b-ready">09 号计划待启</span></h5>
+            <p>目前全套 <code>$2,117</code> 清洗版主表（含 64Q Model D、CGK、C2 与 24m 政策 A）仅在 DeepSeek-V4-Pro 上跑完，既有 Gemini 4 Carbon 仍属清洗前旧版且缺少 Model D/CGK/C2/24m。同时 <code>prompts.py</code> L260 Mod B 存在个体/宏观措辞微差、<code>disinf-24m</code> 存在 1 月滞后对齐与背景计数细节待加固。下一步须按 09 号计划补齐 Gemini 4 Carbon 清洗主线并扩展至 GPT / Claude，构建真正的异质模型多群体一般均衡混合经济。</p>
           </div>
           <div class="lim-card">
             <h5>6. Nagel et al. (2026) 语料边界与无显式效用函数 <span class="badge b-wait">方法论边界</span></h5>
@@ -1238,7 +1238,7 @@
     <!-- Section 2: Progress -->
     <section id="sec-progress">
       <div class="sec-head">
-        <h3>二、研究总进度与阶段 2 启动前四项硬门槛</h3>
+        <h3>二、研究总进度与全链路验收状态</h3>
         <span>点击各阶段卡片查看细项验收状态</span>
       </div>
       <div class="stage-grid" id="stageGrid"></div>
@@ -1270,20 +1270,20 @@
                 <th class="center">2. 诊断预期<br/>(<code>&theta;=0.5</code>)</th>
                 <th class="center">3. 认知贴现<br/>(<code>m<sub>q</sub>=0.85</code>)</th>
                 <th class="center">3b. 双参数<br/><code>D+C (0.5/1.0)</code></th>
-                <th class="center" style="background:#eef6ff;color:#1e40af;border-left:2px solid #60a5fa;">3c. 同频 RE<br/><code>17.21% (零 API)</code></th>
-                <th class="center" style="background:#fdf4f0;color:#9e3b2e;border-left:2px solid #d97757;">4. DeepSeek 主线<br/><code>v4-pro ($2,117 清洗)</code></th>
+                <th class="center" style="background:#eef6ff;color:#1e40af;border-left:2px solid #60a5fa;">3c. 同频 RE<br/><code>14.57% (零 API)</code></th>
+                <th class="center" style="background:#fdf4f0;color:#9e3b2e;border-left:2px solid #d97757;">4. DeepSeek 主线<br/><code>HIGH + 中性账表 ($2,117)</code></th>
                 <th class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;">参考：Gemini 旧版<br/><code>carbon ($2,117)</code></th>
               </tr>
             </thead>
             <tbody>
-              <tr class="panel-row"><td colspan="8">Panel A：Model C 4 维一般均衡主干（<code>rho099</code>, <math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math>；统一现实成本 <code>$2,117</code> 与同质企业设定，配对零 API 同频 RE <code>17.206%</code> 拆清频率与行为效应）</td></tr>
+              <tr class="panel-row"><td colspan="8">Panel A：Model C 4 维一般均衡主干（<code>rho099</code>, <math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math>；统一现实成本 <code>$2,117</code> 与同质企业设定，Round 2 真 <code>HIGH + neutral_acct</code> 配对零 API 同频 RE <code>14.574%</code>）</td></tr>
               <tr>
                 <td>菜单成本 <math><msub><mi>&psi;</mi><mtext>rev</mtext></msub></math>（物理成本）</td>
                 <td class="center"><code>0.021168</code></td>
                 <td class="center"><code>0.021195</code></td>
                 <td class="center"><code>0.021059</code></td>
                 <td class="center"><code>0.021086</code></td>
-                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>0.01000</code><br/><span style="font-size:11px;">(等效 <code>$1,000</code>)</span></td>
+                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>0.01238</code><br/><span style="font-size:11px;">(等效 <code>$1,238</code>)</span></td>
                 <td class="center hl-teal" style="background:#fdf4f0;border-left:2px solid #d97757;"><strong><code>0.02117</code> (<code>$2,117</code>)</strong><br/><span style="font-size:11px;">与 RE 物理一致</span></td>
                 <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;"><code>0.02117</code> (同 RE)</td>
               </tr>
@@ -1293,8 +1293,8 @@
                 <td class="center"><code>8.78 / 8.64%</code></td>
                 <td class="center"><code>8.78 / 8.63%</code></td>
                 <td class="center"><code>8.78%</code><br/><span style="font-size:11px;">(11 档 <code>8.63/8.64%</code>)</span></td>
-                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><strong><code>17.21%</code></strong><br/><span style="font-size:11px;">(精确对齐 <code>0.001pp</code>)</span></td>
-                <td class="center" style="background:#fdf4f0;border-left:2px solid #d97757;"><strong><code>17.21%</code></strong><br/><span style="font-size:11px;">(护毛利高频调价)</span></td>
+                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><strong><code>14.57%</code></strong><br/><span style="font-size:11px;">(精确对齐 <code>0.011pp</code>)</span></td>
+                <td class="center" style="background:#fdf4f0;border-left:2px solid #d97757;"><strong><code>14.56%</code></strong><br/><span style="font-size:11px;">(较 Round 1 <code>17.21%</code> 降 2.65pp)</span></td>
                 <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;"><code>8.38%</code></td>
               </tr>
               <tr>
@@ -1303,8 +1303,8 @@
                 <td class="center"><code>8.80% / — / —</code></td>
                 <td class="center"><code>8.75% / — / —</code></td>
                 <td class="center"><code>8.75% / 8.76%</code></td>
-                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>8.17% / 59.9% / 1.41</code></td>
-                <td class="center hl-teal" style="background:#fdf4f0;border-left:2px solid #d97757;"><code>6.67% / 58.4%</code><br/><strong>Kurt <code>1.99</code></strong> (超同频 +0.58)</td>
+                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>8.40% / 61.5% / 1.37</code></td>
+                <td class="center hl-teal" style="background:#fdf4f0;border-left:2px solid #d97757;"><strong><code>8.02%</code></strong> / <code>59.1%</code><br/><strong>Kurt <code>1.72</code></strong> (超同频 +0.35)</td>
                 <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;"><code>9.23% / 63.1% / 1.49</code></td>
               </tr>
               <tr>
@@ -1313,8 +1313,8 @@
                 <td class="center"><code>0.5623 / 0.6163</code></td>
                 <td class="center hl-teal"><code>0.7278 / 0.8156</code></td>
                 <td class="center"><code>0.7086 / 0.6880</code></td>
-                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>0.1959</code></td>
-                <td class="center hl-accent" style="background:#fdf4f0;border-left:2px solid #d97757;"><strong><code>8.0424</code></strong><br/><span style="font-size:11px;">(价格超调放大 41x)</span></td>
+                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>0.2421</code></td>
+                <td class="center hl-accent" style="background:#fdf4f0;border-left:2px solid #d97757;"><strong><code>11.505</code></strong><br/><span style="font-size:11px;">(定价斜率过陡仍放大)</span></td>
                 <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;"><code>1.308</code></td>
               </tr>
               <tr>
@@ -1323,8 +1323,8 @@
                 <td class="center"><code>1.512 / 1.172</code></td>
                 <td class="center hl-teal"><code>2.108 / 1.769</code></td>
                 <td class="center"><code>2.090 / 2.064</code><br/><span style="font-size:11px;">(60m <code>1.76 / 1.74</code>)</span></td>
-                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><strong><code>+0.322 / +0.194</code></strong><br/><span style="font-size:11px;">(高频仍严格为正)</span></td>
-                <td class="center hl-accent" style="background:#fdf4f0;border-left:2px solid #d97757;"><strong><code>&minus;10.58 / &minus;12.29</code></strong><br/><span style="font-size:11px;">(强外推+抢跑致超调)</span></td>
+                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><strong><code>+0.769 / +0.602</code></strong><br/><span style="font-size:11px;">(高频仍严格为正)</span></td>
+                <td class="center hl-accent" style="background:#fdf4f0;border-left:2px solid #d97757;">离线 <strong><code>&minus;6.65 / &minus;7.75</code></strong><br/><span style="font-size:11px;">线上 12m <code>&minus;19.37</code>（冻结斜率 <code>+1.93</code>）</span></td>
                 <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;"><code>2.191 / 1.075</code><br/><span style="font-size:11px;">在线 <code>2.361 / 2.632</code></span></td>
               </tr>
               <tr>
@@ -1333,8 +1333,8 @@
                 <td class="center"><code>+2.67 / 2.47m</code></td>
                 <td class="center hl-teal"><code>+3.10 / 2.75m</code></td>
                 <td class="center"><code>+3.06 / +3.01</code><br/><span style="font-size:11px;">(<code>2.75 / 2.73m</code>)</span></td>
-                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>53.5% / +1.04 / 0.92m</code></td>
-                <td class="center" style="background:#fdf4f0;border-left:2px solid #d97757;"><code>39.2% / +0.42 / 0.53m</code></td>
+                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>67.5% / +1.56 / 1.45m</code></td>
+                <td class="center" style="background:#fdf4f0;border-left:2px solid #d97757;">离线 <code>56.4% / +0.88 / 0.95m</code><br/><span style="font-size:11px;">线上 <code>71.8% / +1.64 / 1.41m</code></span></td>
                 <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;"><code>+4.12 / 3.82m</code></td>
               </tr>
               <tr>
@@ -1343,8 +1343,8 @@
                 <td class="center"><code>27.7 / 24.9 (1.11x)</code></td>
                 <td class="center"><code>25.9 / 22.7 (1.14x)</code></td>
                 <td class="center"><code>1.14x / 1.14x</code></td>
-                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>47.3 / 42.7</code><br/><strong><code>(1.11x 锁死)</code></strong></td>
-                <td class="center hl-teal" style="background:#fdf4f0;border-left:2px solid #d97757;"><code>64.5 / 26.8</code><br/><strong><code>(2.41x)</code></strong> · PE <code>3.08x</code></td>
+                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>40.2 / 37.6</code><br/><strong><code>(1.07x 锁死)</code></strong></td>
+                <td class="center hl-teal" style="background:#fdf4f0;border-left:2px solid #d97757;"><code>40.6 / 23.5</code><br/><strong><code>(1.73x)</code></strong> · PE <code>6.00x</code></td>
                 <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;"><code>15.4 / 13.6 (1.13x)</code><br/><span style="font-size:11px;">PE <code>2.81x</code></span></td>
               </tr>
               <tr>
@@ -1353,8 +1353,8 @@
                 <td class="center"><code>52.1 / 41.5 (1.26x)</code></td>
                 <td class="center"><code>48.8 / 37.6 (1.30x)</code></td>
                 <td class="center"><code>1.30x / 1.31x</code></td>
-                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>80.6 / 65.0</code><br/><strong><code>(1.24x 锁死)</code></strong></td>
-                <td class="center hl-teal" style="background:#fdf4f0;border-left:2px solid #d97757;"><code>111.1 / 56.8</code><br/><strong><code>(1.96x)</code></strong> · PE <code>1.34x</code></td>
+                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>71.8 / 58.9</code><br/><strong><code>(1.22x 锁死)</code></strong></td>
+                <td class="center hl-teal" style="background:#fdf4f0;border-left:2px solid #d97757;"><code>90.3 / 31.0</code><br/><strong><code>(2.91x)</code></strong> · PE <code>1.98x</code></td>
                 <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;"><code>22.6 / 17.6 (1.29x)</code></td>
               </tr>
               <tr>
@@ -1363,8 +1363,8 @@
                 <td class="center"><code>1.188 pp / 0.293</code></td>
                 <td class="center"><code>1.333 pp / 0.259</code></td>
                 <td class="center"><code>1.315 / 1.295 pp</code><br/><span style="font-size:11px;">(<code>0.254 / 0.248</code>)</span></td>
-                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>0.509 pp / 0.139</code></td>
-                <td class="center" style="background:#fdf4f0;border-left:2px solid #d97757;">24m 在线 <code>0.217 / 0.736</code><br/><span style="font-size:11px;">(高通胀起跳 <code>&minus;7.11pp</code>)</span></td>
+                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>0.785 pp / 0.173</code></td>
+                <td class="center" style="background:#fdf4f0;border-left:2px solid #d97757;">24m 在线 <code>0.229 / 0.511</code><br/><span style="font-size:11px;">(高通胀起跳 <code>&minus;7.07pp</code>)</span></td>
                 <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;">6m 在线 <code>0.421 / 0.299</code></td>
               </tr>
               <tr class="panel-row"><td colspan="8">Panel B：Model D (<code>rho099</code> 64 季度双抽样汇总，<code>N<sub>cg</sub>=62, N<sub>ind</sub>=496</code>)、清洗版 C1 / C2 前瞻与 CGK (2018) 信息干预</td></tr>
@@ -1375,8 +1375,8 @@
                 <td class="center hl-blue"><code>+1.210 / +0.216</code></td>
                 <td class="center"><code>+0.909 / +0.013</code><br/><code>+0.589 / -0.163</code></td>
                 <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;">同抽 64Q RE<br/><code>+0.565 / &minus;0.167</code><br/><span style="font-size:11px;">(混合 <code>&minus;0.085</code>)</span></td>
-                <td class="center hl-teal" style="background:#fdf4f0;border-left:2px solid #d97757;"><strong><code>+0.095 / &minus;0.409</code></strong><br/><span style="font-size:11px;">SE <code>0.634 / 0.114 (t=&minus;3.57)</code><br/>混合 <code>&minus;0.329 (SE 0.126)</code></span></td>
-                <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;">待测</td>
+                <td class="center hl-teal" style="background:#fdf4f0;border-left:2px solid #d97757;"><strong><code>+0.095 / &minus;0.409</code></strong><br/><span style="font-size:11px;">复用 64Q · SE <code>0.634 / 0.114 (t=&minus;3.57)</code><br/>混合 <code>&minus;0.329 (SE 0.126)</code></span></td>
+                <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;">09 号计划待测</td>
               </tr>
               <tr>
                 <td>C1 新息预期修正倍数（相对 RE 卡尔曼）</td>
@@ -1385,7 +1385,7 @@
                 <td class="center hl-blue"><code>0.720x</code> (恒定)</td>
                 <td class="center"><code>0.958x / 1.196x</code></td>
                 <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>1.000x</code></td>
-                <td class="center hl-teal" style="background:#fdf4f0;border-left:2px solid #d97757;">单月 <strong><code>0.60x</code></strong> &rarr; 连涨 <strong><code>2.18x</code></strong><br/><span style="font-size:11px;">(连跌 <code>1.09x</code>, 均值 <code>1.35x</code>)</span></td>
+                <td class="center hl-teal" style="background:#fdf4f0;border-left:2px solid #d97757;">单月 <strong><code>0.93x</code></strong> &rarr; 连涨 <strong><code>1.83x</code></strong><br/><span style="font-size:11px;">(连跌 <code>0.58x</code>, 均值 <code>1.27x</code>)</span></td>
                 <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;">单月 <code>0.65x</code> &rarr; 连涨 <code>1.34x</code></td>
               </tr>
               <tr>
@@ -1394,9 +1394,9 @@
                 <td class="center"><code>+1.611 pp</code><br/><span style="font-size:11px;">(连续 <code>+1.569</code>)</span></td>
                 <td class="center hl-blue"><code>+1.373 pp</code><br/><span style="font-size:11px;">(连续 <code>+1.329</code>)</span></td>
                 <td class="center"><code>+1.373 / +1.373 pp</code></td>
-                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><strong><code>+1.138 pp</code></strong><br/><span style="font-size:11px;">(改价便宜更少抢跑)</span></td>
-                <td class="center hl-accent" style="background:#fdf4f0;border-left:2px solid #d97757;"><strong><code>+2.943 pp</code></strong><br/><span style="font-size:11px;">(同频 RE 的 2.59x，过度抢跑)</span></td>
-                <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;">待测全截面</td>
+                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><strong><code>+1.254 pp</code></strong><br/><span style="font-size:11px;">(<code>+0.11/+0.32/+0.82</code>)</span></td>
+                <td class="center hl-teal" style="background:#fdf4f0;border-left:2px solid #d97757;"><strong><code>+1.169 pp</code></strong><br/><span style="font-size:11px;">(<code>+0.25/+0.35/+0.57</code> · 落入 Cog 区间)</span></td>
+                <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;">09 号计划待测</td>
               </tr>
               <tr>
                 <td>CGK (2018) 公开信息更新权重 <code>w</code>（央行目标 / CPI）</td>
@@ -1405,8 +1405,8 @@
                 <td class="center">—</td>
                 <td class="center">—</td>
                 <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>1.00</code></td>
-                <td class="center" style="background:#fdf4f0;border-left:2px solid #d97757;"><strong><code>0.881 / 0.754</code></strong><br/><span style="font-size:11px;">(新西兰实证 <code>0.35–0.55</code>)</span></td>
-                <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;">待测</td>
+                <td class="center" style="background:#fdf4f0;border-left:2px solid #d97757;"><strong><code>0.881 / 0.754</code></strong><br/><span style="font-size:11px;">(复用 · 新西兰实证 <code>0.35–0.55</code>)</span></td>
+                <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;">09 号计划待测</td>
               </tr>
               <tr class="panel-row"><td colspan="8">Panel C：CS 2026 风格模型内生政策反事实（全部在数学环境 <math><mi mathvariant='script'>E</mi></math> 内部执行，无口头央行沟通）</td></tr>
               <tr>
@@ -1415,9 +1415,9 @@
                 <td class="center"><code>1.119 pp / 0.255</code><br/><span style="font-size:11px;">(<code>0.87x</code> 降牺牲率)</span></td>
                 <td class="center hl-teal"><code>1.272 pp / 0.201</code><br/><span style="font-size:11px;">(<code>0.78x</code> 降牺牲率)</span></td>
                 <td class="center"><code>1.255 / 1.236 pp</code><br/><span style="font-size:11px;">(<code>0.77x / 0.77x</code>)</span></td>
-                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>0.453 pp / 0.130</code><br/><span style="font-size:11px;">(<code>0.94x</code> 降牺牲率)</span></td>
-                <td class="center" style="background:#fdf4f0;border-left:2px solid #d97757;">24m 在线 <code>0.000 / 0.792</code><br/><span style="font-size:11px;">(急刹 <code>0.736</code>, <code>1.08x</code>)</span></td>
-                <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;">待测</td>
+                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>0.726 pp / 0.151</code><br/><span style="font-size:11px;">(<code>0.87x</code> 降牺牲率)</span></td>
+                <td class="center hl-teal" style="background:#fdf4f0;border-left:2px solid #d97757;">24m 在线 <strong><code>0.028 / 0.285</code></strong><br/><span style="font-size:11px;">(急刹 <code>0.511</code>, <strong><code>0.558x</code> 降成本</strong>)</span></td>
+                <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;">09 号计划待测</td>
               </tr>
               <tr>
                 <td>+10% 共同成本：4 季度分期 (<code>4&times;2.5%</code>) vs 一次性<br/>（24m 损失比 / 峰值通胀 / 12m 非对称）</td>
@@ -1425,15 +1425,18 @@
                 <td class="center"><code>13.81 (0.734x)</code><br/><span style="font-size:11px;">峰值 <code>16.7%</code> / <code>1.06x</code></span></td>
                 <td class="center"><code>13.57 (0.731x)</code><br/><span style="font-size:11px;">峰值 <code>16.5%</code> / <code>1.06x</code></span></td>
                 <td class="center"><code>13.56 (0.731x)</code><br/><span style="font-size:11px;">峰值 <code>16.5%</code> / <code>1.06x</code></span></td>
-                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>15.10 (0.768x)</code><br/><span style="font-size:11px;">峰值 <code>19.0%</code> / <code>1.03x</code></span></td>
-                <td class="center hl-teal" style="background:#fdf4f0;border-left:2px solid #d97757;"><strong><code>15.10 (0.737x)</code></strong><br/><span style="font-size:11px;">峰值 <code>136.7%&rarr;20.3%</code> / <code>1.29x</code></span></td>
-                <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;">待测</td>
+                <td class="center" style="background:#eef6ff;border-left:2px solid #60a5fa;"><code>14.79 (0.760x)</code><br/><span style="font-size:11px;">峰值 <code>18.5%</code> / <code>1.01x</code></span></td>
+                <td class="center hl-teal" style="background:#fdf4f0;border-left:2px solid #d97757;"><strong><code>14.82 (0.737x)</code></strong><br/><span style="font-size:11px;">峰值 <code>111.7%&rarr;18.4%</code> / <code>1.29x</code></span></td>
+                <td class="center" style="background:#f3f4f6;color:#64748b;border-left:1px dashed #cbd5e1;">09 号计划待测</td>
               </tr>
             </tbody>
           </table>
         </div>
         <div class="callout teal">
-          <strong>统一 <code>$2,117</code> 主线全量审计 PASS 与同频 RE 拆解结论</strong>：DeepSeek <code>$2,117</code> 清洗版全部 1,522 次调用（含 64Q 双抽样 Model D、干净 CGK、C1/Mod B、5&times;5&times;11 2D GE、C2 与 24m 无声反通胀）实现 100% 合法、0 报错（总实付 $15.84），并由零 API 同频 RE（<code>17.206%</code> 对 <code>17.205%</code>）将总差异干净拆解为两部分：在<strong>优势侧</strong>，匿名 GE 涨跌传导非对称（<code>2.41x / 1.96x</code> vs 同频 RE <code>1.11x / 1.24x</code>）、64Q 个体过度反应（<code>FE &minus;0.409, t=&minus;3.57</code>）、非线性 C1 外推（<code>0.60x &rarr; 2.18x</code>）与非目标峰度（<code>1.99</code> vs <code>1.41</code>）均确凿来自行为偏好而非高频假象；在<strong>失真侧</strong>，同频 RE 如实揭示 DeepSeek 过度防卫性护毛利与恐慌抢跑导致 C2 过度前置涨价（<code>+2.943 pp</code> vs 同频 RE <code>+1.138 pp</code>）及货币扩张后负向滞胀超调（<code>IRF 36m = &minus;10.58</code> vs 同频 RE <code>+0.322</code>）。下一步将效仿 CS (2026) 按完全同一流水线扩展至 Gemini / GPT / Claude 多模型家族对照。
+          <strong>Round 1 (<code>MEDIUM&rarr;low</code>) &rarr; Round 2 (<code>HIGH + neutral_acct</code>) 升级成效与同频 RE 拆解</strong>：修复真 <code>HIGH</code> 思考档位（<code>65536 tok / 480s</code> + 全量无损思维链落盘）、引入纯中性当月会计账表 <code>neutral_acct=True</code> 并修复 C2 真实单位成本表述后，977 次新调用全部 0 报错（5 折实付 <code>$31.56</code>；含复用 Model D 64Q + CGK 累计 1,561 次、<code>$36.84</code>），配合精确对齐 <code>14.574%</code> 的零 API 同频 RE，带来四项实质跨越：① 稳态月频由 <code>17.21%</code> 降至 <strong><code>14.56%</code></strong>，平均调幅由 <code>6.67%</code> 回升至 <strong><code>8.02%</code></strong>（逼近 <code>8.5%</code>），峰度维持 <strong><code>1.72</code></strong>；② <strong>异象 3（C2 提前 3 月）彻底逆转达标</strong>，从 <code>+2.943 pp</code> 压降至 <strong><code>+1.169 pp</code></strong>（低于 RE <code>+1.611 pp</code> 与同频 RE <code>+1.254 pp</code>）；③ <strong>政策 A（24m 反通胀）彻底修通</strong>，渐进 12m 将牺牲率降至急刹的 <strong><code>0.558x</code></strong>（<code>0.285 vs 0.511</code>，Round 1 反号为 <code>1.08x</code>），峰谷跌幅压缩 8.2 倍；④ 异象 1（64Q <code>&minus;0.409</code>、C1 <code>0.93x&rarr;1.83x</code>）、异象 2（GE <code>&plusmn;5%=1.73x / &plusmn;10%=2.91x</code> vs 同频 RE <code>1.07x/1.22x</code>）与政策 B（<code>0.737x</code>）全线稳健。
+        </div>
+        <div class="callout" style="margin-top:10px;border-left-color:#9e3b2e;background:#fff8f6;">
+          <strong>现存核心短板与 X-ray 原始思维链诊断（40 次调用、<code>$2.10</code>，归档于 <code>99_探索性实验与归档/03_...</code>，未入主表）</strong>：尽管三大异象与政策 A/B 已全通，货币冲击累计产出乘数仍留负尾（离线 <code>IRF 36m = &minus;6.65</code>，冻结 Ss 随预期斜率即翻正至 <code>+1.93</code>；12m 在线记忆闭环因 <code>t=02..06</code> 预期—定价螺旋冲高 <code>f12=6.10%</code> 放大至 <code>&minus;19.37</code>），且稳态 <code>V(C)=11.505</code>、高通胀初态产出塌陷 <code>&minus;7.07 pp</code>。逐行审读 <code>xray_pricing_reasoning_high.jsonl</code> 原始思维链抓出两大物理歧义：① 系统提示未明确逐月可重调不锁价 12 个月，模型常把 12 月通胀当锁定期一次性预收；② 账表预计算 <code>&minus;5.0%</code> 缺口诱发模型与 <code>10%</code> 年通胀机械相加成 <code>+15%</code>。严格对照 CS 2026 Appendix A.1 否决改写开场白的 <code>v2/v2b</code> 后，仅补充“逐月非锁价”并删去预计算缺口的合规版 <strong><code>v3</code>（12/12 OK，均值思考 17.8k）</strong> 将 <code>f336_g-005</code> 压回 <code>[0,+6]</code>、<code>f1000_a+12_g-05</code> 从 <code>+15%</code> 降回 <code>[+6,+10]</code>；但同格点仍存 <code>0 vs +6/+10</code> 的随机跨重复方差。后续待拍板是否以 <code>v3</code> 仅重跑 586 次网格，并按 09 号计划横向接入 Gemini / GPT / Claude。
         </div>
       </div>
 
@@ -1908,7 +1911,7 @@
     <section id="sec-prompts">
       <div class="sec-head">
         <h3>五、提示词设计（<code>prompts.py</code>）及与 CS 2026 的精确映射</h3>
-        <span>透明披露全部参数翻译、消融定型（<code>no_hint</code>）与阶段 2 启动前须修的微差</span>
+        <span>透明披露全部参数翻译、L147 清洗、纯中性会计账表（<code>neutral_acct</code>）与 X-ray 思维链边界核验</span>
       </div>
 
       <div class="tabs" data-tab-group="prompts">
@@ -1929,13 +1932,13 @@
             </thead>
             <tbody>
               <tr><td>基准价与营收 <math><msup><mi>P</mi><mo>*</mo></msup><mo>=</mo><mn>1, </mn><msup><mi>Y</mi><mo>*</mo></msup><mo>=</mo><mn>1</mn></math></td><td>对标 CS 2026 2024 USD 锚定</td><td>均价 <code>$100.00</code>，常态月销 <code>1,000</code> 件，月营收 <code>$100,000</code></td><td><span class="badge b-done">精确对齐</span></td></tr>
-              <tr><td>CES 需求弹性 <math><mi>&theta;</mi><mo>=</mo><mn>4</mn></math></td><td>NS (2010) 33.3% 加成</td><td>每涨/降 1% 销量变动约 4%；常态成本 <code>$75.00</code>、利润 <code>$25,000</code>；L115 口头非对称提示已拆为 <code>include_asymmetry_hint=False</code> 可消融开关</td><td><span class="badge b-done">已修订待确认</span> 默认关闭口头非对称提示，支持保留 vs 删除消融</td></tr>
+              <tr><td>CES 需求弹性 <math><mi>&theta;</mi><mo>=</mo><mn>4</mn></math></td><td>NS (2010) 33.3% 加成</td><td>每涨/降 1% 销量变动约 4%；常态成本 <code>$75.00</code>、利润 <code>$25,000</code>；L115 口头非对称提示默认关闭（<code>include_asymmetry_hint=False</code>）</td><td><span class="badge b-done">已封版</span> 彻底删除口头非对称提示；09 号计划待修 L260 Mod B 个体/宏观措辞</td></tr>
               <tr><td>中间品 <math><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math></td><td>NS (2010) 美国投入产出表</td><td>70% 中间品与服务（随全社会物价近 1:1 变动），30% 实际劳动工资（<code>real wage</code>，随总需求 1:1 变动）</td><td><span class="badge b-done">防线已写明</span> 代码注释与出清引擎严禁把 GE <math><mi>&tau;</mi></math> 直接喂给 PE <code>cost_wedge_pct</code></td></tr>
               <tr><td>特质冲击 <math><msub><mi>&rho;</mi><mi>a</mi></msub><mo>=</mo><mn>0.70, </mn><msub><mi>&sigma;</mi><mi>&varepsilon;</mi></msub><mo>=</mo><mn>0.0415</mn></math></td><td>NS (2010) 调幅中位 <code>8.5%</code></td><td>70% 延续至下月、30% 衰减；月度新冲击涨跌等概率，约 2/3 小于 <code>4.2%</code>、19/20 小于 <code>8.3%</code></td><td><span class="badge b-done">精确对齐</span> (1 SD = 4.15%, 2 SD = 8.30%)</td></tr>
-              <tr><td>菜单成本 <math><msub><mi>&psi;</mi><mtext>rev</mtext></msub><mo>=</mo><mn>0.021168</mn></math></td><td>GE-v3 精确对偶校准</td><td>不调价 <code>$0</code>，改价一次性固定费 <code>menu_cost_usd</code>（默认 <code>$2,117</code>，追问文案同步参数化）</td><td><span class="badge b-done">已统一</span> 消除全部硬编码 <code>$2,125</code>，全链路对齐 GE-v3 <code>$2,117</code></td></tr>
-              <tr><td>趋势过程 <math><mi>&mu;</mi><mo>=</mo><mn>0.28</mn><mo>%</mo></math>/月, <math><msub><mi>&rho;</mi><mi>z</mi></msub><mo>=</mo><mn>0.99</mn></math>, <math><msub><mi>&sigma;</mi><mi>u</mi></msub><mo>&approx;</mo><mn>0.0003236</mn></math>, <math><msub><mi>&sigma;</mi><mi>&eta;</mi></msub><mo>=</mo><mn>0.0060</mn></math></td><td>美国 CPI <code>3.36%</code>/年 + 持久/暂时分解</td><td>精确写明 <code>3.36%</code>/年、99% 月度持续性、12 月趋势漂移 <code>&plusmn;1.3pp / &plusmn;2.5pp</code>、单月噪音 <code>&plusmn;0.60pp</code>（约 18–19 倍信噪比），删去预计算 3 月年化均值；不泄露 <math><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub></math></td><td><span class="badge b-done">已修订待确认</span> 达成与 CS 2026 同等级的随机过程信息对称</td></tr>
+              <tr><td>菜单成本 <math><msub><mi>&psi;</mi><mtext>rev</mtext></msub><mo>=</mo><mn>0.021168</mn></math></td><td>GE-v3 精确对偶校准</td><td>不调价 <code>$0</code>，改价一次性固定费 <code>menu_cost_usd</code>（统一现实成本 <code>$2,117</code>，追问文案同步参数化）</td><td><span class="badge b-done">已统一</span> 消除全部硬编码 <code>$2,125</code>，全链路对齐 GE-v3 <code>$2,117</code></td></tr>
+              <tr><td>趋势过程 <math><mi>&mu;</mi><mo>=</mo><mn>0.28</mn><mo>%</mo></math>/月, <math><msub><mi>&rho;</mi><mi>z</mi></msub><mo>=</mo><mn>0.99</mn></math>, <math><msub><mi>&sigma;</mi><mi>u</mi></msub><mo>&approx;</mo><mn>0.0003236</mn></math>, <math><msub><mi>&sigma;</mi><mi>&eta;</mi></msub><mo>=</mo><mn>0.0060</mn></math></td><td>美国 CPI <code>3.36%</code>/年 + 持久/暂时分解</td><td>精确写明 <code>3.36%</code>/年、99% 月度持续性、12 月趋势漂移 <code>&plusmn;1.3pp / &plusmn;2.5pp</code> 与纯客观单月噪音分位数 <code>&plusmn;0.60pp / &plusmn;1.20pp</code>；不泄露 <math><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub></math></td><td><span class="badge b-done">已清洗 PASS</span> 已彻底清除 L147 预计算信噪比倍数、口头信号提取指导与预计算 3 月均值</td></tr>
               <tr><td>11 档离散菜单与 7 档概率箱</td><td>GE-v3 离散无损 + NY Fed SCE / BIE</td><td><code>[-20,-15,-10,-6,-3,0,+3,+6,+10,+15,+20]%</code>；7 档概率箱校验总和 <code>[95, 105]</code> 并提供 <code>normalize_inflation_bins()</code> 精确归一化至 100</td><td><span class="badge b-done">已补全</span> 底层对数加法与概率箱归一化函数均已就位</td></tr>
-              <tr><td>角色定位与 <code>no_hint</code> 开关</td><td>CS 2026 Appendix A.1</td><td>扮演真实美国企业经理，明禁复现命名实证结果；默认 <code>include_profit_hint=False</code> 与 <code>include_3m_avg=False</code></td><td><span class="badge b-done">已切默认</span> 原始账表版已设为全局默认，等待最终文字确认</td></tr>
+              <tr><td>月度账表、角色定位与调用存证</td><td>CS 2026 Appendix A.1 + Round 2 升级</td><td>逐字沿用人类经理模拟开场白（明禁复现命名结果）；默认 <code>no_hint</code>，新增纯中性当月会计账表 <code>neutral_acct=True</code>（零动作建议）；<code>llm_client.py</code> 开启真 <code>HIGH</code>（65536 tok / 480s）与全量 <code>reasoning_text + raw_response</code> 无损落盘</td><td><span class="badge b-wait">X-ray 查出微差</span> X-ray 思维链发现 <code>neutral_acct</code> 预计算缺口与未明示“逐月不锁价”加剧抢跑，严格合规版 <code>v3</code> 待拍板是否重跑 2D 网格</td></tr>
             </tbody>
           </table>
         </div>
@@ -2095,14 +2098,14 @@ const STAGES = [
     ]
   },
   {
-    id: 4, code: "STAGE 3", title: "统一 $2,117 清洗主表与同频对照", pct: 100, badge: "DeepSeek 审计 PASS", cls: "b-done",
-    desc: "已完成 08 号计划全部 1,194 次新调用（含 64Q 双抽样 Model D、清洗版 C1/Mod B、5×5×11 二维 GE、C2 提前 3 月、24m 急刹 vs 渐进无声反通胀，5 折非高峰实付 $12.81，0 报错）与零 API 同频 RE 对照（17.206%），双份 HTML 看板与教程均已写回并通过脚本校验。下一步效仿 CS 2026 开展多模型家族横向对照（Gemini / GPT / Claude）。",
+    id: 4, code: "STAGE 3", title: "统一 $2,117 真 HIGH 主表与 X-ray 诊断", pct: 100, badge: "Round 2 PASS", cls: "b-done",
+    desc: "在完成 Round 1 (MEDIUM->low, 17.21%) 后，进一步升级 llm_client.py（真 HIGH 65536 tok / 480s + 无损思维链落盘）与 prompts.py（纯中性会计账表 neutral_acct），完成 977 次真 HIGH 主线实测（累计 1,561 次、0 报错、$36.84）与零 API 同频 RE（14.574%），三大异象与政策 A/B 全通；同时完成 40 次 X-ray 思维链机理诊断定位货币负尾根因。下一步待拍板 v3 网格重跑与按 09 号计划扩展多模型家族。",
     items: [
-      { s: "done", t: "清洗与归档完成：删去 L147 信噪比倍数与口头指导；建立 99_探索性实验与归档/ 严格隔离非主报告探索材料" },
-      { s: "done", t: "Model D 64Q 双抽样汇总 + 干净 CGK（584 次，0 错）：严格固定目标 beta_CG=+0.095 (SE 0.634)、beta_ind_FE=-0.409 (t=-3.57)；CGK 权重 0.881 / 0.754" },
-      { s: "done", t: "DeepSeek $2,117 清洗版 2D GE / C1 / C2 / 24m 全量完赛（938 次，0 错）：±5%/±10% 非对称 2.41x/1.96x、Kurt 1.99、C1 0.60x→2.18x、C2 +2.943pp、政策 B 0.737x" },
-      { s: "done", t: "零 API 同频 RE 对照完赛（17.206%，等效 $1,000）：证伪涨跌非对称频率假象（1.11x/1.24x），并定位 DeepSeek 货币超调 (-10.58 vs +0.322) 与 C2 过度抢跑 (+2.943 vs +1.138 pp) 的行为根因" },
-      { s: "todo", t: "下一步多模型扩展（对标 CS 2026）：待确认额度后，按完全相同的 $2,117 清洗流水线扩展至 Gemini / GPT / Claude，构建单模型分列主表与等权混合 AI 经济" }
+      { s: "done", t: "工程与提示词升级：清空 L147 泄题、新增纯中性月度会计账表 neutral_acct=True、修复 C2 单位成本硬编码、放宽 HIGH 至 65536 tok / 480s 并开启 reasoning_text + raw_response 全量存盘" },
+      { s: "done", t: "Round 2 真 HIGH 全套主表完赛（977 新调用 + 584 复用 = 1,561 次，0 错）：稳态 freq=14.56%、|dp|=8.02%、Kurt=1.72；异象 1 (64Q -0.409, C1 0.93x→1.83x)、异象 2 (GE ±5%=1.73x / ±10%=2.91x)、异象 3 (C2 逆转达标 +1.169 pp) 全通" },
+      { s: "done", t: "政策 A/B 与线上 12m IRF 完赛：24m 反通胀政策 A 彻底修通（渐进 SR60 0.285 vs 急刹 0.511, 0.558x）；政策 B 4 季度分期 0.737x；线上 12m 货币冲击 h0=71.8%、IRF36=-19.37（离线 -6.65）暴露定价斜率过陡" },
+      { s: "done", t: "零 API 同频 RE 对照（14.574%, 等效 $1,238）与 X-ray 40 次思维链诊断完赛：证伪涨跌非对称频率假象（1.07x/1.22x），锁定“未写明逐月不锁价 + 预计算缺口机械相加”两处物理歧义并完成 CS2026 合规 v3 小验证" },
+      { s: "todo", t: "待拍板与下一步：决定是否以合规版 v3 重跑 586 次 DeepSeek 2D 网格，并按 09 号计划（Final v3）接入 Gemini 4 Carbon Batch API 与 GPT / Claude 构建异质多模型一般均衡" }
     ]
   }
 ];
@@ -2335,8 +2338,8 @@ const COMMANDS = [
   { label: "2. 求解单/双参数 GE-v3 全分辨率（re / diag / cog / diag_cog）", cmd: `& C:\\Users\\zhangyf\\anaconda3\\python.exe "01_研究设计与推进\\代码与探针\\behavioral_ge_solver.py" --mode full --variant diag_cog --theta-diag 0.5 --m-cog-quarterly 0.85` },
   { label: "3. 阶段 1 基础 36 点 LLM 探针（走本地缓存）", cmd: `& C:\\Users\\zhangyf\\anaconda3\\python.exe "01_研究设计与推进\\代码与探针\\probe_36_runner.py" --model gemini-4-carbon --thinking-level LOW` },
   { label: "4. 阶段 1 收尾双消融（C2 三重边界 + 去静态利润参考表）", cmd: `& C:\\Users\\zhangyf\\anaconda3\\python.exe "01_研究设计与推进\\代码与探针\\stage1_wrapup_runner.py" --model gemini-4-carbon --thinking-level LOW` },
-  { label: "5. 阶段 2 五方重载与 RE-Grid-2D 无噪 Young 验收（零 API）", cmd: `& C:\\Users\\zhangyf\\anaconda3\\python.exe "01_研究设计与推进\\代码与探针\\sim_harness.py" --mode verify-2d` },
-  { label: "6. 阶段 2 修订版 prompts.py 轻量复测（C1 外推 + L115 消融）", cmd: `& C:\\Users\\zhangyf\\anaconda3\\python.exe "01_研究设计与推进\\代码与探针\\sim_harness.py" --mode probe-revised --model gemini-4-carbon --thinking-level LOW` }
+  { label: "5. DeepSeek 真 HIGH + 中性账表 2D GE / C2 / 在线 IRF / 24m 去通胀", cmd: `& C:\\Users\\zhangyf\\anaconda3\\python.exe "01_研究设计与推进\\代码与探针\\run_deepseek_master_table.py" --mode full-2d --thinking-level HIGH --menu-cost-usd 2117 --neutral-acct --workers 100` },
+  { label: "6. 零 API 同频 RE 对照与全量硬门槛审计（compile-audit-2117）", cmd: `& C:\\Users\\zhangyf\\anaconda3\\python.exe "01_研究设计与推进\\代码与探针\\run_deepseek_master_table.py" --mode compile-audit-2117 --thinking-level HIGH --neutral-acct` }
 ];
 document.getElementById("cmdGrid").innerHTML = COMMANDS.map((c, idx) => `
   <div class="cmd-card">
