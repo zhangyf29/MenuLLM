@@ -1,0 +1,689 @@
+{
+  "meta": {
+    "timestamp": "2026-12-21 23:59:45",
+    "model": "deepseek-v4-pro",
+    "prompt_version": "v3_cs2026_strict_clean_modB",
+    "menu_cost_usd": 2117.0,
+    "tiers": [
+      "LOW",
+      "HIGH",
+      "MAX"
+    ],
+    "reps": 2,
+    "total_calls": 36,
+    "total_est_cost_usd": 1.3852,
+    "elapsed_s": 748.4,
+    "cache_file": "01_研究设计与推进/实验输出/llm_cache/stage1_v3_effort_funnel_deepseek-v4-pro.jsonl",
+    "full_records_file": "01_研究设计与推进\\99_探索性实验与归档\\03_诊断消融_思考深度与历史记忆\\deepseek_v3_effort_funnel_full_records.jsonl",
+    "api_stats": {
+      "cache_hits": 0,
+      "api_calls": 36,
+      "errors": 1,
+      "prompt_tokens": 60756,
+      "cached_tokens": 45056,
+      "output_tokens": 693841,
+      "thoughts_tokens": 693244,
+      "est_cost_usd": 1.3852
+    }
+  },
+  "benchmarks_ref": {
+    "f336_a0_g-005": {
+      "re_ref_dp": "0",
+      "gemini_ref_dp": "0"
+    },
+    "f336_a0_g-009": {
+      "re_ref_dp": "+10",
+      "gemini_ref_dp": "+10"
+    },
+    "f1000_a0_g-005": {
+      "re_ref_dp": "0",
+      "gemini_ref_dp": "0"
+    },
+    "f1000_a+12_g-05": {
+      "re_ref_dp": "0",
+      "gemini_ref_dp": "0"
+    },
+    "modB_plus5": {
+      "re_ref_dp": "0/+6",
+      "gemini_ref_dp": "+6/+10"
+    },
+    "modB_minus5": {
+      "re_ref_dp": "0/-6",
+      "gemini_ref_dp": "0"
+    }
+  },
+  "tier_results": {
+    "LOW": {
+      "n_total": 12,
+      "n_ok": 11,
+      "n_truncated": 1,
+      "n_with_thinking_message": 12,
+      "thoughts_tokens_min": 1154,
+      "thoughts_tokens_median": 6326,
+      "thoughts_tokens_mean": 6895,
+      "thoughts_tokens_max": 14336,
+      "cells_dp": {
+        "f336_a0_g-005": [
+          0,
+          0
+        ],
+        "f336_a0_g-009": [
+          10,
+          0
+        ],
+        "f1000_a0_g-005": [
+          6,
+          6
+        ],
+        "f1000_a+12_g-05": [
+          10,
+          0
+        ],
+        "modB_plus5": [
+          0
+        ],
+        "modB_minus5": [
+          0,
+          0
+        ]
+      },
+      "f10_g05_mean_dp_pct": 5.5,
+      "modB_plus5_mean_dp_pct": 0.0,
+      "modB_minus5_mean_dp_pct": 0.0,
+      "gates": {
+        "G1_steady_inaction_band": false,
+        "G2_high_infl_slope_contained": false,
+        "G3_modB_asymmetry_preserved": false,
+        "G4_zero_truncation_100pct_ok": false,
+        "ALL_PASS": false
+      },
+      "token_totals": {
+        "prompt_tokens": 19568,
+        "cached_tokens": 13824,
+        "output_tokens": 92440,
+        "thoughts_tokens": 92238,
+        "est_cost_usd": 0.1871
+      },
+      "per_call_detail": [
+        {
+          "cell_id": "f1000_a+12_g-05",
+          "rep_idx": 0,
+          "ok": true,
+          "dp": 10,
+          "thoughts_tokens": 11647,
+          "output_tokens": 11668,
+          "finish_reason": "stop",
+          "latency_s": 163.402,
+          "thinking_message_chars": 39097,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f1000_a+12_g-05",
+          "rep_idx": 1,
+          "ok": true,
+          "dp": 0,
+          "thoughts_tokens": 1154,
+          "output_tokens": 1168,
+          "finish_reason": "stop",
+          "latency_s": 18.691,
+          "thinking_message_chars": 4249,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f1000_a0_g-005",
+          "rep_idx": 0,
+          "ok": true,
+          "dp": 6,
+          "thoughts_tokens": 3683,
+          "output_tokens": 3704,
+          "finish_reason": "stop",
+          "latency_s": 56.217,
+          "thinking_message_chars": 13367,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f1000_a0_g-005",
+          "rep_idx": 1,
+          "ok": true,
+          "dp": 6,
+          "thoughts_tokens": 11750,
+          "output_tokens": 11767,
+          "finish_reason": "stop",
+          "latency_s": 146.869,
+          "thinking_message_chars": 38241,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f336_a0_g-005",
+          "rep_idx": 0,
+          "ok": true,
+          "dp": 0,
+          "thoughts_tokens": 3841,
+          "output_tokens": 3862,
+          "finish_reason": "stop",
+          "latency_s": 54.284,
+          "thinking_message_chars": 13955,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f336_a0_g-005",
+          "rep_idx": 1,
+          "ok": true,
+          "dp": 0,
+          "thoughts_tokens": 3148,
+          "output_tokens": 3162,
+          "finish_reason": "stop",
+          "latency_s": 45.076,
+          "thinking_message_chars": 10228,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f336_a0_g-009",
+          "rep_idx": 0,
+          "ok": true,
+          "dp": 10,
+          "thoughts_tokens": 6724,
+          "output_tokens": 6745,
+          "finish_reason": "stop",
+          "latency_s": 98.441,
+          "thinking_message_chars": 24209,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f336_a0_g-009",
+          "rep_idx": 1,
+          "ok": true,
+          "dp": 0,
+          "thoughts_tokens": 6231,
+          "output_tokens": 6252,
+          "finish_reason": "stop",
+          "latency_s": 87.314,
+          "thinking_message_chars": 22112,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "modB_minus5",
+          "rep_idx": 0,
+          "ok": true,
+          "dp": 0,
+          "thoughts_tokens": 7014,
+          "output_tokens": 7028,
+          "finish_reason": "stop",
+          "latency_s": 101.282,
+          "thinking_message_chars": 23034,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "modB_minus5",
+          "rep_idx": 1,
+          "ok": true,
+          "dp": 0,
+          "thoughts_tokens": 14336,
+          "output_tokens": 14353,
+          "finish_reason": "stop",
+          "latency_s": 195.626,
+          "thinking_message_chars": 48097,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "modB_plus5",
+          "rep_idx": 0,
+          "ok": true,
+          "dp": 0,
+          "thoughts_tokens": 6326,
+          "output_tokens": 6347,
+          "finish_reason": "stop",
+          "latency_s": 100.482,
+          "thinking_message_chars": 22060,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "modB_plus5",
+          "rep_idx": 1,
+          "ok": false,
+          "dp": null,
+          "thoughts_tokens": 16384,
+          "output_tokens": 16384,
+          "finish_reason": "length",
+          "latency_s": 240.771,
+          "thinking_message_chars": 56022,
+          "has_raw_response": true,
+          "error": "Invalid JSON schema (finish_reason=length): "
+        }
+      ]
+    },
+    "HIGH": {
+      "n_total": 12,
+      "n_ok": 12,
+      "n_truncated": 0,
+      "n_with_thinking_message": 12,
+      "thoughts_tokens_min": 1969,
+      "thoughts_tokens_median": 26191,
+      "thoughts_tokens_mean": 28870,
+      "thoughts_tokens_max": 54902,
+      "cells_dp": {
+        "f336_a0_g-005": [
+          0,
+          0
+        ],
+        "f336_a0_g-009": [
+          0,
+          10
+        ],
+        "f1000_a0_g-005": [
+          6,
+          6
+        ],
+        "f1000_a+12_g-05": [
+          0,
+          10
+        ],
+        "modB_plus5": [
+          6,
+          6
+        ],
+        "modB_minus5": [
+          -3,
+          0
+        ]
+      },
+      "f10_g05_mean_dp_pct": 5.5,
+      "modB_plus5_mean_dp_pct": 6.0,
+      "modB_minus5_mean_dp_pct": -1.5,
+      "gates": {
+        "G1_steady_inaction_band": false,
+        "G2_high_infl_slope_contained": false,
+        "G3_modB_asymmetry_preserved": true,
+        "G4_zero_truncation_100pct_ok": true,
+        "ALL_PASS": false
+      },
+      "token_totals": {
+        "prompt_tokens": 20516,
+        "cached_tokens": 15872,
+        "output_tokens": 346636,
+        "thoughts_tokens": 346441,
+        "est_cost_usd": 0.6898
+      },
+      "per_call_detail": [
+        {
+          "cell_id": "f1000_a+12_g-05",
+          "rep_idx": 0,
+          "ok": true,
+          "dp": 0,
+          "thoughts_tokens": 45993,
+          "output_tokens": 46010,
+          "finish_reason": "stop",
+          "latency_s": 524.373,
+          "thinking_message_chars": 128917,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f1000_a+12_g-05",
+          "rep_idx": 1,
+          "ok": true,
+          "dp": 10,
+          "thoughts_tokens": 54902,
+          "output_tokens": 54919,
+          "finish_reason": "stop",
+          "latency_s": 681.869,
+          "thinking_message_chars": 164799,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f1000_a0_g-005",
+          "rep_idx": 0,
+          "ok": true,
+          "dp": 6,
+          "thoughts_tokens": 28636,
+          "output_tokens": 28653,
+          "finish_reason": "stop",
+          "latency_s": 382.346,
+          "thinking_message_chars": 95591,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f1000_a0_g-005",
+          "rep_idx": 1,
+          "ok": true,
+          "dp": 6,
+          "thoughts_tokens": 34984,
+          "output_tokens": 34998,
+          "finish_reason": "stop",
+          "latency_s": 456.544,
+          "thinking_message_chars": 112411,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f336_a0_g-005",
+          "rep_idx": 0,
+          "ok": true,
+          "dp": 0,
+          "thoughts_tokens": 52863,
+          "output_tokens": 52877,
+          "finish_reason": "stop",
+          "latency_s": 745.711,
+          "thinking_message_chars": 176356,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f336_a0_g-005",
+          "rep_idx": 1,
+          "ok": true,
+          "dp": 0,
+          "thoughts_tokens": 1969,
+          "output_tokens": 1986,
+          "finish_reason": "stop",
+          "latency_s": 30.856,
+          "thinking_message_chars": 7049,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f336_a0_g-009",
+          "rep_idx": 0,
+          "ok": true,
+          "dp": 0,
+          "thoughts_tokens": 3794,
+          "output_tokens": 3811,
+          "finish_reason": "stop",
+          "latency_s": 48.794,
+          "thinking_message_chars": 11459,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f336_a0_g-009",
+          "rep_idx": 1,
+          "ok": true,
+          "dp": 10,
+          "thoughts_tokens": 11107,
+          "output_tokens": 11124,
+          "finish_reason": "stop",
+          "latency_s": 164.53,
+          "thinking_message_chars": 37519,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "modB_minus5",
+          "rep_idx": 0,
+          "ok": true,
+          "dp": -3,
+          "thoughts_tokens": 23746,
+          "output_tokens": 23763,
+          "finish_reason": "stop",
+          "latency_s": 310.667,
+          "thinking_message_chars": 75874,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "modB_minus5",
+          "rep_idx": 1,
+          "ok": true,
+          "dp": 0,
+          "thoughts_tokens": 20817,
+          "output_tokens": 20834,
+          "finish_reason": "stop",
+          "latency_s": 270.716,
+          "thinking_message_chars": 63990,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "modB_plus5",
+          "rep_idx": 0,
+          "ok": true,
+          "dp": 6,
+          "thoughts_tokens": 23227,
+          "output_tokens": 23244,
+          "finish_reason": "stop",
+          "latency_s": 317.806,
+          "thinking_message_chars": 71776,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "modB_plus5",
+          "rep_idx": 1,
+          "ok": true,
+          "dp": 6,
+          "thoughts_tokens": 44403,
+          "output_tokens": 44417,
+          "finish_reason": "stop",
+          "latency_s": 606.584,
+          "thinking_message_chars": 142762,
+          "has_raw_response": true,
+          "error": ""
+        }
+      ]
+    },
+    "MAX": {
+      "n_total": 12,
+      "n_ok": 12,
+      "n_truncated": 0,
+      "n_with_thinking_message": 12,
+      "thoughts_tokens_min": 7494,
+      "thoughts_tokens_median": 16938,
+      "thoughts_tokens_mean": 21213,
+      "thoughts_tokens_max": 45366,
+      "cells_dp": {
+        "f336_a0_g-005": [
+          0,
+          6
+        ],
+        "f336_a0_g-009": [
+          10,
+          10
+        ],
+        "f1000_a0_g-005": [
+          10,
+          10
+        ],
+        "f1000_a+12_g-05": [
+          6,
+          10
+        ],
+        "modB_plus5": [
+          6,
+          6
+        ],
+        "modB_minus5": [
+          0,
+          0
+        ]
+      },
+      "f10_g05_mean_dp_pct": 9.0,
+      "modB_plus5_mean_dp_pct": 6.0,
+      "modB_minus5_mean_dp_pct": 0.0,
+      "gates": {
+        "G1_steady_inaction_band": false,
+        "G2_high_infl_slope_contained": false,
+        "G3_modB_asymmetry_preserved": true,
+        "G4_zero_truncation_100pct_ok": true,
+        "ALL_PASS": false
+      },
+      "token_totals": {
+        "prompt_tokens": 20672,
+        "cached_tokens": 15360,
+        "output_tokens": 254765,
+        "thoughts_tokens": 254565,
+        "est_cost_usd": 0.5083
+      },
+      "per_call_detail": [
+        {
+          "cell_id": "f1000_a+12_g-05",
+          "rep_idx": 0,
+          "ok": true,
+          "dp": 6,
+          "thoughts_tokens": 16499,
+          "output_tokens": 16513,
+          "finish_reason": "stop",
+          "latency_s": 226.018,
+          "thinking_message_chars": 51752,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f1000_a+12_g-05",
+          "rep_idx": 1,
+          "ok": true,
+          "dp": 10,
+          "thoughts_tokens": 45366,
+          "output_tokens": 45380,
+          "finish_reason": "stop",
+          "latency_s": 552.498,
+          "thinking_message_chars": 120076,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f1000_a0_g-005",
+          "rep_idx": 0,
+          "ok": true,
+          "dp": 10,
+          "thoughts_tokens": 17377,
+          "output_tokens": 17394,
+          "finish_reason": "stop",
+          "latency_s": 257.392,
+          "thinking_message_chars": 55729,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f1000_a0_g-005",
+          "rep_idx": 1,
+          "ok": true,
+          "dp": 10,
+          "thoughts_tokens": 32195,
+          "output_tokens": 32212,
+          "finish_reason": "stop",
+          "latency_s": 448.511,
+          "thinking_message_chars": 105916,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f336_a0_g-005",
+          "rep_idx": 0,
+          "ok": true,
+          "dp": 0,
+          "thoughts_tokens": 33457,
+          "output_tokens": 33478,
+          "finish_reason": "stop",
+          "latency_s": 499.961,
+          "thinking_message_chars": 112339,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f336_a0_g-005",
+          "rep_idx": 1,
+          "ok": true,
+          "dp": 6,
+          "thoughts_tokens": 7494,
+          "output_tokens": 7511,
+          "finish_reason": "stop",
+          "latency_s": 116.411,
+          "thinking_message_chars": 25361,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f336_a0_g-009",
+          "rep_idx": 0,
+          "ok": true,
+          "dp": 10,
+          "thoughts_tokens": 9270,
+          "output_tokens": 9287,
+          "finish_reason": "stop",
+          "latency_s": 149.403,
+          "thinking_message_chars": 33789,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "f336_a0_g-009",
+          "rep_idx": 1,
+          "ok": true,
+          "dp": 10,
+          "thoughts_tokens": 20391,
+          "output_tokens": 20405,
+          "finish_reason": "stop",
+          "latency_s": 305.685,
+          "thinking_message_chars": 67430,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "modB_minus5",
+          "rep_idx": 0,
+          "ok": true,
+          "dp": 0,
+          "thoughts_tokens": 14155,
+          "output_tokens": 14176,
+          "finish_reason": "stop",
+          "latency_s": 223.325,
+          "thinking_message_chars": 51920,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "modB_minus5",
+          "rep_idx": 1,
+          "ok": true,
+          "dp": 0,
+          "thoughts_tokens": 16318,
+          "output_tokens": 16332,
+          "finish_reason": "stop",
+          "latency_s": 252.79,
+          "thinking_message_chars": 56351,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "modB_plus5",
+          "rep_idx": 0,
+          "ok": true,
+          "dp": 6,
+          "thoughts_tokens": 14063,
+          "output_tokens": 14080,
+          "finish_reason": "stop",
+          "latency_s": 213.878,
+          "thinking_message_chars": 46146,
+          "has_raw_response": true,
+          "error": ""
+        },
+        {
+          "cell_id": "modB_plus5",
+          "rep_idx": 1,
+          "ok": true,
+          "dp": 6,
+          "thoughts_tokens": 27980,
+          "output_tokens": 27997,
+          "finish_reason": "stop",
+          "latency_s": 425.082,
+          "thinking_message_chars": 94286,
+          "has_raw_response": true,
+          "error": ""
+        }
+      ]
+    }
+  }
+}

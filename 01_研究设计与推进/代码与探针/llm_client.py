@@ -215,6 +215,9 @@ class CachedGeminiClient:
         }
         if req.thinking_level and req.thinking_level != "LOW":
             obj["thinking"] = req.thinking_level
+        # Prevent new DeepSeek MEDIUM (-> high) calls from silently hitting legacy MEDIUM (-> low) cache entries
+        if self.provider == "deepseek" and (req.thinking_level or "").upper() == "MEDIUM":
+            obj["reasoning_effort"] = "high"
         payload = json.dumps(obj, sort_keys=True, ensure_ascii=False)
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
@@ -225,7 +228,8 @@ class CachedGeminiClient:
                 if self.base_url.endswith("/chat/completions")
                 else f"{self.base_url}/chat/completions"
             )
-            ds_max_tok = 65536 if (req.thinking_level or "LOW").upper() in ("HIGH", "MAX") else 16384
+            tl_up = (req.thinking_level or "LOW").upper()
+            ds_max_tok = 131072 if tl_up == "MAX" else (65536 if tl_up in ("MEDIUM", "HIGH") else 16384)
             body: Dict[str, Any] = {
                 "model": self.model,
                 "messages": [
@@ -236,13 +240,13 @@ class CachedGeminiClient:
                 "response_format": {"type": "json_object"},
             }
             if self.provider == "deepseek":
-                tl = (req.thinking_level or "LOW").upper()
+                tl = tl_up
                 if tl == "NONE":
                     body["thinking"] = {"type": "disabled"}
                     body["temperature"] = req.temperature
                 else:
                     body["thinking"] = {"type": "enabled"}
-                    effort_map = {"LOW": "low", "MEDIUM": "low", "HIGH": "high", "MAX": "max"}
+                    effort_map = {"LOW": "low", "MEDIUM": "high", "HIGH": "high", "MAX": "max"}
                     body["reasoning_effort"] = effort_map.get(tl, "low")
             else:
                 body["temperature"] = req.temperature
@@ -253,8 +257,19 @@ class CachedGeminiClient:
             http_req = urllib.request.Request(
                 url, data=json.dumps(body).encode("utf-8"), headers=headers
             )
-            with self.opener.open(http_req, timeout=self.timeout) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
+            try:
+                with self.opener.open(http_req, timeout=self.timeout) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+            except urllib.error.HTTPError as e:
+                if e.code == 400 and self.provider == "deepseek" and body["max_tokens"] > 65536:
+                    body["max_tokens"] = 65536
+                    http_req = urllib.request.Request(
+                        url, data=json.dumps(body).encode("utf-8"), headers=headers
+                    )
+                    with self.opener.open(http_req, timeout=self.timeout) as resp:
+                        data = json.loads(resp.read().decode("utf-8"))
+                else:
+                    raise
             choice0 = data["choices"][0]
             msg = choice0["message"]
             text = msg.get("content") or ""
@@ -356,8 +371,8 @@ class CachedGeminiClient:
                 parsed = extract_json_object(raw_text)
                 valid = (parsed is not None) and (validator(parsed) if validator else True)
                 if not valid:
-                    last_err = f"Invalid JSON schema: {raw_text[:180]}"
-                    if attempt + 1 < self.max_retries:
+                    last_err = f"Invalid JSON schema (finish_reason={finish_reason}): {raw_text[:180]}"
+                    if finish_reason != "length" and attempt + 1 < self.max_retries:
                         time.sleep(1.0 * (attempt + 1))
                         continue
                 rec = {
@@ -421,6 +436,10 @@ class CachedGeminiClient:
             "ok": False,
             "parsed": None,
             "raw_text": "",
+            "reasoning_text": "",
+            "finish_reason": "",
+            "request_params": None,
+            "raw_response": None,
             "prompt_tokens": 0,
             "cached_tokens": 0,
             "output_tokens": 0,

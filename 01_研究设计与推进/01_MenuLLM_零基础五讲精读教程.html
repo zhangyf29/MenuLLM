@@ -1501,10 +1501,10 @@ Do not try to reproduce a named empirical result.
               <td>977 次新调用全部 5 折非高峰完成（100% 合法，0 报错，实付 <code>$31.56</code>；方案 B 169 次 100% 含无损思维链）：月频 14.56%、调幅 8.02%、Kurt 1.72；C1 0.93x &rarr; 1.83x；GE 非对称 1.73x / 2.91x（同频 RE 1.07x / 1.22x）；C2 逆转达标 +1.169 pp（同频 RE +1.254 pp）；24m 政策 A 急刹 SR60 0.511 vs 渐进 0.285（0.558x）；政策 B 分期 0.737x（峰值 111.7% &rarr; 18.4%）；线上 12m 货币 IRF36 = &minus;19.37。</td>
               <td><span class="badge b-pass">已完成 · 审计 PASS</span></td>
             </tr>
-            <tr class="row-hl">
-              <td><strong>诊断 · X-ray 原始思维链 A/B</strong><br/>40 次全量 CoT 拆解（<code>$2.10</code>）</td>
-              <td>拆解 <code>xray_pricing_reasoning_high.jsonl</code> 抓出货币负尾两处物理歧义（未写明逐月非锁价 12 月 + 预计算 &minus;5.0% 缺口与 10% 通胀相加成 +15%）；按 CS 2026 Appendix A.1 否决改写开场白的 v2/v2b，严格合规版 <code>v3</code>（12/12 OK）将 <code>f1000_a+12_g-05</code> 由 +15% 压回 [+6,+10]，归档于 <code>99_探索性实验与归档/03_...</code>。</td>
-              <td><span class="badge b-warn">待决策重跑网格</span></td>
+            <tr class="row-green">
+              <td><strong>诊断 · 48 条全量思维链结案消融</strong><br/><code>LOW/HIGH/MAX &times; v3/v3b</code>（<code>$1.94</code>）</td>
+              <td>在早期 40 次 X-ray 基础上，进一步完成 48 条全量无损思维链留存实验（<code>deepseek_v3*_full_records.jsonl</code>，归档于 <code>99_探索性实验与归档/03_...</code>）：否决 <code>LOW</code>（16k 截断且洗没异象 2）与 <code>MAX</code>（高通胀斜率恶化至 <code>+9.0%</code>）；即便 <code>v3b</code> 清空基准价行，<code>HIGH</code> 仍自发手算确定性贝尔曼边界（<code>$95.5</code>）而漏算随机等待期权，正式止损 DeepSeek 单模型调优。</td>
+              <td><span class="badge b-pass">已结案归档</span></td>
             </tr>
             <tr class="row-green">
               <td><strong>主体 · 五方纯理论政策反事实</strong><br/>急刹 vs 12m 渐进；一次性 vs 分期</td>
@@ -1526,9 +1526,9 @@ Do not try to reproduce a named empirical result.
       </div>
 
       <div class="callout callout-green">
-        <span class="callout-title">当前推进状态与下一步决策（Round 2 真 HIGH 全量审计 PASS）</span>
-        <strong>已完赛封口</strong>：五方纯理论 GE-v3 与政策 A/B 反事实；<code>prompts.py</code> L147 清洗与纯中性会计账表 <code>neutral_acct=True</code>；<code>llm_client.py</code> 真 <code>HIGH</code>（65536 tok / 480s）与全量无损思维链落盘；DeepSeek <code>$2,117</code> Round 2 全套 1,561 次调用（三大异象与政策 A/B 全通，累计实付 <code>$36.84</code>，0 报错）及零 API 同频 RE 对照（<code>14.574%</code>）；以及 40 次 X-ray 思维链机理诊断。<br/>
-        <strong>下一步方向</strong>：① 拍板是否用严格合规版 <code>v3</code> 仅重跑 586 次 DeepSeek 2D 定价网格以检验 <code>IRF 36m</code> 能否彻底翻正；② 按 09 号计划（Final v3）先完成阶段 0 代码加固，随后以 Batch API 5 折补齐 <strong>Gemini 4 Carbon</strong> 清洗主线，再横向接入 <strong>GPT / Claude</strong> 构建真正的异质多模型一般均衡混合经济。
+        <span class="callout-title">当前推进状态与下一步决策（DeepSeek 全套与 48 条思维链结案归档）</span>
+        <strong>已完赛封口</strong>：五方纯理论 GE-v3 与政策 A/B 反事实；DeepSeek <code>$2,117</code> Round 2 全套 1,561 次主线调用（三大异象与政策 A/B 全通，累计实付 <code>$36.84</code>，0 报错）及零 API 同频 RE 对照（<code>14.574%</code>）；以及 48 条 <code>LOW/HIGH/MAX &times; v3/v3b</code> 全量无损思维链结案消融（完整归档于 <code>99_探索性实验与归档/03_...</code>，证实过度推理做题家失效边界，正式止损 DeepSeek 单模型调优）。<br/>
+        <strong>下一步方向</strong>：直接启动 09 号计划（Final v3）的阶段 0 零 API 代码加固，随后以 Batch API 5 折补齐 <strong>Gemini 4 Carbon</strong> 清洗主线，再横向接入 <strong>GPT / Claude</strong> 构建真正的异质多模型一般均衡混合经济。
       </div>
     </section>
   </main>

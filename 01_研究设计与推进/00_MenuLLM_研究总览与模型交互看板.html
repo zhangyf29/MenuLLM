@@ -723,8 +723,8 @@
 
     <div class="sidebar-foot">
       <div><strong>维护约定</strong>：本 HTML 看板为项目唯一长期更新主入口（100% 离线可用），后续进展、公式与实验结果直接写入本页，不再新增零散 Markdown 总结文档。</div>
-      <div style="margin-top:8px;"><strong>当前状态</strong>：GE-v3 五方纯理论与模型内生政策反事实封版；<code>prompts.py</code> 已清 L147 并新增纯中性当月会计账表 <code>neutral_acct=True</code>，<code>llm_client.py</code> 升级真 <code>HIGH</code>（65536 tok / 480s）与全量无损思维链落盘；DeepSeek <code>$2,117</code> 真 <code>HIGH</code> 全套 1,561 次调用（三大异象与政策 A/B 全通，配零 API 同频 RE <code>14.57%</code>）审计 PASS；X-ray 思维链诊断已锁定货币负尾物理歧义，探索归档隔离于 <code>99_探索性实验与归档/</code>。</div>
-      <div style="margin-top:6px;"><strong>更新日期</strong>：2026-12-21（Round 2 真 <code>HIGH + neutral_acct</code> 全套完赛 + 同频 RE <code>14.57%</code> + X-ray 思维链诊断）</div>
+      <div style="margin-top:8px;"><strong>当前状态</strong>：GE-v3 五方纯理论与模型内生政策反事实封版；DeepSeek <code>$2,117</code> 真 <code>HIGH</code> 全套 1,561 次主线（三大异象与政策 A/B 全通，配同频 RE <code>14.57%</code>）及 48 次 <code>LOW/HIGH/MAX &times; v3/v3b</code> 全量思维链结案消融均已封版归档于 <code>99_探索性实验与归档/</code>，正式止损并转入 09 号计划（Gemini 4 Carbon 与多模型家族扩展）。</div>
+      <div style="margin-top:6px;"><strong>更新日期</strong>：2026-12-22（DeepSeek 全套与 48 条无损思维链结案归档，转入多模型主线）</div>
     </div>
   </aside>
 
@@ -1436,7 +1436,7 @@
           <strong>Round 1 (<code>MEDIUM&rarr;low</code>) &rarr; Round 2 (<code>HIGH + neutral_acct</code>) 升级成效与同频 RE 拆解</strong>：修复真 <code>HIGH</code> 思考档位（<code>65536 tok / 480s</code> + 全量无损思维链落盘）、引入纯中性当月会计账表 <code>neutral_acct=True</code> 并修复 C2 真实单位成本表述后，977 次新调用全部 0 报错（5 折实付 <code>$31.56</code>；含复用 Model D 64Q + CGK 累计 1,561 次、<code>$36.84</code>），配合精确对齐 <code>14.574%</code> 的零 API 同频 RE，带来四项实质跨越：① 稳态月频由 <code>17.21%</code> 降至 <strong><code>14.56%</code></strong>，平均调幅由 <code>6.67%</code> 回升至 <strong><code>8.02%</code></strong>（逼近 <code>8.5%</code>），峰度维持 <strong><code>1.72</code></strong>；② <strong>异象 3（C2 提前 3 月）彻底逆转达标</strong>，从 <code>+2.943 pp</code> 压降至 <strong><code>+1.169 pp</code></strong>（低于 RE <code>+1.611 pp</code> 与同频 RE <code>+1.254 pp</code>）；③ <strong>政策 A（24m 反通胀）彻底修通</strong>，渐进 12m 将牺牲率降至急刹的 <strong><code>0.558x</code></strong>（<code>0.285 vs 0.511</code>，Round 1 反号为 <code>1.08x</code>），峰谷跌幅压缩 8.2 倍；④ 异象 1（64Q <code>&minus;0.409</code>、C1 <code>0.93x&rarr;1.83x</code>）、异象 2（GE <code>&plusmn;5%=1.73x / &plusmn;10%=2.91x</code> vs 同频 RE <code>1.07x/1.22x</code>）与政策 B（<code>0.737x</code>）全线稳健。
         </div>
         <div class="callout" style="margin-top:10px;border-left-color:#9e3b2e;background:#fff8f6;">
-          <strong>现存核心短板与 X-ray 原始思维链诊断（40 次调用、<code>$2.10</code>，归档于 <code>99_探索性实验与归档/03_...</code>，未入主表）</strong>：尽管三大异象与政策 A/B 已全通，货币冲击累计产出乘数仍留负尾（离线 <code>IRF 36m = &minus;6.65</code>，冻结 Ss 随预期斜率即翻正至 <code>+1.93</code>；12m 在线记忆闭环因 <code>t=02..06</code> 预期—定价螺旋冲高 <code>f12=6.10%</code> 放大至 <code>&minus;19.37</code>），且稳态 <code>V(C)=11.505</code>、高通胀初态产出塌陷 <code>&minus;7.07 pp</code>。逐行审读 <code>xray_pricing_reasoning_high.jsonl</code> 原始思维链抓出两大物理歧义：① 系统提示未明确逐月可重调不锁价 12 个月，模型常把 12 月通胀当锁定期一次性预收；② 账表预计算 <code>&minus;5.0%</code> 缺口诱发模型与 <code>10%</code> 年通胀机械相加成 <code>+15%</code>。严格对照 CS 2026 Appendix A.1 否决改写开场白的 <code>v2/v2b</code> 后，仅补充“逐月非锁价”并删去预计算缺口的合规版 <strong><code>v3</code>（12/12 OK，均值思考 17.8k）</strong> 将 <code>f336_g-005</code> 压回 <code>[0,+6]</code>、<code>f1000_a+12_g-05</code> 从 <code>+15%</code> 降回 <code>[+6,+10]</code>；但同格点仍存 <code>0 vs +6/+10</code> 的随机跨重复方差。后续待拍板是否以 <code>v3</code> 仅重跑 586 次网格，并按 09 号计划横向接入 Gemini / GPT / Claude。
+          <strong>现存短板与 48 条全量无损思维链结案诊断（归档于 <code>99_探索性实验与归档/03_...</code>，不混入主表）</strong>：尽管三大异象与政策 A/B 已全通，货币冲击累计产出乘数仍留负尾（离线 <code>IRF 36m = &minus;6.65</code>，冻结 Ss 随预期斜率即翻正至 <code>+1.93</code>；12m 在线记忆闭环放大至 <code>&minus;19.37</code>），稳态 <code>V(C)=11.505</code>、高通胀初态塌陷 <code>&minus;7.07 pp</code>。随后开展的 <strong>48 次 <code>LOW/HIGH/MAX &times; v3/v3b</code> 全量思维链结案消融（<code>$1.94</code>）</strong> 排除了思考不足与提示词诱导：① <code>LOW</code> 发生 16k 截断且洗没异象 2，<code>MAX</code>（<code>131k</code>）令高通胀 <code>f10, g=&minus;5%</code> 均值恶化至 <code>+9.0%</code>；② 即便在 <code>v3b</code> 彻底删去预计算缺口与单月基准价行并明示逐月非锁价，<code>HIGH</code> 高通胀均值仍钉死在 <code>+5.5%</code>（RE 与 Gemini 均为 <code>0%</code>）。原始 <code>thinking_message</code> 实锤其“做题家失效”机理：DeepSeek-V4-Pro（平均思考 <code>16.9k–28.9k</code> tok，为 Gemini Carbon <code>1,060</code> tok 的 16–27 倍）会自发手算确定性 Sheshinski–Weiss 贝尔曼边界（<code>$95.5</code>）而遗漏随机特质冲击（<math><msub><mi>&sigma;</mi><mi>&varepsilon;</mi></msub><mo>=</mo><mn>4.15</mn><mo>%</mo></math>）的 Dixit–Pindyck 等待期权。据此正式止损 DeepSeek 单模型调优，全面转入 09 号计划构建 Gemini / GPT / Claude / DeepSeek 跨厂商异质多群体一般均衡。
         </div>
       </div>
 
@@ -2104,8 +2104,8 @@ const STAGES = [
       { s: "done", t: "工程与提示词升级：清空 L147 泄题、新增纯中性月度会计账表 neutral_acct=True、修复 C2 单位成本硬编码、放宽 HIGH 至 65536 tok / 480s 并开启 reasoning_text + raw_response 全量存盘" },
       { s: "done", t: "Round 2 真 HIGH 全套主表完赛（977 新调用 + 584 复用 = 1,561 次，0 错）：稳态 freq=14.56%、|dp|=8.02%、Kurt=1.72；异象 1 (64Q -0.409, C1 0.93x→1.83x)、异象 2 (GE ±5%=1.73x / ±10%=2.91x)、异象 3 (C2 逆转达标 +1.169 pp) 全通" },
       { s: "done", t: "政策 A/B 与线上 12m IRF 完赛：24m 反通胀政策 A 彻底修通（渐进 SR60 0.285 vs 急刹 0.511, 0.558x）；政策 B 4 季度分期 0.737x；线上 12m 货币冲击 h0=71.8%、IRF36=-19.37（离线 -6.65）暴露定价斜率过陡" },
-      { s: "done", t: "零 API 同频 RE 对照（14.574%, 等效 $1,238）与 X-ray 40 次思维链诊断完赛：证伪涨跌非对称频率假象（1.07x/1.22x），锁定“未写明逐月不锁价 + 预计算缺口机械相加”两处物理歧义并完成 CS2026 合规 v3 小验证" },
-      { s: "todo", t: "待拍板与下一步：决定是否以合规版 v3 重跑 586 次 DeepSeek 2D 网格，并按 09 号计划（Final v3）接入 Gemini 4 Carbon Batch API 与 GPT / Claude 构建异质多模型一般均衡" }
+      { s: "done", t: "48 次 LOW/HIGH/MAX × v3/v3b 全量无损思维链结案消融完赛（$1.94，归档于 99_探索性实验与归档/03_...）：否决 LOW 与 MAX，实锤“手算确定性贝尔曼、遗漏随机等待期权”的做题家失效边界，正式止损 DeepSeek 单模型调优" },
+      { s: "todo", t: "下一步直接启动 09 号计划（Final v3）：完成阶段 0 零 API 代码加固后，以 Batch API 5 折补齐 Gemini 4 Carbon 清洗主线并接入 GPT / Claude 构建异质多模型一般均衡" }
     ]
   }
 ];
