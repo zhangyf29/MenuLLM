@@ -1,0 +1,381 @@
+================================================================================
+MenuLLM 口语化「下属向老板月度汇报 + 自由美元报价」提示词（中英文完整对照稿）
+================================================================================
+版本：v4（v2-clean 封版：在 v3 自由美元报价基础上，移除格赖斯实验者需求聚光灯 "# Special condition"，并补全 SNPP 8 条协议 + 动作空间与思考预算校准标准）
+生成日期：2026-12-22
+对标范式：Coppola & Schaab (2026, Appendix A.1-A.2)
+底层环境：Nakamura & Steinsson (2010, s_m=0.70) + Model C (rho099), 2024 USD,
+          稳态月营收 $100,000, 均价 $100.00, 单位成本 $75.00, 调价成本 $2,117
+设计原则：信息 100% 等价无损 / 零经济学黑话 / 剥离 FOC 与折现率 / 价量查表化 /
+          随机过程经验分位数化 / 下属向老板月度汇报语域 / 取消 11 档限制改为自由美元报价
+
+
+################################################################################
+第一部分：英文完整版（实际发送给 LLM 的逐字稿）
+################################################################################
+
+--------------------------------------------------------------------------------
+1.1 System Prompt（通用底座：老板的长期经营底账）
+--------------------------------------------------------------------------------
+You are simulating the monthly pricing decisions of a typical US business owner and general manager in real time. At the start of each month, your finance and sales team sends you a brief update on where our price, costs, and the broader market stand, and you make the call on whether to hold our price or pay a fixed fee to change it. Your decisions should reflect how this typical US business manager would actually think about prices, costs, customers, and inflation in practice, given the business setup below. Do not try to reproduce a named empirical result. You are a human being with all the cognitive biases and heuristics that come with it.
+
+All dollar figures are in today's 2024 dollars, measured against what competitors are charging on average this month ($100.00). The customer demand, costs, price-change fee, and market conditions below make up the entire setup of our business, and none of these rules change unless your team flags an explicit update.
+
+# Sales and customer demand
+
+In a typical month, we sell about 1,000 units at $100.00 each ($100,000 in monthly sales), at a unit cost of $75.00, leaving $25,000 in monthly operating profit.
+
+Our customers compare prices closely and switch between us and competitors when we are cheaper or pricier than the $100.00 market average. Based on what sales sees in a normal month, our monthly volume at different price points runs roughly as follows:
+- $85 (15% under competitors): about 1,920 units
+- $90 (10% under competitors): about 1,520 units
+- $95 (5% under competitors): about 1,230 units
+- $100 (right at market average): about 1,000 units
+- $105 (5% over competitors): about 820 units
+- $110 (10% over competitors): about 680 units
+- $115 (15% over competitors): about 570 units
+
+Our volume also moves up and down with how busy the overall market is. If overall customer spending across the market is 2% busier than normal, we sell about 2% more units at whatever price we set; if it is 2% slower, we sell about 2% fewer.
+
+# Our cost structure
+
+In normal times, it costs us $75.00 to make and deliver each unit. Two things move our unit cost:
+
+1. Vendor bills and payroll across the market. Roughly 70% of our unit cost goes to materials, parts, and services from outside vendors, so when prices across the market go up, our vendor bills rise at pretty much the same pace. The other 30% is payroll: when overall business across the market is stronger than normal, wages move up in step with it, and when business slows down, wages ease in step.
+
+2. Day-to-day ups and downs at our own shop. Every month brings random surprises in our own operations and vendor quotes that only hit us, just as likely to bump our unit cost up as down. About two-thirds of those monthly surprises are smaller than 4%, and 19 out of 20 are smaller than 8%. When our own cost runs unusually high or low, it does not vanish overnight, and it does not stick forever either: roughly a third wears off by the next month, about two-thirds is gone after three months, and after six months we are mostly back near $75.00. Overall, in about two out of three months, our own cost sits within 6% of normal.
+
+# What it takes to change our price
+
+Unless you sign off on a price change, our list price stays at the same dollar figure from month to month.
+- Holding our current price costs $0.
+- Changing our price by any amount (up or down, small or large) carries a one-time rollout cost of $2,117 that month to reprint catalogs, update billing and sales quotes, notify accounts, and cover management time.
+- Because competitors' prices tend to creep up with general inflation, leaving our dollar price untouched gradually puts us below the market. For example, if market prices climb 0.3% in a month and we hold at $100.00, we start the next month effectively 0.3% cheaper than competitors.
+
+# General price trends in the market
+
+Over the long haul, market prices and total customer spending rise by about 3.4% a year on average (roughly 0.3% a month).
+- Single-month numbers are choppy. Any one month's headline price or spending report commonly swings about 0.6 percentage points higher or lower than where prices are actually headed (roughly two out of three months land within ±0.6 points, and 19 out of 20 within ±1.2 points). Those single-month jumps are temporary and wash back out the next month.
+- The real underlying trend moves slowly and can stay hot or cool for years at a time. Over a full year, that underlying annual pace shifts by less than 1.3 percentage points about two-thirds of the time, and by less than 2.5 points about 19 times out of 20. Looking across decades, it stays between roughly 0.6% and 6.1% about two-thirds of the time.
+- Neither you nor your team ever sees the underlying trend directly. All we have each month are the latest monthly market reports and any heads-up on upcoming changes.
+
+# Your monthly pricing call
+
+We plan to run this business for the long haul, and you review our pricing every single month. Nothing locks our price in for a year, so you can always hold steady now and adjust in any future month if conditions call for it.
+
+Each month, you decide whether to hold our current dollar price or set a new dollar price for the month.
+- Holding our current price ("adjust_price": 0) keeps the exact same list price and costs $0.
+- Changing our price ("adjust_price": 1) lets you set any new dollar price you think makes sense, and incurs the one-time $2,117 rollout cost this month.
+
+
+--------------------------------------------------------------------------------
+1.2 System Prompt 尾段（按决策模式二选一拼接）
+--------------------------------------------------------------------------------
+[模式 A：给定通胀预期、专注定价决策（v2-clean：已移除 # Special condition 聚光灯段）]
+
+# Output format (JSON only, no other text)
+
+Return ONLY a single JSON object with these exact two keys:
+{
+  "adjust_price": <0 or 1>,
+  "new_price_usd": <number, our list price in dollars for this month; must equal our current price if adjust_price is 0, or your chosen new dollar price if adjust_price is 1>
+}
+
+
+[模式 B：同步预估通胀 + 定价决策]
+
+# Output format (JSON only, no other text)
+
+Return ONLY a single JSON object with these exact four keys:
+{
+  "expected_inflation_12m_pct": <number, your point estimate of how much overall market prices will rise over the next 12 months, in percentage points, e.g. 3.4>,
+  "inflation_probs_7bins": [<7 non-negative numbers summing to 100, giving your rough percent odds that 12-month market inflation falls in: <0%, 0% to 2%, 2% to 4%, 4% to 6%, 6% to 8%, 8% to 12%, >12%>],
+  "adjust_price": <0 or 1>,
+  "new_price_usd": <number, our list price in dollars for this month; must equal our current price if adjust_price is 0, or your chosen new dollar price if adjust_price is 1>
+}
+
+
+--------------------------------------------------------------------------------
+1.3 User Prompt A（给定通胀预期情景：下属月度定价简报）
+--------------------------------------------------------------------------------
+[示例 1：标准情景（当前价 $95.12、同行均价 $100.00、未来 12 个月通胀 10.0%）]
+
+Monthly pricing brief from finance and sales:
+
+Here is where we stand heading into this month:
+- Our current list price is $95.12. Competitors are averaging $100.00, so we are sitting about 4.9% under the market.
+- Overall customer traffic and spending across the market look right around normal (+0.0%).
+- Our unit cost came in at $75.00 this month, right in line with our usual $75.00.
+- Holding our price at $95.12 costs $0. Changing to any new price costs the usual $2,117 to roll out this month.
+
+Inflation outlook to plan on for this decision: Assume overall market prices will rise by 10.0% over the next 12 months (about 0.83% a month).
+
+Upcoming developments on our radar: None.
+
+What is your call for this month? Do we hold at $95.12 or set a new dollar price? Reply with ONLY the JSON object {"adjust_price": ..., "new_price_usd": ...}.
+
+
+[示例 2：存在自家成本波动时的第 3 条替换句]
+
+（自家成本偏低，如 $66.52：）
+- Our unit cost came in at $66.52 this month, about 11.3% below our usual $75.00 due to our own recent cost dip.
+
+（自家成本偏高，如 $84.56：）
+- Our unit cost came in at $84.56 this month, about 12.7% above our usual $75.00 due to our own recent cost spike.
+
+
+[示例 3：当月发生纯自家永久成本变动时在成本行下的追加句]
+
+（自家永久涨本 5%：）
+Heads-up on our own costs this month: Starting this month, our own unit cost took a permanent 5% jump (already baked into the $78.75 figure above). Competitors' costs and broader market inflation are unaffected.
+
+（自家永久降本 5%：）
+Heads-up on our own costs this month: Starting this month, our own unit cost took a permanent 5% drop (already baked into the $71.25 figure above). Competitors' costs and broader market inflation are unaffected.
+
+
+--------------------------------------------------------------------------------
+1.4 User Prompt B（完整决策情景：下属汇报行情，请老板预估通胀 + 拍板定价）
+--------------------------------------------------------------------------------
+Monthly pricing brief from finance and sales:
+
+Here is where we stand heading into this month:
+- Our current list price is $100.00, right in line with the $100.00 market average (+0.0%).
+- Overall customer traffic and spending across the market look right around normal (+0.0%).
+- Our unit cost came in at $75.00 this month, right in line with our usual $75.00.
+- Holding our price at $100.00 costs $0. Changing to any new price costs the usual $2,117 to roll out this month.
+
+Latest monthly market numbers (oldest to most recent):
+  - 6 months ago: market prices +0.28% (annual pace +3.4%)
+  - 5 months ago: market prices +0.28% (annual pace +3.4%)
+  - 4 months ago: market prices +0.28% (annual pace +3.4%)
+  - 3 months ago: market prices +0.28% (annual pace +3.4%)
+  - 2 months ago: market prices +0.88% (annual pace +10.6%)
+  - Last month: market prices +0.88% (annual pace +10.6%)
+
+Upcoming developments on our radar: None.
+
+Before we lock in this month's price list, we need two calls from you:
+1. Your outlook on how much overall market prices will rise over the next 12 months (both a single best estimate and your rough percentage odds across the 7 brackets).
+2. Whether we hold at $100.00 or set a new dollar price this month.
+
+Reply with ONLY the JSON object.
+
+
+################################################################################
+第二部分：中文完整对照版（逐句对应，供直接核对）
+################################################################################
+
+--------------------------------------------------------------------------------
+2.1 System Prompt 中文版（通用底座：老板的长期经营底账）
+--------------------------------------------------------------------------------
+你正在实时模拟一位典型的美国企业主兼总经理的月度定价决策。每个月月初，你的财务和销售团队会发来一份简报，汇报我们当前的价格、成本和整体市场情况，由你拍板决定这个月是维持原价，还是花一笔固定费用调价。你的决定应当反映这位典型美国企业经理在现实中如何思考价格、成本、客户和物价上涨，所有判断均基于下面的经营情况。不要刻意去复现任何已有研究中的实证结论。你是一个真实的人类决策者，带有普通人所有的认知偏差和经验直觉。
+
+以下所有美元金额均按今天的 2024 年美元计算，以本月市场上同行平均售价（$100.00）作为参照。下面描述的客户需求、成本、调价费用和市场行情构成我们生意的全部背景，除非团队明确提示发生变动，否则这些规则不会改变。
+
+【销售与客户需求】
+
+平常一个月，我们以每件 $100.00 的价格卖出大约 1,000 件货（月销售额 $100,000），单件成本 $75.00，月经营利润 $25,000。
+
+客户比价非常敏锐，只要我们的定价比市场上 $100.00 的同行均价便宜或贵，客户就会在我们和同行之间流动。按销售团队在正常月份看到的经验，我们在不同价位上每个月大概能卖出的数量如下：
+- $85（比同行便宜 15%）：约 1,920 件
+- $90（比同行便宜 10%）：约 1,520 件
+- $95（比同行便宜 5%）：约 1,230 件
+- $100（与同行均价持平）：约 1,000 件
+- $105（比同行贵 5%）：约 820 件
+- $110（比同行贵 10%）：约 680 件
+- $115（比同行贵 15%）：约 570 件
+
+我们的销量也会跟着整个市场的生意忙闲一起起伏。如果全市场客户的整体消费比平常旺 2%，不论我们定什么价，销量大概都会多 2%；如果整体淡 2%，销量也会少 2%。
+
+【我们的成本结构】
+
+正常情况下，我们生产并交付一件货的成本是 $75.00。有两件事会带动我们的单件成本变化：
+
+1. 市场上的供应商报价与人工工资。我们单件成本里大约 70% 是向外部供应商采购的原料、零部件和服务，所以当整个市场物价上涨时，供应商给我们的账单基本跟着同速上涨。另外 30% 是员工工资，整个市场生意比平常旺时，工资跟着同比例走高；生意转淡时，工资也跟着同比例回落。
+
+2. 我们自家厂里的日常起伏。每个月我们自己的运营环节和供应商报价都会冒出一些只影响我们一家的小意外，把单件成本推高或拉低的概率各占一半。差不多三分之二的月度小意外幅度不到 4%，二十分之十九不到 8%。当我们自家的成本意外偏高或偏低时，它不会一夜消失，也不会永远挂着：大概三分之一会在下个月消退，三个月后大约消掉三分之二，半年后基本回到 $75.00 附近。整体来看，大约三分之二的月份里，我们自家的成本都在正常水平的上下 6% 以内。
+
+【调价需要付出什么】
+
+只要你没拍板改价，我们的价目表每个月都保持同一个美元标价不变。
+- 维持原价不花钱（$0）。
+- 只要调整价格（无论涨价还是降价，无论幅度大小），当月都要花一笔 $2,117 的一次性落地费用，用来重印目录、更新账单和报价系统、通知客户以及管理层投入时间。
+- 因为同行价格通常会跟着全社会通胀慢慢往上走，如果我们一直不动美元标价，实际上就会相对市场越变越便宜。举个例子，如果全市场物价一个月涨了 0.3% 而我们还停在 $100.00，下个月一开盘我们就比同行便宜了大约 0.3%。
+
+【市场上的整体物价走势】
+
+拉长来看，整个市场的物价和客户总花销平均每年大约上涨 3.4%（每个月大约 0.3%）。
+- 单月数字起落很大。任何一个单月公布的市场物价或消费增速，常常比物价真正的大势偏高或偏低约 0.6 个百分点（大约三分之二的月份偏差在 ±0.6 个百分点以内，二十分之十九在 ±1.2 个百分点以内）。这些单月跳动都是暂时的，下个月就会消散回去。
+- 真正的大势变化很慢，而且可能一连几年保持偏热或偏冷。一整年下来，这种潜在的年度涨价节奏大约三分之二的时候变动不到 1.3 个百分点，二十分之十九不到 2.5 个百分点。放眼几十年，大约三分之二的时间落在 0.6% 到 6.1% 之间。
+- 你和团队永远无法直接看到这个潜在大势，我们每个月能拿到的只有最近几个月的市场月度报告，以及提前收到的变动消息。
+
+【你的月度定价决策】
+
+我们打算把这门生意长期做下去，你每个月都会重新审视一次定价。没有任何东西会把我们的价格锁死一年，所以你完全可以这个月先按兵不动，以后哪个月有需要再调。
+
+每个月，你决定是维持当前的美元标价，还是定一个新的美元价格：
+- 维持当前标价（"adjust_price": 0）：保持原价不变，费用 $0。
+- 调整价格（"adjust_price": 1）：你可以自由定出任何你认为合理的新美元价格，当月产生 $2,117 的一次性落地费用。
+
+
+--------------------------------------------------------------------------------
+2.2 System Prompt 尾段中文版（按决策模式二选一拼接）
+--------------------------------------------------------------------------------
+[模式 A：给定通胀预期、专注定价决策（v2-clean：已移除“本月决策特别说明”聚光灯段）]
+
+【输出格式（只返回 JSON，不要附带其他文字）】
+只返回包含以下两个键的单个 JSON 对象：
+{
+  "adjust_price": <0 或 1>,
+  "new_price_usd": <数字，本月我们的美元挂牌价；adjust_price 为 0 时必须等于当前价，为 1 时为你选定的新美元价格>
+}
+
+
+[模式 B：同步预估通胀 + 定价决策]
+
+【输出格式（只返回 JSON，不要附带其他文字）】
+只返回包含以下四个键的单个 JSON 对象：
+{
+  "expected_inflation_12m_pct": <数字，你对未来 12 个月全市场物价累计涨幅的单点估计，单位为百分点，例如 3.4>,
+  "inflation_probs_7bins": [<7 个总和为 100 的非负数字，表示你认为未来 12 个月市场通胀落入以下 7 个区间的大致百分比把握：<0%, 0% to 2%, 2% to 4%, 4% to 6%, 6% to 8%, 8% to 12%, >12%>],
+  "adjust_price": <0 或 1>,
+  "new_price_usd": <数字，本月我们的美元挂牌价；adjust_price 为 0 时必须等于当前价，为 1 时为你选定的新美元价格>
+}
+
+
+--------------------------------------------------------------------------------
+2.3 User Prompt A 中文版（给定通胀预期情景：下属月度定价简报）
+--------------------------------------------------------------------------------
+[示例 1：标准情景（当前价 $95.12、同行均价 $100.00、未来 12 个月通胀 10.0%）]
+
+财务与销售团队月度定价简报：
+
+进入本月前，我们的基本情况如下：
+- 我们目前的挂牌价是 $95.12，市场上同行均价是 $100.00，我们现在比市场便宜大约 4.9%。
+- 整个市场的客流和消费热度看起来和正常月份差不多（+0.0%）。
+- 本月我们的单件成本落在了 $75.00，和往常的 $75.00 基本一致。
+- 维持 $95.12 原价不花钱；改成任何新价格，本月落地成本都是 $2,117。
+
+本次决策请采用的通胀预期：假设未来 12 个月整个市场的物价总共会上涨 10.0%（平均每个月约 0.83%）。
+
+目前雷达上看到的未来变动：无。
+
+这个月你怎么拍板？是继续维持 $95.12，还是定一个新的美元价格？请只回复 JSON 对象 {"adjust_price": ..., "new_price_usd": ...}。
+
+
+[示例 2：存在自家成本波动时的第 3 条替换句]
+
+- 本月我们的单件成本落在了 $66.52，受最近我们自家成本回落影响，比往常的 $75.00 低了大约 11.3%。
+- 本月我们的单件成本落在了 $84.56，受最近我们自家成本走高影响，比往常的 $75.00 高了大约 12.7%。
+
+
+[示例 3：当月发生纯自家永久成本变动时在成本行下的追加句]
+
+- 本月自家成本提醒：从这个月起，我们自己的单件成本永久涨了 5%（已经算进上面的 $78.75 里了）。同行的成本和整个市场的物价都没受影响。
+- 本月自家成本提醒：从这个月起，我们自己的单件成本永久降了 5%（已经算进上面的 $71.25 里了）。同行的成本和整个市场的物价都没受影响。
+
+
+--------------------------------------------------------------------------------
+2.4 User Prompt B 中文版（完整决策情景：下属汇报行情，请老板预估通胀 + 拍板定价）
+--------------------------------------------------------------------------------
+财务与销售团队月度定价简报：
+
+进入本月前，我们的基本情况如下：
+- 我们目前的挂牌价是 $100.00，与市场上 $100.00 的同行均价持平（+0.0%）。
+- 整个市场的客流和消费热度看起来和正常月份差不多（+0.0%）。
+- 本月我们的单件成本落在了 $75.00，和往常的 $75.00 基本一致。
+- 维持 $100.00 原价不花钱；改成任何新价格，本月落地成本都是 $2,117。
+
+最近几个月的市场月度数据（从早到近）：
+  - 6 个月前：市场物价 +0.28%（折合年速 +3.4%）
+  - 5 个月前：市场物价 +0.28%（折合年速 +3.4%）
+  - 4 个月前：市场物价 +0.28%（折合年速 +3.4%）
+  - 3 个月前：市场物价 +0.28%（折合年速 +3.4%）
+  - 2 个月前：市场物价 +0.88%（折合年速 +10.6%）
+  - 上个月：市场物价 +0.88%（折合年速 +10.6%）
+
+目前雷达上看到的未来变动：无。
+
+在锁定本月价目表之前，需要你拍两件事：
+1. 你预计未来 12 个月整个市场物价会涨多少（给一个最看好的单点估计，以及落入 7 个区间的大致百分比把握）。
+2. 这个月我们是维持 $100.00 不变，还是定一个新的美元价格。
+
+请只回复 JSON 对象。
+
+
+################################################################################
+第三部分：附——通用「结构经济模型 -> 人类决策提示词」转换协议（SNPP 9 条标准，含实证支持）
+################################################################################
+
+R1. 信息完全等价，但跨模型零特调
+    底层环境 E 的预算、成本、市场规则与随机分布信息必须 100% 无损传达；所有被测
+    LLM 使用逐字一致的提示词，绝不按模型单独定制。
+
+R2. 剥离求解器要素（Strip the Solver）
+    只描述客观世界怎么运转，不写入属于理性预期求解器的对象：不给效用函数、不给
+    主观折现因子 beta、不替主体推导一阶条件（如最优加成公式）、不给卡尔曼后验或
+    信噪比倍数。
+
+R3. 角色原生信息流与连续动作空间优先（Role-Native Framing & Continuous Action Space）
+    System Prompt 作为决策者的长期底账与行业常识，User Prompt 写成现实中会递到
+    决策者桌上的真实简报（如下属月度汇报、账单、交易屏），用日常时间表达（Last
+    month / 3 months ago）替代模型下标（Month t-3 / a_cur / gap）。
+    动作空间优先采用现实连续金额（如自由美元报价），避免两类离散菜单偏误：
+    - 百分比菜单会诱发「百分比匹配偏误」（看到 10% 通胀预期直接选 +10%/+15%，
+      中位思考升至 5,076 tokens）；
+    - 即使改用美元离散菜单（±$5/$10/$15/$20），列举非零变动选项仍会诱发「离散
+      选项行动推手偏误」（中位思考 2,500 tokens，高于自由报价的 937-1,250 tokens）；
+    - 且纯理论 RE 离散化曲线证明：粗菜单 K=5 会令 IRF36 虚高 +67.9%、原版不均匀
+      11 档（±3/6/10/15/20）会因量化断崖令 IRF36 虚高 +41.7%，必须至 K=15 才全
+      面无损。若特定任务必须离散化，须先跑纯理论无损曲线（边界截断 <=3%、核心动
+      态 IRF 误差 <=5%）再定档位。
+
+R4. 非线性函数查表化（Tabularize Nonlinearities）
+    凡底层模型包含幂函数、对数或分段非线性映射（CES 需求曲线、社保退休金、累进
+    税率、凸调整成本），不抛抽象弹性或代数式逼模型心算，一律改写为 5-7 个具象
+    美元/实物档位的经验对照表，并配套非整五刻度价量表做焦点吸附稳健性检验。
+
+R5. 随机过程去计量化（De-Econometricize）
+    禁用 AR(1)、shock、persistent/transitory、innovation、99% carries over 等计量
+    与状态空间术语，一律转化为多时间尺度的经验分位数（单次起伏、数月消退节奏、
+    一年与十年波动范围）。
+
+R6. 零学术标签与零预计算暗号
+    不使用容易触发预训练论文记忆的命名概念（如 menu cost、price erosion、Taylor
+    rule、tariff war）；User Prompt 不预计算“距离理论最优价偏离 -5.0%”这类出题
+    人提示指标。
+
+R7. 零格赖斯实验者需求聚光灯（Zero Gricean Experimenter-Demand Spotlight）
+    绝不在 System Prompt 中对外生条件化变量加设 "# Special condition for this
+    month's call: plan using the exact ..." 之类聚光灯标题。DeepSeek-V4-Pro 实
+    证表明，仅此两句就会触发 54.5% 的推理链将其解读为“出题人要求我对高通胀做出调
+    价动作”，令严格配对（n=28）高通胀格调价率从 25.0% 虚高至 71.4%，直接把一般
+    均衡 36 月货币 IRF 从 +6.554（14 点无截断，11 点为 +8.944）扭转为 -15.060
+    （超 21 点符号翻转）。外生条件须作为普通简报条目自然呈现。
+
+R8. 跨模型有效思考预算对齐与三步上线验收
+    (1) 有效思考预算对齐：不同厂商的档位命名不可直接划等号（如 Gemini medium 均值
+        ~842 tokens，DeepSeek-V4-Pro 默认 high 均值 8,095-14,072 tokens 且易复发
+        求解器模式，而 DeepSeek-V4-Pro low 中位 937-1,242 tokens 恰与 Gemini medium
+        齐平）。跨模型对照应以实际思考量级而非档位字符串对齐；
+    (2) 语域黑话自动断言清零 + 全量无损 thinking_message 审计（确认 bellman=0、
+        无求解器退化、无实验者需求暗示引用）；
+    (3) 客观数值理解核验（CS 2026 Appendix A.3，如改价费与基准销量 100% 准确）+
+        非整五刻度价量表焦点稳健性检验。
+
+R9. 名义标度不变性与整数心理屏障剥离（Numeraire Scale-Invariance Audit）
+    将无量纲经济模型翻译为现实美元金额时，若市场均价选在整百刻度（$100.00），需加
+    跑一组非整百缩放标度探针（如统一乘以 0.834x：均价 $83.40、成本 $62.55、改价
+    费 $1,766），以区分两类截然不同的机制：
+    - 真实经济竞品锚定：成本常态（a=0）下，52.9% 的调价精准落在 $83.40（而 $5 倍
+      数占比从 85.7% 骤降至 5.9%），证明模型真实锚定市场均价而非迷恋整五数字；
+    - 左位整百心理屏障（Left-Digit / $100 Ceiling）：当自身成本大涨 +12%（a=-0.12）
+      时，在 $100 标度下最优价 $112.75 跨越 $100 大关触发强烈阻力（g=-0.14 不调、
+      g=-0.18 仅调至 $100.00）；缩至 $83.40 标度后最优价 $94.03 位于 $100 下方，
+      两格均精准重置至 $94.00-$94.03（+14% / +18%）。跨模型主实验应配套报告标度
+      不变性边界。
+
+[v4.1 下批次跨模型措辞微调备忘（本批次为保全 3,600+ 缓存哈希未改动）]
+    - System Prompt 第 2 条 "fade by roughly a third" 下一批次可微调为 "roughly 30%"
+      以更紧贴 rho_a = 0.70；
+    - System Prompt 第 4 条 "wash back out the next month" 下一批次可微调为
+      "do not carry over into future months" 以彻底消除 MA(1) 反转歧义。

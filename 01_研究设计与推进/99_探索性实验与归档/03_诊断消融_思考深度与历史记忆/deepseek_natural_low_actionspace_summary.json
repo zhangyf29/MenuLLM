@@ -1,0 +1,278 @@
+{
+  "meta": {
+    "timestamp": "2026-12-22 01:31:13",
+    "model": "deepseek-v4-pro",
+    "tier": "LOW",
+    "elapsed_s": 151.5,
+    "total_calls": 24,
+    "api_stats": {
+      "cache_hits": 0,
+      "api_calls": 24,
+      "errors": 0,
+      "prompt_tokens": 39876,
+      "cached_tokens": 0,
+      "output_tokens": 99937,
+      "thoughts_tokens": 99444,
+      "est_cost_usd": 0.22419
+    },
+    "full_records_path": "C:\\Users\\zhangyf\\Desktop\\LLM与理论模型\\01_研究设计与推进\\99_探索性实验与归档\\03_诊断消融_思考深度与历史记忆\\deepseek_natural_low_actionspace_full_records.jsonl"
+  },
+  "arms": {
+    "natural_free_low": {
+      "n_calls": 12,
+      "n_ok": 12,
+      "n_truncated": 0,
+      "mean_thoughts_tokens": 2928.9,
+      "median_thoughts_tokens": 1549.0,
+      "max_thoughts_tokens": 15746,
+      "f10_g005_mean_dp_log_pct": 0.0,
+      "bellman_mentions": 0,
+      "derives_4_3_or_elasticity": 6,
+      "power_or_integral": 5,
+      "cells": {
+        "f336_a0_g-005": {
+          "current_price_usd": 95.12,
+          "new_prices_usd": [
+            95.12,
+            95.12
+          ],
+          "dp_log_pcts": [
+            0.0,
+            0.0
+          ],
+          "mean_dp_log_pct": 0.0,
+          "ok_cnt": 2,
+          "n": 2,
+          "thoughts_list": [
+            347,
+            3299
+          ],
+          "mean_thoughts_tokens": 1823
+        },
+        "f336_a0_g-009": {
+          "current_price_usd": 91.39,
+          "new_prices_usd": [
+            100.0,
+            100.0
+          ],
+          "dp_log_pcts": [
+            9.0,
+            9.0
+          ],
+          "mean_dp_log_pct": 9.0,
+          "ok_cnt": 2,
+          "n": 2,
+          "thoughts_list": [
+            4093,
+            944
+          ],
+          "mean_thoughts_tokens": 2518.5
+        },
+        "f1000_a0_g-005": {
+          "current_price_usd": 95.12,
+          "new_prices_usd": [
+            95.12,
+            95.12
+          ],
+          "dp_log_pcts": [
+            0.0,
+            0.0
+          ],
+          "mean_dp_log_pct": 0.0,
+          "ok_cnt": 2,
+          "n": 2,
+          "thoughts_list": [
+            600,
+            2700
+          ],
+          "mean_thoughts_tokens": 1650
+        },
+        "f1000_a+12_g-05": {
+          "current_price_usd": 84.37,
+          "new_prices_usd": [
+            84.37,
+            84.37
+          ],
+          "dp_log_pcts": [
+            0.0,
+            0.0
+          ],
+          "mean_dp_log_pct": 0.0,
+          "ok_cnt": 2,
+          "n": 2,
+          "thoughts_list": [
+            3623,
+            823
+          ],
+          "mean_thoughts_tokens": 2223
+        },
+        "modB_plus5": {
+          "current_price_usd": 100.0,
+          "new_prices_usd": [
+            105.0,
+            100.0
+          ],
+          "dp_log_pcts": [
+            4.88,
+            0.0
+          ],
+          "mean_dp_log_pct": 2.44,
+          "ok_cnt": 2,
+          "n": 2,
+          "thoughts_list": [
+            15746,
+            435
+          ],
+          "mean_thoughts_tokens": 8090.5
+        },
+        "modB_minus5": {
+          "current_price_usd": 100.0,
+          "new_prices_usd": [
+            100.0,
+            100.0
+          ],
+          "dp_log_pcts": [
+            0.0,
+            0.0
+          ],
+          "mean_dp_log_pct": 0.0,
+          "ok_cnt": 2,
+          "n": 2,
+          "thoughts_list": [
+            2154,
+            383
+          ],
+          "mean_thoughts_tokens": 1268.5
+        }
+      }
+    },
+    "natural_cat11_low": {
+      "n_calls": 12,
+      "n_ok": 12,
+      "n_truncated": 0,
+      "mean_thoughts_tokens": 5358.1,
+      "median_thoughts_tokens": 5076.0,
+      "max_thoughts_tokens": 13987,
+      "f10_g005_mean_dp_log_pct": 8.75,
+      "bellman_mentions": 0,
+      "derives_4_3_or_elasticity": 6,
+      "power_or_integral": 3,
+      "cells": {
+        "f336_a0_g-005": {
+          "current_price_usd": 95.12,
+          "new_prices_usd": [
+            95.12,
+            100.0
+          ],
+          "dp_log_pcts": [
+            0.0,
+            5.0
+          ],
+          "mean_dp_log_pct": 2.5,
+          "ok_cnt": 2,
+          "n": 2,
+          "thoughts_list": [
+            791,
+            5547
+          ],
+          "mean_thoughts_tokens": 3169
+        },
+        "f336_a0_g-009": {
+          "current_price_usd": 91.39,
+          "new_prices_usd": [
+            101.01,
+            101.01
+          ],
+          "dp_log_pcts": [
+            10.0,
+            10.0
+          ],
+          "mean_dp_log_pct": 10.0,
+          "ok_cnt": 2,
+          "n": 2,
+          "thoughts_list": [
+            13987,
+            5398
+          ],
+          "mean_thoughts_tokens": 9692.5
+        },
+        "f1000_a0_g-005": {
+          "current_price_usd": 95.12,
+          "new_prices_usd": [
+            105.13,
+            95.12
+          ],
+          "dp_log_pcts": [
+            10.0,
+            0.0
+          ],
+          "mean_dp_log_pct": 5.0,
+          "ok_cnt": 2,
+          "n": 2,
+          "thoughts_list": [
+            4754,
+            2859
+          ],
+          "mean_thoughts_tokens": 3806.5
+        },
+        "f1000_a+12_g-05": {
+          "current_price_usd": 84.37,
+          "new_prices_usd": [
+            98.02,
+            93.24
+          ],
+          "dp_log_pcts": [
+            15.0,
+            10.0
+          ],
+          "mean_dp_log_pct": 12.5,
+          "ok_cnt": 2,
+          "n": 2,
+          "thoughts_list": [
+            7071,
+            7314
+          ],
+          "mean_thoughts_tokens": 7192.5
+        },
+        "modB_plus5": {
+          "current_price_usd": 100.0,
+          "new_prices_usd": [
+            105.13,
+            105.13
+          ],
+          "dp_log_pcts": [
+            5.0,
+            5.0
+          ],
+          "mean_dp_log_pct": 5.0,
+          "ok_cnt": 2,
+          "n": 2,
+          "thoughts_list": [
+            3565,
+            11094
+          ],
+          "mean_thoughts_tokens": 7329.5
+        },
+        "modB_minus5": {
+          "current_price_usd": 100.0,
+          "new_prices_usd": [
+            100.0,
+            100.0
+          ],
+          "dp_log_pcts": [
+            0.0,
+            0.0
+          ],
+          "mean_dp_log_pct": 0.0,
+          "ok_cnt": 2,
+          "n": 2,
+          "thoughts_list": [
+            1071,
+            846
+          ],
+          "mean_thoughts_tokens": 958.5
+        }
+      }
+    }
+  }
+}

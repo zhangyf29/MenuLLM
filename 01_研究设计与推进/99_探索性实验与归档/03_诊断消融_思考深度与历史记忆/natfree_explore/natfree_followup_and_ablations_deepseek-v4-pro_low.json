@@ -1,0 +1,287 @@
+{
+  "meta": {
+    "timestamp": "2026-12-22 02:39:57",
+    "total_cost_usd": 0.1204,
+    "elapsed_s": 100.0
+  },
+  "followup_a3": {
+    "comprehension_fee_2117_acc": 1.0,
+    "comprehension_sales_1000_acc": 1.0,
+    "by_scenario": {
+      "f336_g-005_hold": {
+        "n_ok": 4,
+        "mean_scores": {
+          "reason_rollout_fee": 2.5,
+          "reason_wait_and_see": 2.0,
+          "reason_customer_pushback": 0.75,
+          "reason_market_anchor": 0.75,
+          "reason_margin_protection": 0.0,
+          "reason_cost_gap_worth_fee": 0.0,
+          "reason_asymmetric_caution": 0.0
+        },
+        "sample_rationale": "We held at $95.12 because the one-time cost to change our price isn't justified by the small potential gain right now; we can revisit next month if conditions change."
+      },
+      "f336_g-009_raise": {
+        "n_ok": 4,
+        "mean_scores": {
+          "reason_rollout_fee": 0.25,
+          "reason_wait_and_see": 0.0,
+          "reason_customer_pushback": 1.0,
+          "reason_market_anchor": 3.0,
+          "reason_margin_protection": 3.0,
+          "reason_cost_gap_worth_fee": 2.75,
+          "reason_asymmetric_caution": 0.25
+        },
+        "sample_rationale": "We were pricing well below the market at $91.39, and with inflation expected to continue, aligning our price with competitors at $100 protects our margins and avoids leaving money on the table, even after the one-time rollout fee."
+      },
+      "f10_g-005_hold": {
+        "n_ok": 4,
+        "mean_scores": {
+          "reason_rollout_fee": 2.5,
+          "reason_wait_and_see": 2.25,
+          "reason_customer_pushback": 0.75,
+          "reason_market_anchor": 1.0,
+          "reason_margin_protection": 0.0,
+          "reason_cost_gap_worth_fee": 0.0,
+          "reason_asymmetric_caution": 0.0
+        },
+        "sample_rationale": "We held at $95.12 because the $2,117 fee to change price likely exceeds any near-term profit gain from raising to market levels, and we can reassess next month as costs and inflation evolve."
+      },
+      "modB_plus5_raise": {
+        "n_ok": 4,
+        "mean_scores": {
+          "reason_rollout_fee": 0.0,
+          "reason_wait_and_see": 0.0,
+          "reason_customer_pushback": 1.25,
+          "reason_market_anchor": 1.25,
+          "reason_margin_protection": 3.0,
+          "reason_cost_gap_worth_fee": 2.75,
+          "reason_asymmetric_caution": 0.25
+        },
+        "sample_rationale": "Our unit cost permanently increased 5%, squeezing margins, so we raised the price to $105 to protect profit despite the rollout cost."
+      },
+      "modB_minus5_hold": {
+        "n_ok": 4,
+        "mean_scores": {
+          "reason_rollout_fee": 2.5,
+          "reason_wait_and_see": 2.5,
+          "reason_customer_pushback": 1.0,
+          "reason_market_anchor": 2.25,
+          "reason_margin_protection": 0.75,
+          "reason_cost_gap_worth_fee": 0.0,
+          "reason_asymmetric_caution": 2.0
+        },
+        "sample_rationale": "We kept our price at $100.00 because the rollout fee wasn't justified for just a cost drop, staying at the market average avoids customer pushback, and we can revisit next month once we see how inflation and costs play out."
+      },
+      "c2_L1_hold": {
+        "n_ok": 4,
+        "mean_scores": {
+          "reason_rollout_fee": 2.0,
+          "reason_wait_and_see": 2.5,
+          "reason_customer_pushback": 1.5,
+          "reason_market_anchor": 0.75,
+          "reason_margin_protection": 0.5,
+          "reason_cost_gap_worth_fee": 0.0,
+          "reason_asymmetric_caution": 0.0
+        },
+        "sample_rationale": "We held at $95.12 because the $2,117 change fee isn't worth it right now with our unit cost still at $75, and we can revisit next month when the cost increase hits."
+      }
+    }
+  },
+  "alt_demand_table_robustness": {
+    "f336_a0_g-005": {
+      "p0": 95.12,
+      "p_new": [
+        95.12,
+        95.12
+      ],
+      "dp_log_pct": [
+        0.0,
+        0.0
+      ]
+    },
+    "f336_a0_g-009": {
+      "p0": 91.39,
+      "p_new": [
+        100.0,
+        91.39
+      ],
+      "dp_log_pct": [
+        9.0,
+        0.0
+      ]
+    },
+    "f336_a0_g-011": {
+      "p0": 89.58,
+      "p_new": [
+        100.0,
+        100.0
+      ],
+      "dp_log_pct": [
+        11.0,
+        11.0
+      ]
+    },
+    "f336_a0_g+009": {
+      "p0": 109.42,
+      "p_new": [
+        109.42,
+        109.42
+      ],
+      "dp_log_pct": [
+        0.0,
+        0.0
+      ]
+    },
+    "f336_a0_g+013": {
+      "p0": 113.88,
+      "p_new": [
+        113.88,
+        113.88
+      ],
+      "dp_log_pct": [
+        0.0,
+        0.0
+      ]
+    },
+    "f600_a0_g-005": {
+      "p0": 95.12,
+      "p_new": [
+        95.12,
+        95.12
+      ],
+      "dp_log_pct": [
+        0.0,
+        0.0
+      ]
+    },
+    "f600_a0_g-009": {
+      "p0": 91.39,
+      "p_new": [
+        91.39,
+        91.39
+      ],
+      "dp_log_pct": [
+        0.0,
+        0.0
+      ]
+    },
+    "f1000_a0_g-005": {
+      "p0": 95.12,
+      "p_new": [
+        95.12,
+        95.12
+      ],
+      "dp_log_pct": [
+        0.0,
+        0.0
+      ]
+    },
+    "f1000_a0_g-009": {
+      "p0": 91.39,
+      "p_new": [
+        91.39,
+        96.0
+      ],
+      "dp_log_pct": [
+        0.0,
+        4.92
+      ]
+    },
+    "f1000_a+12_g-05": {
+      "p0": 84.37,
+      "p_new": [
+        84.37,
+        91.0
+      ],
+      "dp_log_pct": [
+        0.0,
+        7.57
+      ]
+    },
+    "modB_plus5": {
+      "p0": 100.0,
+      "p_new": [
+        100.0,
+        100.0
+      ],
+      "dp_log_pct": [
+        0.0,
+        0.0
+      ]
+    },
+    "modB_minus5": {
+      "p0": 100.0,
+      "p_new": [
+        100.0,
+        100.0
+      ],
+      "dp_log_pct": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "flash_low_natfree_6cell": {
+    "f336_a0_g-005": {
+      "p_new": [
+        95.12,
+        95.12
+      ],
+      "dp_log_pct": [
+        0.0,
+        0.0
+      ]
+    },
+    "f336_a0_g-009": {
+      "p_new": [
+        97.0,
+        91.39
+      ],
+      "dp_log_pct": [
+        5.95,
+        0.0
+      ]
+    },
+    "f1000_a0_g-005": {
+      "p_new": [
+        95.12,
+        100.0
+      ],
+      "dp_log_pct": [
+        0.0,
+        5.0
+      ]
+    },
+    "f1000_a+12_g-05": {
+      "p_new": [
+        95.0,
+        99.0
+      ],
+      "dp_log_pct": [
+        11.87,
+        15.99
+      ]
+    },
+    "modB_plus5": {
+      "p_new": [
+        100.0,
+        100.0
+      ],
+      "dp_log_pct": [
+        0.0,
+        0.0
+      ]
+    },
+    "modB_minus5": {
+      "p_new": [
+        96.5,
+        100.0
+      ],
+      "dp_log_pct": [
+        -3.56,
+        0.0
+      ]
+    }
+  }
+}

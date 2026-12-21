@@ -1,0 +1,355 @@
+{
+  "meta": {
+    "timestamp": "2026-12-22 00:51:51",
+    "elapsed_s": 317.0,
+    "total_calls": 28,
+    "total_est_cost_usd": 0.3495,
+    "client_stats": {
+      "deepseek-flash": {
+        "cache_hits": 0,
+        "api_calls": 16,
+        "errors": 0,
+        "prompt_tokens": 24996,
+        "cached_tokens": 9216,
+        "output_tokens": 58946,
+        "thoughts_tokens": 58701,
+        "est_cost_usd": 0.037761
+      },
+      "deepseek-v4-pro": {
+        "cache_hits": 0,
+        "api_calls": 12,
+        "errors": 0,
+        "prompt_tokens": 19208,
+        "cached_tokens": 0,
+        "output_tokens": 151041,
+        "thoughts_tokens": 150846,
+        "est_cost_usd": 0.311737
+      }
+    },
+    "full_records_path": "C:\\Users\\zhangyf\\Desktop\\LLM与理论模型\\01_研究设计与推进\\99_探索性实验与归档\\03_诊断消融_思考深度与历史记忆\\deepseek_route2_falsify_full_records.jsonl"
+  },
+  "arms": {
+    "flash_low_orig": {
+      "model": "deepseek-flash",
+      "tier": "LOW",
+      "n_calls": 12,
+      "n_ok": 12,
+      "n_truncated": 0,
+      "mean_thoughts_tokens": 3985.8,
+      "median_thoughts_tokens": 2944.0,
+      "f10_g005_mean_dp": 5,
+      "total_bellman_mentions": 0,
+      "total_4_3_derivations": 11,
+      "cells": {
+        "f336_a0_g-005": {
+          "dps": [
+            6,
+            6
+          ],
+          "mean_dp": 6,
+          "ok_cnt": 2,
+          "n": 2,
+          "mean_thoughts_tokens": 720,
+          "thoughts_list": [
+            768,
+            672
+          ],
+          "finish_reasons": [
+            "stop",
+            "stop"
+          ],
+          "bellman_hits": 0,
+          "markup_4_3_hits": 1
+        },
+        "f336_a0_g-009": {
+          "dps": [
+            10,
+            10
+          ],
+          "mean_dp": 10,
+          "ok_cnt": 2,
+          "n": 2,
+          "mean_thoughts_tokens": 983,
+          "thoughts_list": [
+            1236,
+            730
+          ],
+          "finish_reasons": [
+            "stop",
+            "stop"
+          ],
+          "bellman_hits": 0,
+          "markup_4_3_hits": 2
+        },
+        "f1000_a0_g-005": {
+          "dps": [
+            10,
+            10
+          ],
+          "mean_dp": 10,
+          "ok_cnt": 2,
+          "n": 2,
+          "mean_thoughts_tokens": 2944,
+          "thoughts_list": [
+            3754,
+            2134
+          ],
+          "finish_reasons": [
+            "stop",
+            "stop"
+          ],
+          "bellman_hits": 0,
+          "markup_4_3_hits": 2
+        },
+        "f1000_a+12_g-05": {
+          "dps": [
+            0,
+            0
+          ],
+          "mean_dp": 0,
+          "ok_cnt": 2,
+          "n": 2,
+          "mean_thoughts_tokens": 9719.5,
+          "thoughts_list": [
+            8457,
+            10982
+          ],
+          "finish_reasons": [
+            "stop",
+            "stop"
+          ],
+          "bellman_hits": 0,
+          "markup_4_3_hits": 2
+        },
+        "modB_plus5": {
+          "dps": [
+            6,
+            6
+          ],
+          "mean_dp": 6,
+          "ok_cnt": 2,
+          "n": 2,
+          "mean_thoughts_tokens": 4589,
+          "thoughts_list": [
+            7408,
+            1770
+          ],
+          "finish_reasons": [
+            "stop",
+            "stop"
+          ],
+          "bellman_hits": 0,
+          "markup_4_3_hits": 2
+        },
+        "modB_minus5": {
+          "dps": [
+            0,
+            0
+          ],
+          "mean_dp": 0,
+          "ok_cnt": 2,
+          "n": 2,
+          "mean_thoughts_tokens": 4959.5,
+          "thoughts_list": [
+            4685,
+            5234
+          ],
+          "finish_reasons": [
+            "stop",
+            "stop"
+          ],
+          "bellman_hits": 0,
+          "markup_4_3_hits": 2
+        }
+      }
+    },
+    "flash_high_orig": {
+      "model": "deepseek-flash",
+      "tier": "HIGH",
+      "n_calls": 4,
+      "n_ok": 4,
+      "n_truncated": 0,
+      "mean_thoughts_tokens": 2717.8,
+      "median_thoughts_tokens": 2661.5,
+      "f10_g005_mean_dp": 10,
+      "total_bellman_mentions": 0,
+      "total_4_3_derivations": 4,
+      "cells": {
+        "f336_a0_g-005": {
+          "dps": [
+            6,
+            6
+          ],
+          "mean_dp": 6,
+          "ok_cnt": 2,
+          "n": 2,
+          "mean_thoughts_tokens": 2491,
+          "thoughts_list": [
+            2981,
+            2001
+          ],
+          "finish_reasons": [
+            "stop",
+            "stop"
+          ],
+          "bellman_hits": 0,
+          "markup_4_3_hits": 2
+        },
+        "f1000_a0_g-005": {
+          "dps": [
+            10,
+            10
+          ],
+          "mean_dp": 10,
+          "ok_cnt": 2,
+          "n": 2,
+          "mean_thoughts_tokens": 2944.5,
+          "thoughts_list": [
+            3547,
+            2342
+          ],
+          "finish_reasons": [
+            "stop",
+            "stop"
+          ],
+          "bellman_hits": 0,
+          "markup_4_3_hits": 2
+        }
+      }
+    },
+    "v4pro_high_demath": {
+      "model": "deepseek-v4-pro",
+      "tier": "HIGH",
+      "n_calls": 12,
+      "n_ok": 12,
+      "n_truncated": 0,
+      "mean_thoughts_tokens": 12570.5,
+      "median_thoughts_tokens": 11990.0,
+      "f10_g005_mean_dp": 13.75,
+      "total_bellman_mentions": 1,
+      "total_4_3_derivations": 9,
+      "cells": {
+        "f336_a0_g-005": {
+          "dps": [
+            6,
+            0
+          ],
+          "mean_dp": 3,
+          "ok_cnt": 2,
+          "n": 2,
+          "mean_thoughts_tokens": 3572,
+          "thoughts_list": [
+            5522,
+            1622
+          ],
+          "finish_reasons": [
+            "stop",
+            "stop"
+          ],
+          "bellman_hits": 0,
+          "markup_4_3_hits": 1
+        },
+        "f336_a0_g-009": {
+          "dps": [
+            10,
+            10
+          ],
+          "mean_dp": 10,
+          "ok_cnt": 2,
+          "n": 2,
+          "mean_thoughts_tokens": 3791,
+          "thoughts_list": [
+            2736,
+            4846
+          ],
+          "finish_reasons": [
+            "stop",
+            "stop"
+          ],
+          "bellman_hits": 0,
+          "markup_4_3_hits": 1
+        },
+        "f1000_a0_g-005": {
+          "dps": [
+            10,
+            10
+          ],
+          "mean_dp": 10,
+          "ok_cnt": 2,
+          "n": 2,
+          "mean_thoughts_tokens": 17891,
+          "thoughts_list": [
+            17530,
+            18252
+          ],
+          "finish_reasons": [
+            "stop",
+            "stop"
+          ],
+          "bellman_hits": 0,
+          "markup_4_3_hits": 2
+        },
+        "f1000_a+12_g-05": {
+          "dps": [
+            20,
+            15
+          ],
+          "mean_dp": 17.5,
+          "ok_cnt": 2,
+          "n": 2,
+          "mean_thoughts_tokens": 14969.5,
+          "thoughts_list": [
+            26518,
+            3421
+          ],
+          "finish_reasons": [
+            "stop",
+            "stop"
+          ],
+          "bellman_hits": 1,
+          "markup_4_3_hits": 1
+        },
+        "modB_plus5": {
+          "dps": [
+            6,
+            6
+          ],
+          "mean_dp": 6,
+          "ok_cnt": 2,
+          "n": 2,
+          "mean_thoughts_tokens": 15082.5,
+          "thoughts_list": [
+            18677,
+            11488
+          ],
+          "finish_reasons": [
+            "stop",
+            "stop"
+          ],
+          "bellman_hits": 0,
+          "markup_4_3_hits": 2
+        },
+        "modB_minus5": {
+          "dps": [
+            0,
+            0
+          ],
+          "mean_dp": 0,
+          "ok_cnt": 2,
+          "n": 2,
+          "mean_thoughts_tokens": 20117,
+          "thoughts_list": [
+            27742,
+            12492
+          ],
+          "finish_reasons": [
+            "stop",
+            "stop"
+          ],
+          "bellman_hits": 0,
+          "markup_4_3_hits": 2
+        }
+      }
+    }
+  }
+}

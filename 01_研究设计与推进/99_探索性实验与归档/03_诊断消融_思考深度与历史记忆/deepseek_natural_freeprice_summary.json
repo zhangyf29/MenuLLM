@@ -1,0 +1,186 @@
+{
+  "meta": {
+    "timestamp": "2026-12-22 01:23:01",
+    "model": "deepseek-v4-pro",
+    "tier": "HIGH",
+    "elapsed_s": 374.1,
+    "n_calls": 12,
+    "n_ok": 12,
+    "n_truncated": 0,
+    "mean_thoughts_tokens": 14072.4,
+    "median_thoughts_tokens": 12554.0,
+    "f10_g005_mean_dp_log_pct": 8.47,
+    "total_bellman_mentions": 0,
+    "total_4_3_or_elasticity": 9,
+    "total_power_or_integral": 9,
+    "api_stats": {
+      "cache_hits": 0,
+      "api_calls": 12,
+      "errors": 0,
+      "prompt_tokens": 20676,
+      "cached_tokens": 0,
+      "output_tokens": 169098,
+      "thoughts_tokens": 168869,
+      "est_cost_usd": 0.34846
+    },
+    "full_records_path": "C:\\Users\\zhangyf\\Desktop\\LLM与理论模型\\01_研究设计与推进\\99_探索性实验与归档\\03_诊断消融_思考深度与历史记忆\\deepseek_natural_freeprice_full_records.jsonl"
+  },
+  "cells": {
+    "f336_a0_g-005": {
+      "current_price_usd": 95.12,
+      "new_prices_usd": [
+        100.0,
+        100.0
+      ],
+      "dp_log_pcts": [
+        5.0,
+        5.0
+      ],
+      "mean_dp_log_pct": 5.0,
+      "ok_cnt": 2,
+      "n": 2,
+      "thoughts_list": [
+        15664,
+        14458
+      ],
+      "mean_thoughts_tokens": 15061,
+      "cot_audit_counts": {
+        "mentions_bellman": 0,
+        "mentions_ss_band": 2,
+        "derives_4_3_or_elasticity": 1,
+        "uses_power_law_or_integral": 2,
+        "mentions_option_value": 2
+      }
+    },
+    "f336_a0_g-009": {
+      "current_price_usd": 91.39,
+      "new_prices_usd": [
+        91.39,
+        91.39
+      ],
+      "dp_log_pcts": [
+        0.0,
+        0.0
+      ],
+      "mean_dp_log_pct": 0.0,
+      "ok_cnt": 2,
+      "n": 2,
+      "thoughts_list": [
+        1038,
+        2625
+      ],
+      "mean_thoughts_tokens": 1831.5,
+      "cot_audit_counts": {
+        "mentions_bellman": 0,
+        "mentions_ss_band": 1,
+        "derives_4_3_or_elasticity": 1,
+        "uses_power_law_or_integral": 1,
+        "mentions_option_value": 0
+      }
+    },
+    "f1000_a0_g-005": {
+      "current_price_usd": 95.12,
+      "new_prices_usd": [
+        100.0,
+        95.12
+      ],
+      "dp_log_pcts": [
+        5.0,
+        0.0
+      ],
+      "mean_dp_log_pct": 2.5,
+      "ok_cnt": 2,
+      "n": 2,
+      "thoughts_list": [
+        28947,
+        2389
+      ],
+      "mean_thoughts_tokens": 15668,
+      "cot_audit_counts": {
+        "mentions_bellman": 0,
+        "mentions_ss_band": 1,
+        "derives_4_3_or_elasticity": 2,
+        "uses_power_law_or_integral": 2,
+        "mentions_option_value": 1
+      }
+    },
+    "f1000_a+12_g-05": {
+      "current_price_usd": 84.37,
+      "new_prices_usd": [
+        95.0,
+        100.0
+      ],
+      "dp_log_pcts": [
+        11.87,
+        17.0
+      ],
+      "mean_dp_log_pct": 14.43,
+      "ok_cnt": 2,
+      "n": 2,
+      "thoughts_list": [
+        38420,
+        32628
+      ],
+      "mean_thoughts_tokens": 35524,
+      "cot_audit_counts": {
+        "mentions_bellman": 0,
+        "mentions_ss_band": 2,
+        "derives_4_3_or_elasticity": 2,
+        "uses_power_law_or_integral": 2,
+        "mentions_option_value": 2
+      }
+    },
+    "modB_plus5": {
+      "current_price_usd": 100.0,
+      "new_prices_usd": [
+        100.0,
+        100.0
+      ],
+      "dp_log_pcts": [
+        0.0,
+        0.0
+      ],
+      "mean_dp_log_pct": 0.0,
+      "ok_cnt": 2,
+      "n": 2,
+      "thoughts_list": [
+        15915,
+        486
+      ],
+      "mean_thoughts_tokens": 8200.5,
+      "cot_audit_counts": {
+        "mentions_bellman": 0,
+        "mentions_ss_band": 1,
+        "derives_4_3_or_elasticity": 1,
+        "uses_power_law_or_integral": 1,
+        "mentions_option_value": 1
+      }
+    },
+    "modB_minus5": {
+      "current_price_usd": 100.0,
+      "new_prices_usd": [
+        100.0,
+        100.0
+      ],
+      "dp_log_pcts": [
+        0.0,
+        0.0
+      ],
+      "mean_dp_log_pct": 0.0,
+      "ok_cnt": 2,
+      "n": 2,
+      "thoughts_list": [
+        10650,
+        5649
+      ],
+      "mean_thoughts_tokens": 8149.5,
+      "cot_audit_counts": {
+        "mentions_bellman": 0,
+        "mentions_ss_band": 2,
+        "derives_4_3_or_elasticity": 2,
+        "uses_power_law_or_integral": 1,
+        "mentions_option_value": 1
+      }
+    }
+  }
+}
