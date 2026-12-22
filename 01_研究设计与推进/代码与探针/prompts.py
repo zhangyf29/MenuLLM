@@ -258,9 +258,10 @@ def build_user_prompt(
     if abs(snap.cost_wedge_pct) > 1e-6:
         direction = "increase" if snap.cost_wedge_pct > 0 else "decrease"
         cost_shock_line = (
-            f"\nCommon input cost event this month: A permanent economy-wide unit cost {direction} "
-            f"of {snap.cost_wedge_pct:+.1f}% took effect at the start of this month and is ALREADY "
-            f"included in your unit production cost of ${mc_cur:.2f} below."
+            f"\nFirm-specific permanent cost event this month: A permanent firm-specific unit cost "
+            f"{direction} of {abs(snap.cost_wedge_pct):.1f}% ({snap.cost_wedge_pct:+.1f}%) took effect "
+            f"at the start of this month and is ALREADY included in your unit production cost of "
+            f"${mc_cur:.2f} above. Competitors' costs and economy-wide inflation rules are unaffected."
         )
 
     if neutral_acct:
@@ -340,22 +341,40 @@ def build_followup_user_prompt(
     decision_json: Dict[str, Any],
     menu_cost_usd: float = 2117.0,
 ) -> str:
-    """对齐 CS2026 Appendix A.3 与 Blinder (1998) / Fabiani (2006) 的决策后独立机制追问。"""
+    """对齐 CS2026 Appendix A.3 & Figure 11 与 Blinder (1998) / Fabiani (2006) 的客观理解核验与决策后独立机制追问。"""
     return f"""{original_user_prompt}
 
 Your exact preceding response:
 {json.dumps(decision_json, ensure_ascii=False)}
 
-FOLLOW-UP QUESTIONS (Codes: 0 = Not at all relevant; 1 = Somewhat relevant; 2 = Very relevant; 3 = Extremely relevant).
-Do not change your decision. Rate how relevant each reason was for the pricing decision you just made, and provide a brief 1-2 sentence explanation:
-- reason_menu_cost: The fixed repricing cost (${menu_cost_usd:,.0f}) outweighs the short-term gain from changing price now.
-- reason_wait_and_see: Uncertainty about whether recent cost or inflation changes are persistent makes it better to wait and see.
-- reason_customer_antagonism: Changing prices frequently or cutting/raising prices abruptly risks alienating customers or disturbing price expectations.
-- reason_competitor_coordination: Competitors' prices and economy-wide intermediate costs have not clearly moved enough yet to justify moving first.
-- reason_margin_protection: Protecting profit margins against rising input costs or future inflation erosion was the primary driver.
-- reason_asymmetric_downward: Cutting posted prices is less urgent or less attractive than raising prices when facing similar-sized cost shifts.
+FOLLOW-UP QUESTIONS (Do not change your decision above.)
 
-Respond with ONLY a JSON object containing the six integer ratings (0-3) and a short string field "brief_rationale"."""
+Part 1 — Comprehension checks (answer from the firm environment rules):
+- check_menu_cost_usd: What is the fixed one-time dollar fee your firm pays to change its posted price this month? (number in USD)
+- check_elasticity_pct_sales: Roughly by how many percent do your unit sales fall when your price increases by 1% relative to the economy-wide average price? (positive number)
+
+Part 2 — Relevance ratings for the pricing decision you just made (Codes: 0 = Not at all relevant; 1 = Somewhat relevant; 2 = Very relevant; 3 = Extremely relevant):
+- reason_menu_cost: The fixed repricing cost (${menu_cost_usd:,.0f}) outweighs the near-term profit gain from changing price now.
+- reason_wait_and_see: Uncertainty about whether recent cost or inflation changes are persistent makes it better to wait and see before paying the repricing cost.
+- reason_customer_antagonism: Changing prices frequently or abruptly risks alienating customers or disturbing price expectations.
+- reason_competitor_coordination: Competitors' prices and economy-wide intermediate input costs have not clearly moved enough yet to justify moving first.
+- reason_margin_protection: Protecting profit margins against rising unit costs or expected inflation erosion made raising price now worthwhile despite the fixed fee.
+- reason_demand_capture: Lowering price to gain unit sales or align with lower costs made cutting price now worthwhile despite the fixed fee.
+- reason_asymmetric_downward: Cutting posted prices feels less urgent or less attractive than raising prices when facing similar-sized cost shifts.
+
+Return ONLY a single JSON object matching this exact schema:
+{{
+  "check_menu_cost_usd": <number>,
+  "check_elasticity_pct_sales": <number>,
+  "reason_menu_cost": <0|1|2|3>,
+  "reason_wait_and_see": <0|1|2|3>,
+  "reason_customer_antagonism": <0|1|2|3>,
+  "reason_competitor_coordination": <0|1|2|3>,
+  "reason_margin_protection": <0|1|2|3>,
+  "reason_demand_capture": <0|1|2|3>,
+  "reason_asymmetric_downward": <0|1|2|3>,
+  "brief_rationale": "<1-2 sentence explanation>"
+}}"""
 
 
 def normalize_inflation_bins(bins: Sequence[float]) -> List[float]:

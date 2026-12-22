@@ -100,9 +100,10 @@ class LLMRequest:
     system_prompt: str
     user_prompt: str
     rep_idx: int = 0
-    temperature: float = 0.7
+    temperature: Optional[float] = 0.7
     max_output_tokens: int = 4096
     thinking_level: str = "LOW"
+    include_thoughts: bool = True
     meta: Optional[Dict[str, Any]] = None
 
 
@@ -111,7 +112,7 @@ class CachedGeminiClient:
         self,
         model: Optional[str] = None,
         cache_name: Optional[str] = None,
-        timeout: int = 45,
+        timeout: int = 180,
         max_retries: int = 4,
     ) -> None:
         kv = load_env_config()
@@ -130,7 +131,7 @@ class CachedGeminiClient:
                 raise RuntimeError("Missing valid GEMINI_API_KEY in .env")
             self.base_url = kv.get("GEMINI_BASE_URL", "").rstrip("/")
             self.proxy_url = _detect_local_proxy(kv)
-        self.timeout = max(timeout, 480) if self.provider == "deepseek" else timeout
+        self.timeout = max(timeout, 480) if self.provider == "deepseek" else max(timeout, 180)
         self.max_retries = max_retries
 
         if self.proxy_url:
@@ -143,6 +144,8 @@ class CachedGeminiClient:
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
         safe_name = re.sub(r"[^a-zA-Z0-9._-]+", "_", cache_name or self.model)
         self.cache_path = CACHE_DIR / f"{safe_name}.jsonl"
+        self.errors_path = self.cache_path.with_suffix(".errors.jsonl")
+        self.batch_raw_dir = CACHE_DIR / "batch_raw"
         self._lock = threading.Lock()
         self._cache: Dict[str, Dict[str, Any]] = {}
         self._load_cache()
@@ -206,20 +209,116 @@ class CachedGeminiClient:
                 continue
 
     def _make_key(self, req: LLMRequest) -> str:
-        obj = {
+        temp_val: Any = "default" if req.temperature is None else round(float(req.temperature), 4)
+        obj: Dict[str, Any] = {
             "model": self.model,
             "system": req.system_prompt,
             "user": req.user_prompt,
             "rep": req.rep_idx,
-            "temp": round(req.temperature, 4),
+            "temp": temp_val,
         }
         if req.thinking_level and req.thinking_level != "LOW":
             obj["thinking"] = req.thinking_level
         # Prevent new DeepSeek MEDIUM (-> high) calls from silently hitting legacy MEDIUM (-> low) cache entries
         if self.provider == "deepseek" and (req.thinking_level or "").upper() == "MEDIUM":
             obj["reasoning_effort"] = "high"
+        # Isolate Gemini full-thoughts records from legacy caches that did not request includeThoughts
+        if self.provider == "gemini" and req.include_thoughts:
+            obj["include_thoughts"] = True
         payload = json.dumps(obj, sort_keys=True, ensure_ascii=False)
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+    def _record_error_jsonl(self, rec: Dict[str, Any]) -> None:
+        with self.errors_path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+    def _build_gemini_request_body(self, req: LLMRequest) -> Dict[str, Any]:
+        tl_up = (req.thinking_level or "").upper()
+        eff_max_tok = max(req.max_output_tokens, 16384) if tl_up in ("MEDIUM", "HIGH") else req.max_output_tokens
+        gen_cfg: Dict[str, Any] = {
+            "responseMimeType": "application/json",
+            "maxOutputTokens": eff_max_tok,
+        }
+        if req.temperature is not None:
+            gen_cfg["temperature"] = req.temperature
+        if req.thinking_level:
+            tcfg: Dict[str, Any] = {"thinkingLevel": req.thinking_level}
+            if req.include_thoughts:
+                tcfg["includeThoughts"] = True
+            gen_cfg["thinkingConfig"] = tcfg
+        return {
+            "systemInstruction": {"parts": [{"text": req.system_prompt}]},
+            "contents": [{"role": "user", "parts": [{"text": req.user_prompt}]}],
+            "generationConfig": gen_cfg,
+        }
+
+    def _parse_gemini_candidate_response(
+        self,
+        data: Dict[str, Any],
+        req: LLMRequest,
+        req_body: Optional[Dict[str, Any]] = None,
+    ) -> Tuple[str, int, int, int, int, str, str, Dict[str, Any], Dict[str, Any]]:
+        cands = data.get("candidates", [])
+        if not cands:
+            raise RuntimeError(f"Empty candidates: {str(data)[:300]}")
+        cand0 = cands[0]
+        parts = cand0.get("content", {}).get("parts", [])
+        text = "".join(pt.get("text", "") for pt in parts if not pt.get("thought") and "text" in pt)
+        reasoning_text = "".join(pt.get("text", "") for pt in parts if pt.get("thought") and "text" in pt)
+        finish_reason = str(cand0.get("finishReason") or "")
+        # Only fall back to all parts when there is no explicit thought part separating them
+        if not text and not reasoning_text:
+            text = "".join(pt.get("text", "") for pt in parts if "text" in pt)
+        usage = data.get("usageMetadata", {})
+        gen_cfg = (req_body or {}).get("generationConfig", {})
+        req_params = {
+            "maxOutputTokens": gen_cfg.get("maxOutputTokens"),
+            "temperature": gen_cfg.get("temperature"),
+            "thinkingConfig": gen_cfg.get("thinkingConfig"),
+            "thinking_level": req.thinking_level,
+            "include_thoughts": req.include_thoughts,
+        }
+        return (
+            text,
+            int(usage.get("promptTokenCount", 0)),
+            int(usage.get("candidatesTokenCount", 0)),
+            int(usage.get("thoughtsTokenCount", 0)),
+            int(usage.get("cachedContentTokenCount", 0)),
+            reasoning_text,
+            finish_reason,
+            req_params,
+            data,
+        )
+
+    def _http_json_with_retry(
+        self,
+        url: str,
+        headers: Dict[str, str],
+        data: Optional[bytes] = None,
+        timeout: int = 180,
+        retries: int = 5,
+    ) -> Dict[str, Any]:
+        last_exc: Optional[Exception] = None
+        for attempt in range(retries):
+            # Build a fresh Request each attempt: urllib ProxyHandler mutates Request.type/host in-place on first open()
+            http_req = urllib.request.Request(url, data=data, headers=dict(headers))
+            try:
+                with self.opener.open(http_req, timeout=timeout) as resp:
+                    return json.loads(resp.read().decode("utf-8"))
+            except urllib.error.HTTPError as e:
+                body_snip = e.read().decode("utf-8", errors="replace")[:320]
+                if e.code in (429, 500, 502, 503, 504) and attempt + 1 < retries:
+                    time.sleep((2.0 ** attempt) + (1.5 if e.code == 429 else 0.5))
+                    last_exc = RuntimeError(f"HTTP {e.code}: {body_snip}")
+                    continue
+                raise RuntimeError(f"HTTP {e.code}: {body_snip}") from e
+            except Exception as e:
+                last_exc = e
+                if attempt + 1 < retries:
+                    time.sleep(min(20.0, 1.5 * (2.0 ** attempt)))
+                    continue
+                raise
+        raise RuntimeError(f"HTTP request failed after {retries} retries: {last_exc}")
 
     def _call_remote(self, req: LLMRequest) -> Tuple[str, int, int, int, int, str, str, Dict[str, Any], Dict[str, Any]]:
         if self.base_url:
@@ -243,13 +342,15 @@ class CachedGeminiClient:
                 tl = tl_up
                 if tl == "NONE":
                     body["thinking"] = {"type": "disabled"}
-                    body["temperature"] = req.temperature
+                    if req.temperature is not None:
+                        body["temperature"] = req.temperature
                 else:
                     body["thinking"] = {"type": "enabled"}
                     effort_map = {"LOW": "low", "MEDIUM": "high", "HIGH": "high", "MAX": "max"}
                     body["reasoning_effort"] = effort_map.get(tl, "low")
             else:
-                body["temperature"] = req.temperature
+                if req.temperature is not None:
+                    body["temperature"] = req.temperature
             headers = {
                 "Content-Type": "application/json",
                 "Authorization": f"Bearer {self.api_key}",
@@ -301,18 +402,7 @@ class CachedGeminiClient:
             )
 
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
-        gen_cfg: Dict[str, Any] = {
-            "temperature": req.temperature,
-            "responseMimeType": "application/json",
-            "maxOutputTokens": req.max_output_tokens,
-        }
-        if req.thinking_level:
-            gen_cfg["thinkingConfig"] = {"thinkingLevel": req.thinking_level}
-        body = {
-            "systemInstruction": {"parts": [{"text": req.system_prompt}]},
-            "contents": [{"role": "user", "parts": [{"text": req.user_prompt}]}],
-            "generationConfig": gen_cfg,
-        }
+        body = self._build_gemini_request_body(req)
         headers = {
             "Content-Type": "application/json",
             "x-goog-api-key": self.api_key,
@@ -322,34 +412,7 @@ class CachedGeminiClient:
         )
         with self.opener.open(http_req, timeout=self.timeout) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-        cands = data.get("candidates", [])
-        if not cands:
-            raise RuntimeError(f"Empty candidates: {str(data)[:200]}")
-        cand0 = cands[0]
-        parts = cand0.get("content", {}).get("parts", [])
-        text = "".join(pt.get("text", "") for pt in parts if not pt.get("thought") and "text" in pt)
-        reasoning_text = "".join(pt.get("text", "") for pt in parts if pt.get("thought") and "text" in pt)
-        finish_reason = str(cand0.get("finishReason") or "")
-        if not text:
-            text = "".join(pt.get("text", "") for pt in parts if "text" in pt)
-        usage = data.get("usageMetadata", {})
-        req_params = {
-            "maxOutputTokens": gen_cfg.get("maxOutputTokens"),
-            "temperature": gen_cfg.get("temperature"),
-            "thinkingConfig": gen_cfg.get("thinkingConfig"),
-            "thinking_level": req.thinking_level,
-        }
-        return (
-            text,
-            int(usage.get("promptTokenCount", 0)),
-            int(usage.get("candidatesTokenCount", 0)),
-            int(usage.get("thoughtsTokenCount", 0)),
-            int(usage.get("cachedContentTokenCount", 0)),
-            reasoning_text,
-            finish_reason,
-            req_params,
-            data,
-        )
+        return self._parse_gemini_candidate_response(data, req, body)
 
     def query_one(
         self,
@@ -364,17 +427,14 @@ class CachedGeminiClient:
                 return {**cached, "task_id": req.task_id, "rep_idx": req.rep_idx}
 
         last_err = ""
+        last_rec: Optional[Dict[str, Any]] = None
         for attempt in range(self.max_retries):
             t0 = time.perf_counter()
             try:
                 raw_text, p_tok, o_tok, th_tok, cache_tok, reasoning_text, finish_reason, req_params, raw_response = self._call_remote(req)
                 parsed = extract_json_object(raw_text)
                 valid = (parsed is not None) and (validator(parsed) if validator else True)
-                if not valid:
-                    last_err = f"Invalid JSON schema (finish_reason={finish_reason}): {raw_text[:180]}"
-                    if finish_reason != "length" and attempt + 1 < self.max_retries:
-                        time.sleep(1.0 * (attempt + 1))
-                        continue
+                last_err = "" if valid else f"Invalid JSON schema (finish_reason={finish_reason}): {raw_text[:180]}"
                 rec = {
                     "cache_key": key,
                     "task_id": req.task_id,
@@ -391,63 +451,71 @@ class CachedGeminiClient:
                     "cached_tokens": cache_tok,
                     "output_tokens": o_tok,
                     "thoughts_tokens": th_tok,
+                    "batch_api": False,
                     "latency_s": round(time.perf_counter() - t0, 3),
-                    "error": "" if valid else last_err,
+                    "error": last_err,
                     "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
                 }
+                inc_cost = self._estimate_cost_usd(p_tok, cache_tok, o_tok, th_tok, batch_discount=1.0)
                 with self._lock:
                     self.stats["api_calls"] += 1
                     self.stats["prompt_tokens"] += p_tok
                     self.stats["cached_tokens"] += cache_tok
                     self.stats["output_tokens"] += o_tok
                     self.stats["thoughts_tokens"] += th_tok
-                    self.stats["est_cost_usd"] = round(
-                        self._estimate_cost_usd(
-                            self.stats["prompt_tokens"],
-                            self.stats["cached_tokens"],
-                            self.stats["output_tokens"],
-                            self.stats["thoughts_tokens"],
-                        ),
-                        4,
-                    )
-                    if not valid:
-                        self.stats["errors"] += 1
-                    else:
+                    self.stats["est_cost_usd"] = round(self.stats["est_cost_usd"] + inc_cost, 6)
+                    if valid:
                         self._cache[key] = rec
                         with self.cache_path.open("a", encoding="utf-8") as fh:
                             fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                return rec
+                    else:
+                        self._record_error_jsonl({**rec, "attempt": attempt + 1})
+                if valid:
+                    return rec
+                last_rec = rec
+                if finish_reason.upper() in ("LENGTH", "MAX_TOKENS"):
+                    break
+                if attempt + 1 < self.max_retries:
+                    time.sleep(1.0 * (attempt + 1))
+                    continue
             except urllib.error.HTTPError as e:
-                body_snip = e.read().decode("utf-8", errors="replace")[:240]
+                body_snip = e.read().decode("utf-8", errors="replace")[:320]
                 last_err = f"HTTP {e.code}: {body_snip}"
+                if e.code == 400:
+                    break
                 wait = (2.0 ** attempt) + (1.5 if e.code == 429 else 0.5)
                 time.sleep(wait)
             except Exception as e:
-                last_err = f"{type(e).__name__}: {str(e)[:200]}"
+                last_err = f"{type(e).__name__}: {str(e)[:240]}"
                 time.sleep(1.5 * (attempt + 1))
 
         with self._lock:
             self.stats["errors"] += 1
-        return {
-            "cache_key": key,
-            "task_id": req.task_id,
-            "rep_idx": req.rep_idx,
-            "model": self.model,
-            "ok": False,
-            "parsed": None,
-            "raw_text": "",
-            "reasoning_text": "",
-            "finish_reason": "",
-            "request_params": None,
-            "raw_response": None,
-            "prompt_tokens": 0,
-            "cached_tokens": 0,
-            "output_tokens": 0,
-            "thoughts_tokens": 0,
-            "latency_s": 0.0,
-            "error": last_err,
-            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
-        }
+            if last_rec is None:
+                err_rec = {
+                    "cache_key": key,
+                    "task_id": req.task_id,
+                    "rep_idx": req.rep_idx,
+                    "model": self.model,
+                    "ok": False,
+                    "parsed": None,
+                    "raw_text": "",
+                    "reasoning_text": "",
+                    "finish_reason": "",
+                    "request_params": None,
+                    "raw_response": None,
+                    "prompt_tokens": 0,
+                    "cached_tokens": 0,
+                    "output_tokens": 0,
+                    "thoughts_tokens": 0,
+                    "batch_api": False,
+                    "latency_s": 0.0,
+                    "error": last_err,
+                    "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+                }
+                self._record_error_jsonl(err_rec)
+                return err_rec
+        return last_rec
 
     def run_batch(
         self,
@@ -479,53 +547,6 @@ class CachedGeminiClient:
                     )
         return [r for r in results if r is not None]
 
-    def _build_gemini_request_body(self, req: LLMRequest) -> Dict[str, Any]:
-        gen_cfg: Dict[str, Any] = {
-            "temperature": req.temperature,
-            "responseMimeType": "application/json",
-            "maxOutputTokens": req.max_output_tokens,
-        }
-        if req.thinking_level:
-            gen_cfg["thinkingConfig"] = {"thinkingLevel": req.thinking_level}
-        return {
-            "systemInstruction": {"parts": [{"text": req.system_prompt}]},
-            "contents": [{"role": "user", "parts": [{"text": req.user_prompt}]}],
-            "generationConfig": gen_cfg,
-        }
-
-    def _parse_gemini_candidate_response(
-        self,
-        data: Dict[str, Any],
-    ) -> Tuple[str, int, int, int, int]:
-        cands = data.get("candidates", [])
-        if not cands:
-            raise RuntimeError(f"Empty candidates: {str(data)[:200]}")
-        cand0 = cands[0]
-        parts = cand0.get("content", {}).get("parts", [])
-        text = "".join(pt.get("text", "") for pt in parts if not pt.get("thought") and "text" in pt)
-        reasoning_text = "".join(pt.get("text", "") for pt in parts if pt.get("thought") and "text" in pt)
-        finish_reason = str(cand0.get("finishReason") or "")
-        if not text:
-            text = "".join(pt.get("text", "") for pt in parts if "text" in pt)
-        usage = data.get("usageMetadata", {})
-        req_params = {
-            "maxOutputTokens": gen_cfg.get("maxOutputTokens"),
-            "temperature": gen_cfg.get("temperature"),
-            "thinkingConfig": gen_cfg.get("thinkingConfig"),
-            "thinking_level": req.thinking_level,
-        }
-        return (
-            text,
-            int(usage.get("promptTokenCount", 0)),
-            int(usage.get("candidatesTokenCount", 0)),
-            int(usage.get("thoughtsTokenCount", 0)),
-            int(usage.get("cachedContentTokenCount", 0)),
-            reasoning_text,
-            finish_reason,
-            req_params,
-            data,
-        )
-
     def submit_batch_api(
         self,
         requests: List[LLMRequest],
@@ -549,7 +570,7 @@ class CachedGeminiClient:
         inline_items = [
             {
                 "request": self._build_gemini_request_body(req),
-                "metadata": {"key": key},
+                "metadata": {"key": key, "task_id": req.task_id, "rep_idx": req.rep_idx},
             }
             for _, key, req in pending
         ]
@@ -564,32 +585,49 @@ class CachedGeminiClient:
             "Content-Type": "application/json",
             "x-goog-api-key": self.api_key,
         }
-        http_req = urllib.request.Request(
-            url, data=json.dumps(payload).encode("utf-8"), headers=headers
+        op = self._http_json_with_retry(
+            url,
+            headers=headers,
+            data=json.dumps(payload).encode("utf-8"),
+            timeout=max(self.timeout, 180),
+            retries=5,
         )
-        with self.opener.open(http_req, timeout=max(self.timeout, 180)) as resp:
-            op = json.loads(resp.read().decode("utf-8"))
         batch_name = str(op.get("name", ""))
         if not batch_name:
             raise RuntimeError(f"Batch submit did not return job name: {str(op)[:300]}")
         return batch_name, pending
 
     def poll_batch_api(self, batch_name: str) -> Dict[str, Any]:
-        """查询 Gemini Batch API 异步任务状态（GET /v1beta/{batch_name}）。"""
+        """查询 Gemini Batch API 异步任务状态（GET /v1beta/{batch_name}），内置代理断线退避重试。"""
         url = f"https://generativelanguage.googleapis.com/v1beta/{batch_name}"
         headers = {"x-goog-api-key": self.api_key}
-        http_req = urllib.request.Request(url, headers=headers)
-        with self.opener.open(http_req, timeout=max(self.timeout, 180)) as resp:
-            return json.loads(resp.read().decode("utf-8"))
+        return self._http_json_with_retry(
+            url,
+            headers=headers,
+            data=None,
+            timeout=max(self.timeout, 180),
+            retries=5,
+        )
 
     def ingest_batch_api_result(
         self,
         op_data: Dict[str, Any],
         pending: List[Tuple[int, str, LLMRequest]],
         validator: Optional[Callable[[Dict[str, Any]], bool]] = None,
+        batch_name: str = "",
     ) -> Tuple[int, int]:
-        """解析已完成的 Batch API 响应，按 5 折核算花费并写入本地 JSONL 缓存，返回 (ok_count, err_count)。"""
+        """解析已完成的 Batch API 响应，无损保存原始 op、完整 raw_response 与思考过程，按 5 折增量核算费用。"""
+        self.batch_raw_dir.mkdir(parents=True, exist_ok=True)
+        raw_id = re.sub(r"[^a-zA-Z0-9._-]+", "_", batch_name or str(op_data.get("name") or f"batch_{int(time.time())}"))
+        raw_op_path = self.batch_raw_dir / f"{raw_id}.json"
+        raw_op_path.write_text(json.dumps(op_data, ensure_ascii=False, indent=2), encoding="utf-8")
+
         resp_root = op_data.get("response") or {}
+        if resp_root.get("responsesFile") and not resp_root.get("inlinedResponses"):
+            raise RuntimeError(
+                f"Batch job returned file-based responses ({resp_root['responsesFile']}); "
+                f"raw operation metadata saved to {raw_op_path}"
+            )
         inl_box = resp_root.get("inlinedResponses") or {}
         if isinstance(inl_box, dict):
             items = inl_box.get("inlinedResponses") or []
@@ -610,21 +648,58 @@ class CachedGeminiClient:
             else:
                 continue
 
+            req_body = self._build_gemini_request_body(req)
             if "error" in item and item["error"]:
                 err_cnt += 1
+                err_rec = {
+                    "cache_key": key,
+                    "task_id": req.task_id,
+                    "rep_idx": req.rep_idx,
+                    "model": self.model,
+                    "ok": False,
+                    "parsed": None,
+                    "raw_text": "",
+                    "reasoning_text": "",
+                    "finish_reason": "",
+                    "request_params": req_body.get("generationConfig"),
+                    "raw_response": item,
+                    "item_metadata": meta,
+                    "prompt_tokens": 0,
+                    "cached_tokens": 0,
+                    "output_tokens": 0,
+                    "thoughts_tokens": 0,
+                    "batch_api": True,
+                    "batch_name": batch_name,
+                    "latency_s": 0.0,
+                    "error": f"Batch item error: {str(item['error'])[:240]}",
+                    "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+                }
                 with self._lock:
                     self.stats["errors"] += 1
+                    self._record_error_jsonl(err_rec)
                 continue
 
             gen_resp = item.get("response") or {}
             try:
-                raw_text, p_tok, o_tok, th_tok, cache_tok = self._parse_gemini_candidate_response(gen_resp)
+                (
+                    raw_text,
+                    p_tok,
+                    o_tok,
+                    th_tok,
+                    cache_tok,
+                    reasoning_text,
+                    finish_reason,
+                    req_params,
+                    raw_response,
+                ) = self._parse_gemini_candidate_response(gen_resp, req, req_body)
                 parsed = extract_json_object(raw_text)
                 valid = (parsed is not None) and (validator(parsed) if validator else True)
-                last_err = "" if valid else f"Invalid JSON schema: {raw_text[:180]}"
+                last_err = "" if valid else f"Invalid JSON schema (finish_reason={finish_reason}): {raw_text[:180]}"
             except Exception as exc:
                 raw_text, p_tok, o_tok, th_tok, cache_tok = "", 0, 0, 0, 0
-                parsed, valid, last_err = None, False, f"{type(exc).__name__}: {str(exc)[:180]}"
+                reasoning_text, finish_reason = "", ""
+                req_params, raw_response = req_body.get("generationConfig"), gen_resp
+                parsed, valid, last_err = None, False, f"{type(exc).__name__}: {str(exc)[:200]}"
 
             rec = {
                 "cache_key": key,
@@ -634,31 +709,29 @@ class CachedGeminiClient:
                 "ok": bool(valid),
                 "parsed": parsed,
                 "raw_text": raw_text,
+                "reasoning_text": reasoning_text,
+                "finish_reason": finish_reason,
+                "request_params": req_params,
+                "raw_response": raw_response,
+                "item_metadata": meta,
                 "prompt_tokens": p_tok,
                 "cached_tokens": cache_tok,
                 "output_tokens": o_tok,
                 "thoughts_tokens": th_tok,
                 "batch_api": True,
+                "batch_name": batch_name,
                 "latency_s": 0.0,
                 "error": last_err,
                 "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
             }
+            inc_cost = self._estimate_cost_usd(p_tok, cache_tok, o_tok, th_tok, batch_discount=0.5)
             with self._lock:
                 self.stats["api_calls"] += 1
                 self.stats["prompt_tokens"] += p_tok
                 self.stats["cached_tokens"] += cache_tok
                 self.stats["output_tokens"] += o_tok
                 self.stats["thoughts_tokens"] += th_tok
-                self.stats["est_cost_usd"] = round(
-                    self._estimate_cost_usd(
-                        self.stats["prompt_tokens"],
-                        self.stats["cached_tokens"],
-                        self.stats["output_tokens"],
-                        self.stats["thoughts_tokens"],
-                        batch_discount=0.5,
-                    ),
-                    4,
-                )
+                self.stats["est_cost_usd"] = round(self.stats["est_cost_usd"] + inc_cost, 6)
                 if valid:
                     ok_cnt += 1
                     self._cache[key] = rec
@@ -667,6 +740,7 @@ class CachedGeminiClient:
                 else:
                     err_cnt += 1
                     self.stats["errors"] += 1
+                    self._record_error_jsonl(rec)
         return ok_cnt, err_cnt
 
     def run_batch_api(
@@ -677,8 +751,9 @@ class CachedGeminiClient:
         poll_interval_s: float = 15.0,
         max_wait_s: float = 7200.0,
         chunk_size: int = 300,
+        max_backfill_direct: int = 10,
     ) -> List[Dict[str, Any]]:
-        """完整执行 Gemini Batch API（5 折）；若为 DeepSeek 等 OpenAI 兼容模型，自动转用高并发直连（享自动前缀缓存与非高峰半价）。"""
+        """完整执行 Gemini Batch API（5 折）；若为 DeepSeek 等 OpenAI 兼容模型，自动转用高并发直连。"""
         if self.provider != "gemini":
             return self.run_batch(
                 requests,
@@ -738,14 +813,15 @@ class CachedGeminiClient:
                     if done or state in ("JOB_STATE_SUCCEEDED", "BATCH_STATE_SUCCEEDED", "JOB_STATE_FAILED", "BATCH_STATE_FAILED", "JOB_STATE_CANCELLED", "BATCH_STATE_CANCELLED"):
                         if state in ("JOB_STATE_FAILED", "BATCH_STATE_FAILED", "JOB_STATE_CANCELLED", "BATCH_STATE_CANCELLED"):
                             raise RuntimeError(f"Batch job {batch_name} ended with {state}: {str(op)[:400]}")
-                        ok_c, err_c = self.ingest_batch_api_result(op, pending, validator=validator)
+                        ok_c, err_c = self.ingest_batch_api_result(
+                            op, pending, validator=validator, batch_name=batch_name
+                        )
                         print(
                             f"  [BatchAPI {ci + 1}/{n_chunks}] {state} in {time.perf_counter() - t0:.1f}s | "
                             f"ok={ok_c}, err={err_c}, th_tok={self.stats['thoughts_tokens']}, "
                             f"est_batch=${self.stats['est_cost_usd']:.4f}",
                             flush=True,
                         )
-                        # Remove completed signature from pending tracker
                         saved_jobs.pop(chunk_sig, None)
                         job_record_path.write_text(json.dumps(saved_jobs, indent=2), encoding="utf-8")
                         break
@@ -756,6 +832,32 @@ class CachedGeminiClient:
                         flush=True,
                     )
                     time.sleep(poll_interval_s)
+
+            # Optional direct backfill circuit breaker for rare batch item failures
+            missing_reqs = [r for r in uncached_reqs if self._make_key(r) not in self._cache]
+            if missing_reqs:
+                if max_backfill_direct <= 0:
+                    print(
+                        f"  [BatchAPI] {len(missing_reqs)} item(s) missing after batch; "
+                        f"direct backfill disabled (max_backfill_direct=0).",
+                        flush=True,
+                    )
+                elif len(missing_reqs) > max_backfill_direct:
+                    raise RuntimeError(
+                        f"Batch API circuit breaker tripped: {len(missing_reqs)} missing items exceed "
+                        f"max_backfill_direct={max_backfill_direct}. Inspect {self.errors_path} before retrying."
+                    )
+                else:
+                    print(
+                        f"  [BatchAPI] Backfilling {len(missing_reqs)} missing item(s) via direct API...",
+                        flush=True,
+                    )
+                    self.run_batch(
+                        missing_reqs,
+                        validator=validator,
+                        max_workers=min(4, len(missing_reqs)),
+                        progress_label=f"{display_name}-backfill",
+                    )
 
         # Assemble final results in request order from cache
         out: List[Dict[str, Any]] = []
@@ -776,6 +878,10 @@ class CachedGeminiClient:
                         "ok": False,
                         "parsed": None,
                         "raw_text": "",
+                        "reasoning_text": "",
+                        "finish_reason": "",
+                        "request_params": None,
+                        "raw_response": None,
                         "error": "Missing after batch run",
                     }
                 )
