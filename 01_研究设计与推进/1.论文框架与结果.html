@@ -1,0 +1,3123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>1. 论文框架与结果 · MenuLLM 企业通胀预期与状态依赖定价</title>
+<style>
+:root {
+  --bg: #f6f4ef;
+  --surface: #ffffff;
+  --surface-soft: #faf8f4;
+  --surface-tint: #f2eee6;
+  --ink: #1b2230;
+  --ink-body: #2c3545;
+  --ink-muted: #5e687a;
+  --line: #e3ddd1;
+  --line-strong: #cfc7b8;
+  --crimson: #9b3428;
+  --crimson-soft: #f9ecea;
+  --navy: #1f4e79;
+  --navy-soft: #ebf2f8;
+  --teal: #1c6b5e;
+  --teal-soft: #e7f4f1;
+  --amber: #965d14;
+  --amber-soft: #fbf4e6;
+  --purple: #644196;
+  --purple-soft: #f2eef9;
+  --shadow: 0 8px 28px rgba(24, 34, 48, 0.055);
+  --shadow-sm: 0 2px 10px rgba(24, 34, 48, 0.04);
+  --radius: 12px;
+  --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Segoe UI", system-ui, sans-serif;
+  --serif: "Georgia", "Cambria", "Songti SC", "STSong", "SimSun", serif;
+  --mono: "Cascadia Code", "Consolas", "SFMono-Regular", monospace;
+
+  /* 8 semantic highlight colors for Chapter 6 Bellman vs Prompt mapping */
+  --c1: #1f5c99; --c1-bg: #ebf3fc; --c1-bd: #9ec0e6;
+  --c2: #a63429; --c2-bg: #fceeed; --c2-bd: #e7a59e;
+  --c3: #18725e; --c3-bg: #e7f6f2; --c3-bd: #95d3c5;
+  --c4: #9c5e10; --c4-bg: #fdf5e6; --c4-bd: #e5c38a;
+  --c5: #684299; --c5-bg: #f3eefb; --c5-bd: #c4aee4;
+  --c6: #b84f18; --c6-bg: #fdf0e8; --c6-bd: #eab292;
+  --c7: #1a7394; --c7-bg: #e8f5fa; --c7-bd: #93cce0;
+  --c8: #467326; --c8-bg: #eef6e7; --c8-bd: #b2d497;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink-body);
+  font-family: var(--sans);
+  font-size: 15.5px;
+  line-height: 1.84;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Top reading progress bar */
+.progress-bar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: transparent;
+  z-index: 999;
+}
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--crimson), var(--navy), var(--teal));
+  transition: width 0.08s linear;
+}
+
+/* Main two-column layout */
+.page-shell {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* Left sidebar */
+aside.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  background: #17202d;
+  color: #e4e0d6;
+  padding: 26px 18px 34px;
+  border-right: 1px solid rgba(255,255,255,0.08);
+}
+.sidebar-brand {
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.12);
+}
+.brand-tag {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f3bea3;
+  background: rgba(155, 52, 40, 0.36);
+  padding: 3px 9px;
+  border-radius: 4px;
+  margin-bottom: 9px;
+}
+.sidebar-brand h1 {
+  margin: 0;
+  font-size: 17.5px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: #ffffff;
+}
+.sidebar-brand p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #a6b1c2;
+}
+.nav-section-label {
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7e8b9f;
+  margin: 18px 0 8px 6px;
+  font-weight: 600;
+}
+.nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.nav-item a {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7.5px 10px;
+  margin-bottom: 3px;
+  border-radius: 7px;
+  color: #d4dce8;
+  text-decoration: none;
+  font-size: 13px;
+  line-height: 1.42;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.nav-item a:hover {
+  background: rgba(255,255,255,0.09);
+  color: #ffffff;
+}
+.nav-item a.active {
+  background: rgba(155, 52, 40, 0.34);
+  color: #ffffff;
+  font-weight: 600;
+}
+.nav-num {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #f0b699;
+  padding-top: 2px;
+}
+.nav-sublist {
+  list-style: none;
+  margin: 2px 0 8px 25px;
+  padding: 0 0 0 10px;
+  border-left: 1px solid rgba(255,255,255,0.12);
+}
+.nav-sublist a {
+  display: block;
+  padding: 3.5px 8px;
+  font-size: 11.8px;
+  color: #9ba7ba;
+  text-decoration: none;
+  border-radius: 5px;
+  line-height: 1.4;
+}
+.nav-sublist a:hover {
+  color: #ffffff;
+  background: rgba(255,255,255,0.06);
+}
+.sidebar-meta {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255,255,255,0.1);
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: #8f9bb0;
+}
+
+/* Main content container */
+main.content {
+  padding: 34px 44px 90px;
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Hero banner */
+.hero {
+  background: linear-gradient(135deg, #1b2738 0%, #243750 58%, #35282c 100%);
+  color: #f4f1ea;
+  border-radius: 16px;
+  padding: 34px 40px 32px;
+  box-shadow: 0 14px 36px rgba(23, 32, 45, 0.14);
+  margin-bottom: 32px;
+  position: relative;
+  overflow: hidden;
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  right: -60px; top: -60px;
+  width: 280px; height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(240,182,153,0.16), transparent 70%);
+  pointer-events: none;
+}
+.hero-kicker {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  color: #f3c1a8;
+  background: rgba(255,255,255,0.09);
+  padding: 4px 11px;
+  border-radius: 99px;
+  margin-bottom: 14px;
+}
+.hero h1 {
+  margin: 0 0 8px;
+  font-size: 29.5px;
+  line-height: 1.3;
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.hero-en {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 15.8px;
+  color: #c9d5e6;
+  margin: 0 0 16px;
+}
+.hero-lead {
+  margin: 0 0 22px;
+  max-width: 920px;
+  font-size: 14.8px;
+  line-height: 1.82;
+  color: #e6ebf2;
+}
+.roadmap-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.roadmap-chip {
+  display: block;
+  text-decoration: none;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 9px;
+  padding: 9px 9px 10px;
+  color: #f1f4f9;
+  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+.roadmap-chip:hover {
+  background: rgba(255,255,255,0.16);
+  border-color: rgba(243,193,168,0.65);
+  transform: translateY(-2px);
+}
+.roadmap-chip .rc-num {
+  display: block;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #f3c1a8;
+  margin-bottom: 3px;
+}
+.roadmap-chip .rc-title {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.38;
+}
+
+/* Chapter cards */
+section.chapter {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 36px 40px 40px;
+  margin-bottom: 32px;
+  box-shadow: var(--shadow);
+  scroll-margin-top: 20px;
+}
+.chapter-header {
+  display: flex;
+  align-items: baseline;
+  gap: 15px;
+  padding-bottom: 17px;
+  margin-bottom: 22px;
+  border-bottom: 2px solid var(--line);
+}
+.chapter-badge {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 12.8px;
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--crimson);
+  padding: 4px 11px;
+  border-radius: 6px;
+  letter-spacing: 0.06em;
+}
+.chapter-header h2 {
+  margin: 0;
+  font-size: 23.5px;
+  line-height: 1.32;
+  color: var(--ink);
+  font-weight: 700;
+}
+.chapter-question {
+  background: var(--surface-soft);
+  border-left: 4px solid var(--navy);
+  border-radius: 0 9px 9px 0;
+  padding: 14px 20px;
+  margin: 0 0 24px;
+  font-size: 14.8px;
+  color: var(--ink);
+  line-height: 1.78;
+}
+.chapter-question strong {
+  color: var(--navy);
+}
+
+/* Prose and headings */
+.prose-col {
+  max-width: 890px;
+}
+h3 {
+  margin: 28px 0 12px;
+  font-size: 18.2px;
+  line-height: 1.4;
+  color: var(--ink);
+  font-weight: 700;
+  padding-left: 12px;
+  border-left: 3.5px solid var(--crimson);
+  scroll-margin-top: 24px;
+}
+h4 {
+  margin: 18px 0 8px;
+  font-size: 15.8px;
+  line-height: 1.45;
+  color: var(--navy);
+  font-weight: 700;
+}
+p {
+  margin: 0 0 14px;
+  text-align: justify;
+}
+p:last-child { margin-bottom: 0; }
+
+/* Callouts & insight boxes */
+.callout {
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin: 20px 0;
+  font-size: 14.5px;
+  line-height: 1.8;
+}
+.callout-navy { background: var(--navy-soft); border: 1px solid #c7dceb; border-left: 4px solid var(--navy); }
+.callout-teal { background: var(--teal-soft); border: 1px solid #bddfd7; border-left: 4px solid var(--teal); }
+.callout-amber { background: var(--amber-soft); border: 1px solid #ead4ab; border-left: 4px solid var(--amber); }
+.callout-crimson { background: var(--crimson-soft); border: 1px solid #ecc6c1; border-left: 4px solid var(--crimson); }
+.callout-title {
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+/* Equation blocks */
+.eq-box {
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 22px;
+  margin: 16px 0 18px;
+  overflow-x: auto;
+}
+.eq-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.eq-math {
+  flex: 1;
+  font-size: 16.5px;
+  color: var(--ink);
+  padding: 3px 0;
+}
+.eq-num {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+.eq-caption {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line-strong);
+  font-size: 13.8px;
+  line-height: 1.74;
+  color: var(--ink-muted);
+}
+math {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", serif;
+}
+
+/* Grids and cards */
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 18px 0 22px;
+}
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 18px 0 22px;
+}
+.card {
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 19px 21px;
+}
+.card-white {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 21px 23px;
+  box-shadow: var(--shadow-sm);
+}
+.card-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  margin-bottom: 8px;
+}
+.badge-navy { background: var(--navy-soft); color: var(--navy); }
+.badge-crimson { background: var(--crimson-soft); color: var(--crimson); }
+.badge-teal { background: var(--teal-soft); color: var(--teal); }
+.badge-amber { background: var(--amber-soft); color: var(--amber); }
+.badge-purple { background: var(--purple-soft); color: var(--purple); }
+
+/* Extension blocks in Chapter 3 */
+.ext-card {
+  background: #ffffff;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  padding: 24px 26px;
+  margin: 22px 0;
+  box-shadow: var(--shadow-sm);
+  scroll-margin-top: 22px;
+}
+.ext-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 13px;
+  margin-bottom: 15px;
+  border-bottom: 1px solid var(--line);
+}
+.ext-index {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--navy);
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+.ext-head h3 {
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: 18.8px;
+}
+.ext-subgrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 13px;
+}
+.ext-block {
+  background: var(--surface-soft);
+  border-radius: 10px;
+  padding: 15px 19px;
+  border-left: 3.5px solid var(--line-strong);
+}
+.ext-block.motive { border-left-color: var(--crimson); background: #fdf9f8; }
+.ext-block.finding { border-left-color: var(--navy); background: #f7fafd; }
+.ext-block.takeaway { border-left-color: var(--teal); background: #f5fbf9; }
+.ext-label {
+  font-size: 13.2px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  margin-bottom: 6px;
+  color: var(--ink);
+}
+
+/* GE Module blocks in Chapter 4 */
+.ge-group {
+  border: 1px solid var(--line-strong);
+  border-radius: 13px;
+  padding: 23px 25px;
+  margin: 20px 0;
+  background: #ffffff;
+  scroll-margin-top: 22px;
+}
+.ge-group-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.ge-pill {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 11px;
+  border-radius: 99px;
+  color: #fff;
+  background: var(--navy);
+}
+.ge-pill.g2 { background: var(--crimson); }
+.ge-pill.g3 { background: var(--teal); }
+.ge-pill.g4 { background: var(--purple); }
+.ge-group-header h4 {
+  margin: 0;
+  font-size: 17.5px;
+  color: var(--ink);
+}
+
+/* Tables */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 18px 0 22px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #ffffff;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.6px;
+  line-height: 1.62;
+}
+thead th {
+  background: #f1ede4;
+  color: var(--ink);
+  font-weight: 700;
+  text-align: left;
+  padding: 11px 12px;
+  border-bottom: 2px solid var(--line-strong);
+  white-space: nowrap;
+}
+tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: #faf8f3; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.center, th.center { text-align: center; }
+tr.group-row td {
+  background: #eef3f8;
+  color: var(--navy);
+  font-weight: 700;
+  font-size: 13.4px;
+  padding: 9px 12px;
+  border-top: 1.5px solid #cbd9e8;
+  border-bottom: 1.5px solid #cbd9e8;
+}
+.tbd-cell {
+  color: #9aa3b2;
+  font-family: var(--mono);
+  font-size: 12px;
+  text-align: center;
+  background: repeating-linear-gradient(
+    -45deg,
+    #fbfaf7,
+    #fbfaf7 8px,
+    #f4f1ea 8px,
+    #f4f1ea 16px
+  );
+}
+
+/* Diagram frame */
+.diagram-frame {
+  background: #ffffff;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  padding: 18px 18px 15px;
+  margin: 22px 0;
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto;
+}
+.diagram-frame svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 860px;
+}
+.diagram-caption {
+  margin-top: 12px;
+  font-size: 13.4px;
+  color: var(--ink-muted);
+  line-height: 1.72;
+  text-align: left;
+}
+
+/* SNPP 9 Rules Grid */
+.snpp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 20px 0 28px;
+}
+.snpp-card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-top: 3.5px solid var(--navy);
+  border-radius: 11px;
+  padding: 18px 19px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+}
+.snpp-card:nth-child(3n+2) { border-top-color: var(--crimson); }
+.snpp-card:nth-child(3n+3) { border-top-color: var(--teal); }
+.snpp-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.snpp-code {
+  flex: none;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 11.2px;
+  font-weight: 700;
+  padding: 2.5px 7px;
+  border-radius: 5px;
+  background: var(--surface-tint);
+  color: var(--ink);
+  margin-top: 1px;
+}
+.snpp-name {
+  font-size: 14.8px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.38;
+}
+.snpp-en {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 11.8px;
+  color: var(--ink-muted);
+  margin-bottom: 10px;
+}
+.snpp-body {
+  font-size: 13.6px;
+  line-height: 1.75;
+  color: var(--ink-body);
+  flex: 1;
+}
+.snpp-op {
+  margin-top: 11px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--line);
+  font-size: 12.6px;
+  line-height: 1.65;
+  color: var(--navy);
+}
+
+/* Chapter 6 Sticky Toolbar + Top Master Bellman Card + Row-by-Row Paired Comparison */
+.mapping-toolbar {
+  position: sticky;
+  top: 8px;
+  z-index: 25;
+  background: rgba(250, 248, 244, 0.96);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 13px 18px;
+  margin: 20px 0 18px;
+  box-shadow: 0 6px 20px rgba(24, 34, 48, 0.08);
+}
+.toolbar-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.toolbar-title {
+  font-size: 13.8px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.lang-switch {
+  display: inline-flex;
+  background: #e9e4d9;
+  padding: 3px;
+  border-radius: 8px;
+  gap: 3px;
+}
+.lang-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-body);
+  font-family: var(--sans);
+  font-size: 12.4px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.lang-btn.active {
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+}
+.legend-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.legend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4.5px 10px;
+  border-radius: 99px;
+  border: 1.5px solid transparent;
+  font-size: 12.2px;
+  font-weight: 600;
+  cursor: pointer;
+  background: #ffffff;
+  color: var(--ink);
+  transition: transform 0.12s, box-shadow 0.12s;
+  user-select: none;
+}
+.legend-pill:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.legend-pill .dot {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  flex: none;
+}
+.legend-pill.is-selected {
+  box-shadow: 0 0 0 2.5px rgba(27,34,48,0.24);
+}
+.legend-pill[data-sem="c1"] { border-color: var(--c1-bd); background: var(--c1-bg); color: var(--c1); }
+.legend-pill[data-sem="c1"] .dot { background: var(--c1); }
+.legend-pill[data-sem="c2"] { border-color: var(--c2-bd); background: var(--c2-bg); color: var(--c2); }
+.legend-pill[data-sem="c2"] .dot { background: var(--c2); }
+.legend-pill[data-sem="c3"] { border-color: var(--c3-bd); background: var(--c3-bg); color: var(--c3); }
+.legend-pill[data-sem="c3"] .dot { background: var(--c3); }
+.legend-pill[data-sem="c4"] { border-color: var(--c4-bd); background: var(--c4-bg); color: var(--c4); }
+.legend-pill[data-sem="c4"] .dot { background: var(--c4); }
+.legend-pill[data-sem="c5"] { border-color: var(--c5-bd); background: var(--c5-bg); color: var(--c5); }
+.legend-pill[data-sem="c5"] .dot { background: var(--c5); }
+.legend-pill[data-sem="c6"] { border-color: var(--c6-bd); background: var(--c6-bg); color: var(--c6); }
+.legend-pill[data-sem="c6"] .dot { background: var(--c6); }
+.legend-pill[data-sem="c7"] { border-color: var(--c7-bd); background: var(--c7-bg); color: var(--c7); }
+.legend-pill[data-sem="c7"] .dot { background: var(--c7); }
+.legend-pill[data-sem="c8"] { border-color: var(--c8-bd); background: var(--c8-bg); color: var(--c8); }
+.legend-pill[data-sem="c8"] .dot { background: var(--c8); }
+.legend-pill[data-sem="all"] { border-color: var(--line-strong); background: #ffffff; color: var(--ink); }
+
+/* Master Bellman Overview Box above Paired Rows */
+.master-bellman-card {
+  background: #ffffff;
+  border: 1.5px solid #b8c9dd;
+  border-radius: 13px;
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-sm);
+}
+.master-bellman-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14.8px;
+  font-weight: 700;
+  color: #1f3b5c;
+  margin-bottom: 12px;
+}
+.master-eq-stage {
+  background: #faf8f4;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 20px;
+  line-height: 2.35;
+  font-size: 16px;
+  text-align: center;
+  overflow-x: auto;
+}
+.var-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 20px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line-strong);
+}
+.var-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13.1px;
+  line-height: 1.62;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.14s, opacity 0.16s;
+}
+.var-item:hover { background: #f4f1ea; }
+.var-dot {
+  flex: none;
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  margin-top: 6px;
+}
+.var-sym-inline {
+  flex: none;
+  min-width: 72px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Row-by-Row Paired Alignment Grid (guarantees Left == Right vertical alignment!) */
+.paired-header {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.pane-header {
+  padding: 12px 18px;
+  font-weight: 700;
+  font-size: 14.8px;
+  color: #ffffff;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pane-header.left-pane { background: #1f3b5c; }
+.pane-header.right-pane { background: #26594f; }
+.pane-header span.sub {
+  font-size: 11.6px;
+  font-weight: 500;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+
+.paired-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.paired-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 16px;
+  align-items: stretch;
+  transition: opacity 0.18s ease;
+}
+.paired-divider {
+  font-family: var(--mono);
+  font-size: 11.8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  background: var(--surface-tint);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 6px 14px;
+  margin-top: 4px;
+}
+
+/* Semantic highlight blocks */
+.sem-block {
+  border-radius: 11px;
+  padding: 15px 18px;
+  border: 1.2px solid transparent;
+  border-left-width: 4.5px;
+  transition: opacity 0.18s ease, box-shadow 0.18s ease;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+.sem-block:hover { box-shadow: 0 4px 14px rgba(24,34,48,0.09); }
+.sem-tag {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 11.4px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 5px;
+  margin-bottom: 8px;
+  color: #ffffff;
+}
+.sem-c1 { background: var(--c1-bg); border-color: var(--c1-bd); border-left-color: var(--c1); }
+.sem-c1 .sem-tag { background: var(--c1); }
+.sem-c2 { background: var(--c2-bg); border-color: var(--c2-bd); border-left-color: var(--c2); }
+.sem-c2 .sem-tag { background: var(--c2); }
+.sem-c3 { background: var(--c3-bg); border-color: var(--c3-bd); border-left-color: var(--c3); }
+.sem-c3 .sem-tag { background: var(--c3); }
+.sem-c4 { background: var(--c4-bg); border-color: var(--c4-bd); border-left-color: var(--c4); }
+.sem-c4 .sem-tag { background: var(--c4); }
+.sem-c5 { background: var(--c5-bg); border-color: var(--c5-bd); border-left-color: var(--c5); }
+.sem-c5 .sem-tag { background: var(--c5); }
+.sem-c6 { background: var(--c6-bg); border-color: var(--c6-bd); border-left-color: var(--c6); }
+.sem-c6 .sem-tag { background: var(--c6); }
+.sem-c7 { background: var(--c7-bg); border-color: var(--c7-bd); border-left-color: var(--c7); }
+.sem-c7 .sem-tag { background: var(--c7); }
+.sem-c8 { background: var(--c8-bg); border-color: var(--c8-bd); border-left-color: var(--c8); }
+.sem-c8 .sem-tag { background: var(--c8); }
+
+.sem-stripped {
+  background: #f4f3f0;
+  border: 1.5px dashed #9da5b3;
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-top: 16px;
+  font-size: 13.6px;
+  line-height: 1.74;
+  color: #4b5563;
+}
+
+/* Inline colored math chips inside master Bellman equation */
+.chip {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 6px;
+  border: 1.2px solid transparent;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s, box-shadow 0.15s;
+}
+.chip-c1 { background: var(--c1-bg); border-color: var(--c1-bd); color: var(--c1); }
+.chip-c2 { background: var(--c2-bg); border-color: var(--c2-bd); color: var(--c2); }
+.chip-c3 { background: var(--c3-bg); border-color: var(--c3-bd); color: var(--c3); }
+.chip-c4 { background: var(--c4-bg); border-color: var(--c4-bd); color: var(--c4); }
+.chip-c5 { background: var(--c5-bg); border-color: var(--c5-bd); color: var(--c5); }
+.chip-c6 { background: var(--c6-bg); border-color: var(--c6-bd); color: var(--c6); }
+.chip-c7 { background: var(--c7-bg); border-color: var(--c7-bd); color: var(--c7); }
+.chip-c8 { background: var(--c8-bg); border-color: var(--c8-bd); color: var(--c8); }
+
+/* Active filter state */
+.compare-scope.has-filter .paired-row { opacity: 0.24; }
+.compare-scope.has-filter .paired-row.is-match { opacity: 1; }
+.compare-scope.has-filter .paired-row.is-match .sem-block {
+  box-shadow: 0 0 0 2.5px rgba(27,34,48,0.25), 0 6px 18px rgba(27,34,48,0.1);
+}
+.compare-scope.has-filter .var-item { opacity: 0.28; }
+.compare-scope.has-filter .var-item.is-match { opacity: 1; background: #f2eee6; font-weight: 600; }
+.compare-scope.has-filter .chip { opacity: 0.3; }
+.compare-scope.has-filter .chip.is-match { opacity: 1; box-shadow: 0 0 0 2px rgba(27,34,48,0.28); }
+
+.p-zh { font-size: 13.7px; line-height: 1.76; color: var(--ink); }
+.p-en {
+  font-family: var(--serif);
+  font-size: 13px;
+  line-height: 1.66;
+  color: #364152;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(0,0,0,0.15);
+}
+.prompt-mode-zh .p-en { display: none; }
+.prompt-mode-en .p-zh { display: none; }
+.prompt-mode-en .p-en { margin-top: 0; padding-top: 0; border-top: none; font-size: 13.5px; color: var(--ink); }
+
+/* Placeholder empty panels in Chapter 7.2 */
+.empty-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 20px 0;
+}
+.empty-chart-box {
+  border: 2px dashed var(--line-strong);
+  border-radius: 12px;
+  background: #faf9f6;
+  min-height: 210px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+.empty-chart-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.empty-chart-desc {
+  font-size: 13.3px;
+  color: var(--ink-muted);
+  max-width: 380px;
+  line-height: 1.65;
+}
+.empty-tag {
+  margin-top: 12px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: #7c8596;
+  background: #ece8df;
+  padding: 3px 10px;
+  border-radius: 99px;
+}
+
+/* Footer */
+.page-footer {
+  margin-top: 24px;
+  padding: 20px 26px;
+  background: var(--surface-tint);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 13.2px;
+  color: var(--ink-muted);
+  line-height: 1.7;
+}
+
+/* Responsive */
+@media (max-width: 1180px) {
+  .page-shell { grid-template-columns: 228px minmax(0, 1fr); }
+  main.content { padding: 26px 26px 70px; }
+  section.chapter { padding: 26px 26px 30px; }
+  .roadmap-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .snpp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .paired-header, .paired-row, .var-grid-2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 860px) {
+  .page-shell { grid-template-columns: 1fr; }
+  aside.sidebar { position: static; height: auto; }
+  .grid-2, .grid-3, .snpp-grid, .empty-chart-grid { grid-template-columns: 1fr; }
+  .roadmap-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
+</head>
+<body>
+
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+<div class="page-shell">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-tag">MenuLLM · 论文主线精讲</div>
+      <h1>1. 论文框架与结果</h1>
+      <p>企业通胀预期、状态依赖定价与大语言模型一般均衡结构模拟</p>
+    </div>
+
+    <div class="nav-section-label">正文七章导航</div>
+    <ul class="nav-list">
+      <li class="nav-item">
+        <a href="#ch1" class="active"><span class="nav-num">01</span><span>货币政策与企业定价问题</span></a>
+      </li>
+      <li class="nav-item">
+        <a href="#ch2"><span class="nav-num">02</span><span>NS (2010) 基准模型破解</span></a>
+        <ul class="nav-sublist">
+          <li><a href="#ch2-1">Golosov–Lucas 选择效应困境</a></li>
+          <li><a href="#ch2-2">三模块基准设定与方程</a></li>
+          <li><a href="#ch2-3">两个 3 倍放大机制与基准表</a></li>
+        </ul>
+      </li>
+      <li class="nav-item">
+        <a href="#ch3"><span class="nav-num">03</span><span>NS (2010) 不足与三条拓展</span></a>
+        <ul class="nav-sublist">
+          <li><a href="#ch3-ext1">拓展一：通胀长短期与非线性</a></li>
+          <li><a href="#ch3-ext2">拓展二：企业预期刚性与悖论</a></li>
+          <li><a href="#ch3-ext3">拓展三：认知衰减与单参互斥</a></li>
+        </ul>
+      </li>
+      <li class="nav-item">
+        <a href="#ch4"><span class="nav-num">04</span><span>本文搭建的一般均衡框架</span></a>
+        <ul class="nav-sublist">
+          <li><a href="#ch4-g1">第 1 组：家庭需求与工资</a></li>
+          <li><a href="#ch4-g2">第 2 组：异质企业与菜单成本</a></li>
+          <li><a href="#ch4-g3">第 3 组：市场出清与物价感知</a></li>
+          <li><a href="#ch4-infl">通胀长短期结构与信念更新</a></li>
+        </ul>
+      </li>
+      <li class="nav-item">
+        <a href="#ch5"><span class="nav-num">05</span><span>LLM 替代贝尔曼思路与框图</span></a>
+      </li>
+      <li class="nav-item">
+        <a href="#ch6"><span class="nav-num">06</span><span>SNPP 通用标准与同色对照</span></a>
+        <ul class="nav-sublist">
+          <li><a href="#ch6-snpp">SNPP 九条通用设计标准</a></li>
+          <li><a href="#ch6-compare">贝尔曼方程 vs 提示词对照</a></li>
+        </ul>
+      </li>
+      <li class="nav-item">
+        <a href="#ch7"><span class="nav-num">07</span><span>模拟结果：理论预期与实测</span></a>
+        <ul class="nav-sublist">
+          <li><a href="#ch7-exp">7.1 预期结果汇总表</a></li>
+          <li><a href="#ch7-act">7.2 实际结果（留空待录）</a></li>
+        </ul>
+      </li>
+    </ul>
+
+    <div class="sidebar-meta">
+      <div><strong>工作论文暂定名</strong><br/><em>Menu Costs, Inflation Expectations, and AI Price-Setters</em></div>
+      <div style="margin-top:8px;">文档性质：纯离线单页完整理论与实证框架说明书，全部公式采用 MathML Core 原生渲染，无需联网即可完整阅览。</div>
+    </div>
+  </aside>
+
+  <main class="content">
+    <header class="hero">
+      <div class="hero-kicker">WORKING PAPER ARCHITECTURE · FULL SELF-CONTAINED GUIDE</div>
+      <h1>企业通胀预期与状态依赖定价：论文框架与结果</h1>
+      <div class="hero-en">Menu Costs, Inflation Expectations, and AI Price-Setters</div>
+      <p class="hero-lead">
+        本文围绕宏观经济学最核心的传导问题展开：央行改变名义总需求或经济遭遇成本冲击时，企业如何形成通胀预期并决定是否调整名义价格，这些微观决策又如何通过产业链与一般均衡汇总为宏观产出的真实波动。全页按七个递进板块完整呈现研究动机、Nakamura &amp; Steinsson (2010) 基准模型、三条文献拓展主线、本文一般均衡理论框架、大语言模型替代贝尔曼方程的受控结构替换方法、SNPP 九条通用提示词标准及同色对照映射，最后列出系统化的理论预期结果表与待录入的实际模拟结果模板。
+      </p>
+      <div class="roadmap-strip">
+        <a class="roadmap-chip" href="#ch1"><span class="rc-num">01</span><span class="rc-title">货币与企业定价</span></a>
+        <a class="roadmap-chip" href="#ch2"><span class="rc-num">02</span><span class="rc-title">NS (2010) 基准</span></a>
+        <a class="roadmap-chip" href="#ch3"><span class="rc-num">03</span><span class="rc-title">不足与三条拓展</span></a>
+        <a class="roadmap-chip" href="#ch4"><span class="rc-num">04</span><span class="rc-title">本文一般均衡</span></a>
+        <a class="roadmap-chip" href="#ch5"><span class="rc-num">05</span><span class="rc-title">LLM 替代贝尔曼</span></a>
+        <a class="roadmap-chip" href="#ch6"><span class="rc-num">06</span><span class="rc-title">SNPP 同色对照</span></a>
+        <a class="roadmap-chip" href="#ch7"><span class="rc-num">07</span><span class="rc-title">预期与实际结果</span></a>
+      </div>
+    </header>
+
+
+<!-- ==================== CHAPTER 1 ==================== -->
+<section class="chapter" id="ch1">
+  <div class="chapter-header">
+    <span class="chapter-badge">CHAPTER 01</span>
+    <h2>货币政策与企业定价的核心问题</h2>
+  </div>
+  <div class="chapter-question">
+    <strong>本章核心问题：</strong>中央银行调整货币供给或名义总需求时，为何不会仅仅推高物价，而是会在短期内带动真实产出、就业与消费的显著波动？这一宏观传导链条如何最终落脚于微观企业的调价规则与通胀预期？
+  </div>
+
+  <div class="prose-col">
+    <h3>1.1 货币非中性：从名义冲击到真实产出的传导核心</h3>
+    <p>
+      在古典二分法的无摩擦基准中，货币只是一层覆盖在实物经济之上的名义标尺。如果中央银行令全社会名义总需求扩张 1%，且市场上每一家企业在瞬间将商品标价同步上调 1%，那么消费者的名义收入与商品价格等比例上升，实际购买力纹丝不动，工厂产量与社会就业量也不会发生任何变化。经济学将这种名义冲击无法撼动实物经济的理想状态称为货币中性。
+    </p>
+    <p>
+      然而大量宏观实证研究反复表明，货币在短期乃至中期并不中性。当扩张性货币冲击发生后，总体物价水平往往需要经历数个季度甚至一至两年的缓慢爬坡才能完全吸收名义需求增长；而在物价尚未追平的过渡期内，商品相对变便宜，家庭真实购买力提升，企业为满足增长的订单增加排班与用工，真实产出呈现出明显的驼峰型扩张。这种名义冲击带动真实经济波动的现象，称为<strong>货币非中性（Monetary Non-Neutrality）</strong>。
+    </p>
+    <p>
+      在现代定量宏观经济学中，研究者通常用两项核心统计量刻画货币非中性的强弱。第一项是平稳经济运行中由名义需求冲击生成的<strong>真实消费（产出）对数方差</strong>
+      <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>V</mi><mo stretchy="false">(</mo><msub><mi>C</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>=</mo><mi>Var</mi><mo stretchy="false">(</mo><mi>log</mi><mo stretchy="false">(</mo><msub><mi>S</mi><mi>t</mi></msub><mo>/</mo><msub><mi>P</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo stretchy="false">)</mo></math>，其中
+      <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>S</mi><mi>t</mi></msub></math> 表示全社会名义总需求，
+      <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>P</mi><mi>t</mi></msub></math> 表示总物价指数。第二项是给经济施加一次永久性 +1% 名义总需求冲击后，未来一段时期（例如 36 个月）内真实产出偏离稳态路径的累计面积，称为<strong>累积产出脉冲响应（Cumulative Impulse Response，CIR）</strong>，以及首月产出扩张回落至一半所需的<strong>半衰期（Half-Life）</strong>。价格调整越迟缓，名义刺激转化为真实产出的面积就越大，半衰期也越长；一旦价格迅速追平，累积产出面积便急剧萎缩。
+    </p>
+
+    <h3>1.2 价格粘性的两大经典理论范式与核心分歧</h3>
+    <p>
+      既然价格粘性是货币政策产生真实效应的枢纽，微观企业究竟为何不愿在每个月成本或需求稍有波动时立刻改价？现代宏观文献围绕这一问题发展出两条截然不同的微观定价范式，它们对常规波动与极端冲击的传导预测迥然不同。
+    </p>
+  </div>
+
+  <div class="grid-2">
+    <div class="card-white">
+      <span class="card-badge badge-navy">范式一 · 时间依赖定价（Time-Dependent Pricing）</span>
+      <h4>代表模型：Taylor (1980) 交错合同 / Calvo (1983) 随机调价</h4>
+      <p>
+        企业何时能够调整标价由外生时间表或固定概率时钟决定。在应用最广的 Calvo 模型中，每个月全社会随机抽取固定比例（如 8.7%）的企业获得零成本改价机会，其余企业无论当月偏离理想价格多远，都只能维持旧价不变。
+      </p>
+      <p>
+        时间依赖范式胜在数学解析简洁，能够直接推导出一阶线性化的标准新凯恩斯菲利普斯曲线，成为各国央行政策分析模型的主力。但它隐含了一个违背现实的强约束：<strong>无论冲击多大、通胀多高，每月改价的企业比例永远不变</strong>。面对高通胀飙升或剧烈原材料涨价时，时间依赖模型无法刻画企业主动加速改价的非线性行为。
+      </p>
+    </div>
+    <div class="card-white">
+      <span class="card-badge badge-crimson">范式二 · 状态依赖定价（State-Dependent Pricing）</span>
+      <h4>代表模型：Sheshinski &amp; Weiss (1977) / Golosov &amp; Lucas (2007) / NS (2010)</h4>
+      <p>
+        企业每个月随时可以自主决定改价，但只要变动名义挂牌价，不论涨跌与幅度大小，都必须支付一笔固定的物理、技术与管理费用（重印价目目录、更新账单与报价系统、通知渠道客户以及管理层决策耗时），经济学统称为<strong>菜单成本（Menu Cost）</strong>。
+      </p>
+      <p>
+        在固定门槛约束下，企业在当前最优理想价格上下自然划定一条<strong>不动带（Inaction Band，常称 (S,s) 区间）</strong>。只要当前挂牌价偏离理想价还在容忍带内部，忍耐不调可以省下改价开销；一旦自身成本波动或社会通胀把价格推过上下边界，企业便立即付费一次性重置价格。企业调价频率随宏观状态内生起伏，天然具备处理大冲击与高通胀体制转换的能力。
+      </p>
+    </div>
+  </div>
+
+  <!-- Visual intuitive diagram: Time-Dependent vs State-Dependent Selection Effect -->
+  <div class="diagram-frame">
+    <svg viewBox="0 0 980 285" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="时间依赖与状态依赖菜单成本不动带及选择效应对比示意图">
+      <rect x="4" y="4" width="972" height="277" rx="12" fill="#fbfaf7" stroke="#e3ddd1" stroke-width="1.2"/>
+      <text x="24" y="30" font-size="13" font-weight="700" fill="#1b2230" font-family="PingFang SC, Microsoft YaHei, sans-serif">图 1-1：+1% 正向名义冲击下，时间依赖（Calvo）与状态依赖（菜单成本 Ss 不动带）的调价机制对比</text>
+
+      <!-- Left Panel: Calvo -->
+      <rect x="24" y="46" width="452" height="218" rx="10" fill="#ffffff" stroke="#c3d9ec" stroke-width="1.4"/>
+      <text x="42" y="70" font-size="12.5" font-weight="700" fill="#1f4e79" font-family="PingFang SC, Microsoft YaHei, sans-serif">时间依赖定价（Calvo 随机点名）：调价者均匀分布，平均涨幅小</text>
+      <!-- Axis -->
+      <line x1="56" y1="196" x2="444" y2="196" stroke="#6c7686" stroke-width="1.5"/>
+      <line x1="250" y1="88" x2="250" y2="204" stroke="#9aa3b2" stroke-dasharray="4 3"/>
+      <text x="250" y="218" text-anchor="middle" font-size="11" fill="#4c566a" font-family="PingFang SC, Microsoft YaHei, sans-serif">价格缺口 = 0（理想价）</text>
+      <text x="86" y="218" text-anchor="middle" font-size="10.5" fill="#9b3428" font-family="PingFang SC, Microsoft YaHei, sans-serif">严重偏低 (-8%)</text>
+      <text x="414" y="218" text-anchor="middle" font-size="10.5" fill="#1c6b5e" font-family="PingFang SC, Microsoft YaHei, sans-serif">严重偏高 (+8%)</text>
+      <!-- Bell curve (firm density) -->
+      <path d="M 66 196 C 110 194, 155 104, 250 104 C 345 104, 390 194, 434 196 Z" fill="#ebf2f8" stroke="#1f4e79" stroke-width="1.8"/>
+      <!-- Random highlighted slices across the whole curve -->
+      <rect x="132" y="154" width="12" height="42" fill="#1f4e79" opacity="0.65"/>
+      <rect x="195" y="114" width="12" height="82" fill="#1f4e79" opacity="0.65"/>
+      <rect x="244" y="104" width="12" height="92" fill="#1f4e79" opacity="0.65"/>
+      <rect x="298" y="116" width="12" height="80" fill="#1f4e79" opacity="0.65"/>
+      <rect x="355" y="156" width="12" height="40" fill="#1f4e79" opacity="0.65"/>
+      <text x="250" y="246" text-anchor="middle" font-size="11.2" fill="#1f4e79" font-weight="600" font-family="PingFang SC, Microsoft YaHei, sans-serif">被随机抽中改价的企业大多在中心附近，平均调幅仅约 +1% → 物价慢涨、非中性强</text>
+
+      <!-- Right Panel: Menu Cost Ss -->
+      <rect x="504" y="46" width="452" height="218" rx="10" fill="#ffffff" stroke="#e9c4be" stroke-width="1.4"/>
+      <text x="522" y="70" font-size="12.5" font-weight="700" fill="#9b3428" font-family="PingFang SC, Microsoft YaHei, sans-serif">状态依赖菜单成本（Ss 不动带）：极端左尾抢先出动（选择效应）</text>
+      <!-- Axis -->
+      <line x1="536" y1="196" x2="924" y2="196" stroke="#6c7686" stroke-width="1.5"/>
+      <!-- Inaction band shading -->
+      <rect x="614" y="92" width="232" height="104" fill="#fbf4e6" opacity="0.7"/>
+      <line x1="614" y1="88" x2="614" y2="202" stroke="#9b3428" stroke-width="2" stroke-dasharray="5 3"/>
+      <line x1="846" y1="88" x2="846" y2="202" stroke="#1c6b5e" stroke-width="2" stroke-dasharray="5 3"/>
+      <text x="614" y="84" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9b3428" font-family="PingFang SC, Microsoft YaHei, sans-serif">涨价下边界 s</text>
+      <text x="846" y="84" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1c6b5e" font-family="PingFang SC, Microsoft YaHei, sans-serif">降价上边界 S</text>
+      <text x="730" y="148" text-anchor="middle" font-size="11.5" font-weight="700" fill="#965d14" font-family="PingFang SC, Microsoft YaHei, sans-serif">忍耐不动带（不改价）</text>
+      <!-- Distribution curve inside band -->
+      <path d="M 556 196 L 614 196 L 614 134 C 660 112, 710 105, 730 105 C 750 105, 800 112, 846 134 L 846 196 L 904 196" fill="none" stroke="#4c566a" stroke-width="1.6"/>
+      <!-- Left tail pushed out (huge price hike) -->
+      <rect x="572" y="136" width="42" height="60" fill="#9b3428" opacity="0.82"/>
+      <text x="593" y="128" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9b3428" font-family="PingFang SC, Microsoft YaHei, sans-serif">大涨 ~9%</text>
+      <!-- Right tail pulled back (cancelled cuts) -->
+      <rect x="846" y="156" width="34" height="40" fill="#e5e7eb" stroke="#9aa3b2" stroke-dasharray="3 2"/>
+      <text x="886" y="148" text-anchor="middle" font-size="10" fill="#5e687a" font-family="PingFang SC, Microsoft YaHei, sans-serif">取消降价</text>
+      <text x="730" y="218" text-anchor="middle" font-size="11" fill="#4c566a" font-family="PingFang SC, Microsoft YaHei, sans-serif">← 正向货币冲击令全部企业相对价左移 1%</text>
+      <text x="730" y="246" text-anchor="middle" font-size="11.2" fill="#9b3428" font-weight="600" font-family="PingFang SC, Microsoft YaHei, sans-serif">最亏的左尾企业集中冲出大幅涨价 → 少数调价者迅速拉高总物价（选择效应）</text>
+    </svg>
+    <div class="diagram-caption">
+      <strong>直觉提示：</strong>同样是每月约 9% 的企业改价，Calvo 随机点名抽中的是各处平摊的普通企业，而菜单成本模型“挑出来”的恰恰是偏离最大、急需大幅涨价的左边缘企业。这正是下一章 Nakamura &amp; Steinsson (2010) 要破解的理论核心矛盾。
+    </div>
+  </div>
+
+  <div class="prose-col">
+    <h3>1.3 当状态依赖定价遇上通胀预期：本文切入的根本命题</h3>
+    <p>
+      由于每次修改标价都要支付固定费用，企业今天定下的名义价格往往要沿用数月甚至一年以上。这意味着企业定价本质上是一项<strong>高度前瞻的跨期决策</strong>：管理者不能只盯着今天的成本账单，还必须预判未来数月乃至一年全社会物价的演变路径。面对一轮突如其来的物价上涨，如果管理者认为这只是短暂的单月噪音，继续在不动带内观望等待成本回落往往最合算；反之，如果管理者认为经济已经进入持久高通胀轨道，死守原价将令毛利率逐月被通胀侵蚀，企业便会提早跨出不动带，甚至把未来几个月的预期通胀预先打入新标价之中。
+    </p>
+    <p>
+      由此，<strong>企业如何从嘈杂的宏观数据中形成通胀预期</strong>与<strong>企业如何在菜单成本约束下拍板定价</strong>紧密缠绕在一起。宏观经济治理中三类最棘手的现实谜题恰好汇集于此：第一，为何实证识别到的货币非中性持续时间与累积产出乘数远超纯选择效应理论的预测？第二，面对涨价与降价双向成本冲击，为何消费终端普遍呈现“涨得快、跌得慢”的非对称传导，且分阶段加征成本与一次性加征成本的产出代价悬殊？第三，当通胀高企、央行启动紧缩反通胀时，在企业预期调整滞后与认知偏差并存的环境下，究竟是“一次性急刹”还是“循序渐进降温”更能压低社会产出牺牲率？
+    </p>
+    <p>
+      要系统回答这些问题，必须先吃透状态依赖定价一般均衡的奠基之作——Nakamura &amp; Steinsson (2010)，厘清它解决了什么难题，又在哪些关键维度上留下了亟需突破的缺口。
+    </p>
+  </div>
+</section>
+
+<!-- ==================== CHAPTER 2 ==================== -->
+<section class="chapter" id="ch2">
+  <div class="chapter-header">
+    <span class="chapter-badge">CHAPTER 02</span>
+    <h2>Nakamura &amp; Steinsson (2010) 基准模型设定与菜单成本破解</h2>
+  </div>
+  <div class="chapter-question">
+    <strong>本章核心问题：</strong>在 Golosov &amp; Lucas (2007) 揭示出菜单成本模型因强选择效应而几乎失去货币非中性之后，Nakamura &amp; Steinsson (2010, <em>Quarterly Journal of Economics</em>；含 2021 年官方勘误) 建立了怎样一套一般均衡基准模型，又依靠哪两个结构机制把菜单成本理论从“货币中性”的绝境中挽救回来？
+  </div>
+
+  <div class="prose-col">
+    <h3 id="ch2-1">2.1 Golosov &amp; Lucas (2007) 抛出的选择效应困境</h3>
+    <p>
+      微观消费者价格指数（CPI）调查数据（Bils &amp; Klenow 2004；Nakamura &amp; Steinsson 2008）揭示了美国零售定价的两大基本事实：常规价格平均数月才调整一次，但只要发生调整，单次调价绝对幅度的中位数高达 8.5% 左右，且涨价与降价在同一个月内大量并存。Golosov &amp; Lucas (2007, <em>Journal of Political Economy</em>) 据此指出，单靠平缓的宏观通胀绝不可能产生动辄 8%–10% 的双向调价，企业每个月必然承受剧烈的<strong>自身特质生产率（成本）冲击</strong>。
+    </p>
+    <p>
+      正如上一章图 1-1 右侧所示，一旦在纯劳动单部门菜单成本模型里加入大幅特质冲击，强烈的选择效应便立刻浮现。当正向 1% 名义需求冲击到来时，原本处在不动带下边缘、定价偏低 8% 左右的企业被集中推过临界线，纷纷一次性提价约 9%；而上边缘原本准备降价 8% 的企业则顺势取消降价。边际调价者单次跨度极大，使得总物价水平在极短时间内追平名义扩张。Golosov &amp; Lucas 测算发现，该模型下的货币非中性仅为同等调价频率 Calvo 模型的五分之一到六分之一，模拟菲利普斯曲线斜率仅 0.049，货币冲击连美国真实消费波动的 10% 都解释不了。
+    </p>
+
+    <h3 id="ch2-2">2.2 NS (2010) 基准模型的三模块完整设定</h3>
+    <p>
+      Nakamura &amp; Steinsson (2010) 没有退回外生调价频率的 Calvo 模型，而是在严守固定菜单成本和大幅特质冲击的前提下，引入更贴合美国国民经济核算与微观价格库的三大模块，建立起现代多部门菜单成本一般均衡基准（离散月度
+      <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>t</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mo>…</mo></math>）。
+    </p>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <span class="card-badge badge-navy">模块一 · 代表性家庭与需求</span>
+      <h4>效用最大化、CES 聚合与工资</h4>
+      <p>
+        家庭消费由连续统差异化商品经替代弹性 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>θ</mi><mo>=</mo><mn>4</mn></math> 聚合而成。在基准对数消费效用与线性劳动负效用（<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>γ</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>ψ</mi><mo>=</mo><mn>0</mn></math>）下，实际工资与真实消费成正比，名义工资严格锚定名义总需求。
+      </p>
+    </div>
+    <div class="card">
+      <span class="card-badge badge-crimson">模块二 · 迂回中间品与企业成本</span>
+      <h4>70% 中间品、特质冲击与菜单成本</h4>
+      <p>
+        经济划分为 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>J</mi></math> 个部门（1 部门、6 部门或 14 部门）。企业使用劳动与全社会复合中间品生产，中间品份额达 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math>。每家企业承受 AR(1) 特质生产率冲击，每次改价须支付固定劳动单位的菜单成本。
+      </p>
+    </div>
+    <div class="card">
+      <span class="card-badge badge-teal">模块三 · 贝尔曼方程与均衡闭环</span>
+      <h4>3 维动态规划与 Krusell–Smith 感知律</h4>
+      <p>
+        名义总需求按带漂移的独立同分布随机游走增长。单个企业借助 1 维总通胀感知律求解 3 维贝尔曼方程；所有行业最优定价策略经 CES 聚合后反过来逐点验证该感知律，形成高精度不动点均衡（<math xmlns="http://www.w3.org/1998/Math/MathML"><msup><mi>R</mi><mn>2</mn></msup><mo>&gt;</mo><mn>99</mn><mo>%</mo></math>）。
+      </p>
+    </div>
+  </div>
+
+  <!-- Full equations of NS 2010 -->
+  <div class="eq-box">
+    <div class="eq-row">
+      <div class="eq-math">
+        <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+          <msub><mi>E</mi><mi>t</mi></msub>
+          <munderover><mo>∑</mo><mrow><mi>τ</mi><mo>=</mo><mn>0</mn></mrow><mo>∞</mo></munderover>
+          <msup><mi>β</mi><mi>τ</mi></msup>
+          <mrow><mo stretchy="true">[</mo>
+            <mrow>
+              <mfrac><mn>1</mn><mrow><mn>1</mn><mo>−</mo><mi>γ</mi></mrow></mfrac>
+              <msubsup><mi>C</mi><mrow><mi>t</mi><mo>+</mo><mi>τ</mi></mrow><mrow><mn>1</mn><mo>−</mo><mi>γ</mi></mrow></msubsup>
+              <mo>−</mo>
+              <mfrac><mi>ω</mi><mrow><mi>ψ</mi><mo>+</mo><mn>1</mn></mrow></mfrac>
+              <msubsup><mi>L</mi><mrow><mi>t</mi><mo>+</mo><mi>τ</mi></mrow><mrow><mi>ψ</mi><mo>+</mo><mn>1</mn></mrow></msubsup>
+            </mrow>
+          <mo stretchy="true">]</mo></mrow>
+          <mo>,</mo><mspace width="1.1em"/>
+          <msub><mi>C</mi><mi>t</mi></msub><mo>=</mo>
+          <msup>
+            <mrow><mo stretchy="true">[</mo>
+              <mrow><msubsup><mo>∫</mo><mn>0</mn><mn>1</mn></msubsup><msub><mi>c</mi><mi>t</mi></msub><msup><mrow><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo></mrow><mfrac><mrow><mi>θ</mi><mo>−</mo><mn>1</mn></mrow><mi>θ</mi></mfrac></msup><mi>d</mi><mi>z</mi></mrow>
+            <mo stretchy="true">]</mo></mrow>
+            <mfrac><mi>θ</mi><mrow><mi>θ</mi><mo>−</mo><mn>1</mn></mrow></mfrac>
+          </msup>
+          <mo>,</mo><mspace width="1.1em"/>
+          <msub><mi>P</mi><mi>t</mi></msub><mo>=</mo>
+          <msup>
+            <mrow><mo stretchy="true">[</mo>
+              <mrow><msubsup><mo>∫</mo><mn>0</mn><mn>1</mn></msubsup><msub><mi>p</mi><mi>t</mi></msub><msup><mrow><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo></mrow><mrow><mn>1</mn><mo>−</mo><mi>θ</mi></mrow></msup><mi>d</mi><mi>z</mi></mrow>
+            <mo stretchy="true">]</mo></mrow>
+            <mfrac><mn>1</mn><mrow><mn>1</mn><mo>−</mo><mi>θ</mi></mrow></mfrac>
+          </msup>
+        </math>
+      </div>
+      <div class="eq-num">(NS-1)</div>
+    </div>
+    <div class="eq-caption">
+      <strong>家庭效用与价格聚合：</strong>
+      月度贴现因子 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>β</mi><mo>=</mo><msup><mn>0.96</mn><mrow><mn>1</mn><mo>/</mo><mn>12</mn></mrow></msup></math>，商品替代弹性 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>θ</mi><mo>=</mo><mn>4</mn></math>（静态无摩擦最优加成 33.3%）。家庭最优一阶条件给出实际随机贴现因子 <math xmlns="http://www.w3.org/1998/Math/MathML"><msubsup><mi>D</mi><mrow><mi>t</mi><mo>,</mo><mi>t</mi><mo>+</mo><mn>1</mn></mrow><mi>R</mi></msubsup><mo>=</mo><mi>β</mi><msup><mrow><mo stretchy="false">(</mo><msub><mi>C</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>/</mo><msub><mi>C</mi><mi>t</mi></msub><mo stretchy="false">)</mo></mrow><mrow><mo>−</mo><mi>γ</mi></mrow></msup></math> 与劳动供给条件 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>W</mi><mi>t</mi></msub><mo>/</mo><msub><mi>P</mi><mi>t</mi></msub><mo>=</mo><mi>ω</mi><msubsup><mi>L</mi><mi>t</mi><mi>ψ</mi></msubsup><msubsup><mi>C</mi><mi>t</mi><mi>γ</mi></msubsup></math>。在 NS (2010) 基准偏好 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>γ</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>ψ</mi><mo>=</mo><mn>0</mn></math> 下，实际工资严格等于 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>ω</mi><msub><mi>C</mi><mi>t</mi></msub></math>，从而名义工资 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>W</mi><mi>t</mi></msub><mo>=</mo><mi>ω</mi><msub><mi>P</mi><mi>t</mi></msub><msub><mi>C</mi><mi>t</mi></msub><mo>=</mo><mi>ω</mi><msub><mi>S</mi><mi>t</mi></msub></math> 直接随名义总需求同步伸缩。
+    </div>
+  </div>
+
+  <div class="eq-box">
+    <div class="eq-row">
+      <div class="eq-math">
+        <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+          <msub><mi>y</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>A</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo>
+          <msub><mi>L</mi><mi>t</mi></msub><msup><mrow><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo></mrow><mrow><mn>1</mn><mo>−</mo><msub><mi>s</mi><mi>m</mi></msub></mrow></msup>
+          <msub><mi>M</mi><mi>t</mi></msub><msup><mrow><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo></mrow><msub><mi>s</mi><mi>m</mi></msub></msup>
+          <mo>,</mo><mspace width="1.0em"/>
+          <mi>m</mi><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>=</mo><mi>κ</mi><mfrac><msup><mrow><mo stretchy="false">(</mo><msub><mi>W</mi><mi>t</mi></msub><mo>/</mo><msub><mi>P</mi><mi>t</mi></msub><mo stretchy="false">)</mo></mrow><mrow><mn>1</mn><mo>−</mo><msub><mi>s</mi><mi>m</mi></msub></mrow></msup><mrow><msub><mi>A</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo></mrow></mfrac>
+          <mo>,</mo><mspace width="1.0em"/>
+          <msub><mi>a</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>ρ</mi><mi>j</mi></msub><msub><mi>a</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>+</mo><msub><mi>ε</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo>
+        </math>
+      </div>
+      <div class="eq-num">(NS-2)</div>
+    </div>
+    <div class="eq-row" style="margin-top:10px;">
+      <div class="eq-math">
+        <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+          <msubsup><mi>Π</mi><mi>j</mi><mi>R</mi></msubsup><mo stretchy="false">(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>=</mo>
+          <msub><mi>Y</mi><mi>t</mi></msub><mo stretchy="false">(</mo><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">)</mo>
+          <mrow><mo stretchy="false">[</mo>
+            <mrow><msup><mi>e</mi><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>θ</mi><mo stretchy="false">)</mo><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub></mrow></msup><mo>−</mo><mi>m</mi><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">)</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>θ</mi><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub></mrow></msup></mrow>
+          <mo stretchy="false">]</mo></mrow>
+          <mo>−</mo>
+          <msub><mi>χ</mi><mi>j</mi></msub><mfrac><msub><mi>W</mi><mi>t</mi></msub><msub><mi>P</mi><mi>t</mi></msub></mfrac><mo>·</mo><mi mathvariant="double-struck">I</mi><mrow><mo stretchy="false">[</mo><mrow><msub><mi>p</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>≠</mo><msub><mi>p</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo></mrow><mo stretchy="false">]</mo></mrow>
+        </math>
+      </div>
+      <div class="eq-num">(NS-3)</div>
+    </div>
+    <div class="eq-caption">
+      <strong>迂回中间品成本与企业当期实际利润：</strong>
+      复合中间品 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>M</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo></math> 由全社会所有商品按相同 CES 篮子构成，因而价格恰为总物价 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>P</mi><mi>t</mi></msub></math>，总产出需求为最终消费与中间品需求之和 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>Y</mi><mi>t</mi></msub><mo>=</mo><msub><mi>C</mi><mi>t</mi></msub><mo>+</mo><mo>∫</mo><msub><mi>M</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mi>d</mi><mi>z</mi></math>。<math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math> 时，名义边际成本满足 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>M</mi><msub><mi>C</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>∝</mo><msubsup><mi>S</mi><mi>t</mi><mn>0.30</mn></msubsup><msubsup><mi>P</mi><mi>t</mi><mn>0.70</mn></msubsup><mo>/</mo><msub><mi>A</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo></math>。<math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>χ</mi><mi>j</mi></msub></math> 为行业 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>j</mi></math> 改价所需固定劳动单位，<math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub><mo>=</mo><mi>log</mi><mo stretchy="false">(</mo><msub><mi>p</mi><mi>t</mi></msub><mo>/</mo><msub><mi>P</mi><mi>t</mi></msub><mo stretchy="false">)</mo></math> 为对数相对价格，<math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>c</mi><mi>t</mi></msub><mo>=</mo><mi>log</mi><msub><mi>C</mi><mi>t</mi></msub></math> 为对数真实产出。
+    </div>
+  </div>
+
+  <div class="eq-box">
+    <div class="eq-row">
+      <div class="eq-math">
+        <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+          <msub><mi>V</mi><mi>j</mi></msub><mo stretchy="false">(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msubsup><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi><mo>−</mo></msubsup><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">)</mo>
+          <mo>=</mo>
+          <munder><mi>max</mi><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub></munder>
+          <mrow><mo stretchy="false">{</mo>
+            <mrow>
+              <msubsup><mi>Π</mi><mi>j</mi><mi>R</mi></msubsup><mo stretchy="false">(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">)</mo>
+              <mo>+</mo>
+              <msub><mi>E</mi><mi>t</mi></msub>
+              <mrow><mo stretchy="false">[</mo>
+                <mrow>
+                  <msubsup><mi>D</mi><mrow><mi>t</mi><mo>,</mo><mi>t</mi><mo>+</mo><mn>1</mn></mrow><mi>R</mi></msubsup>
+                  <mspace width="0.15em"/>
+                  <msub><mi>V</mi><mi>j</mi></msub>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <msub><mi>a</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>,</mo><mspace width="0.22em"/>
+                      <msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub><mo>−</mo><mi>G</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="false">)</mo><mo>,</mo><mspace width="0.22em"/>
+                      <msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>−</mo><mi>G</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="false">)</mo>
+                    </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              <mo stretchy="false">]</mo></mrow>
+            </mrow>
+          <mo stretchy="false">}</mo></mrow>
+        </math>
+      </div>
+      <div class="eq-num">(NS-4)</div>
+    </div>
+    <div class="eq-row" style="margin-top:10px;">
+      <div class="eq-math">
+        <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+          <mi>log</mi><msub><mi>S</mi><mi>t</mi></msub><mo>=</mo><mi>μ</mi><mo>+</mo><mi>log</mi><msub><mi>S</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>η</mi><mi>t</mi></msub>
+          <mo>,</mo><mspace width="1.1em"/>
+          <msub><mi>π</mi><mi>t</mi></msub><mo>=</mo><mi>G</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo stretchy="false">)</mo>
+          <mo>,</mo><mspace width="1.1em"/>
+          <munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>J</mi></munderover><msub><mi>ω</mi><mi>j</mi></msub>
+          <mo>∫</mo><msup><mi>e</mi><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>θ</mi><mo stretchy="false">)</mo><msub><mi>F</mi><mi>j</mi></msub><mo stretchy="false">(</mo><mi>a</mi><mo>,</mo><mover><mi>p</mi><mo>~</mo></mover><mo>−</mo><mi>G</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>,</mo><mi>x</mi><mo>−</mo><mi>G</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo></mrow></msup><mi>d</mi><msub><mover><mi>Q</mi><mo>~</mo></mover><mi>j</mi></msub><mo stretchy="false">(</mo><mi>a</mi><mo>,</mo><mover><mi>p</mi><mo>~</mo></mover><mo>|</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mn>1</mn>
+        </math>
+      </div>
+      <div class="eq-num">(NS-5)</div>
+    </div>
+    <div class="eq-caption">
+      <strong>3 维贝尔曼方程与 Krusell–Smith 市场出清闭环：</strong>
+      名义总需求按固定均值 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>μ</mi><mo>=</mo><mn>0.0028</mn></math>（年化 3.36%）与白噪声 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>σ</mi><mi>η</mi></msub><mo>=</mo><mn>0.0065</mn></math> 演进；<math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>c</mi><mi>t</mi></msub><mo>+</mo><mi>μ</mi><mo>+</mo><msub><mi>η</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mi>log</mi><mo stretchy="false">(</mo><msub><mi>S</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>/</mo><msub><mi>P</mi><mi>t</mi></msub><mo stretchy="false">)</mo></math> 是通胀发生前的名义需求压力。1 维感知律 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>G</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo stretchy="false">)</mo></math> 把无穷维企业分布压缩为单个标量函数，再由全部 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>J</mi></math> 个部门的策略函数 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>F</mi><mi>j</mi></msub></math> 与价格分布 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>Q</mi><mo>~</mo></mover><mi>j</mi></msub></math> 在每个 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math> 处做价格指数出清迭代直至收敛。
+    </div>
+  </div>
+
+  <div class="prose-col">
+    <h3 id="ch2-3">2.3 NS (2010) 如何破解菜单成本问题：两个约 3 倍放大机制</h3>
+    <p>
+      NS (2010) 并没有人为调大菜单成本或压低特质波动去“作弊式”制造粘性，而是依靠两项扎根于美国投入产出表与微观 CPI 调查的真实经济结构，把菜单成本模型的货币非中性累计放大超过 11 倍，彻底解开了 Golosov–Lucas 选择效应困局。
+    </p>
+    <p>
+      <strong>放大器一：产业链中间品投入引发的真实刚性与战略互补（放大约 3 倍）。</strong>在纯劳动模型（<math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0</mn></math>）中，货币扩张 1% 令工资立刻上涨 1%，企业边际成本 100% 同步跳涨，选择效应迅速把名义刺激转化为涨价。而在美国现实经济中，企业生产成本的 70%（<math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math>）用于向外部供应商采购原料、零部件与专业服务。当央行注入 1% 名义需求时，一家面包店的员工工资（占 30%）随需求上升 1%，但面粉厂、包装厂与冷链物流（占 70%）大多还停留在各自的不动带里没有改价。于是这家面包店当月综合边际成本仅温和上升 0.3%；即便它恰好跨过边界准备调价，新定价也只敢温和上调一小步，从而又反过来稳住了下游商超的进货成本。这种“上游不涨、我成本没全涨、我也不敢多涨”的连锁正反馈，就是宏观经济学中的<strong>定价战略互补（Strategic Complementarity）</strong>，它在完整保留 8.5% 微观大调价幅度的同时，将货币非中性（以产出方差计）直接放大近 3 倍。
+    </p>
+    <p>
+      <strong>放大器二：跨行业调价快慢异质性与粘性传染（再放大约 3 倍）。</strong>现实经济中，加油站与生鲜超市几乎每周改价，而理发店、医疗服务与服装专卖店一年才调一次价。如果按全社会平均调价频率（每月约 21%）搭建单部门模型，高频部门会把平均频率大幅拉高，导致估算出的价格持续期严重偏短。NS (2010) 利用美国微观 CPI 价格数据划分出 14 个部门，分别校准每个部门的菜单成本与特质冲击标准差。因为价格持续期与调价频率呈凸函数关系（Jensen 不等式效应），慢调价部门贡献了不成比例的深厚名义刚性；更关键的是，借助中间品采购网络，慢调价部门的稳定报价持续拉住快调价部门的投入品成本，使得哪怕频繁调价的行业也不得不放慢涨价节奏，最终在全社会生成跨部门同步的真实产出扩张。
+    </p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>NS (2010) 基准规格（2021 年官方勘误对齐）</th>
+          <th class="center">中间品份额 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>s</mi><mi>m</mi></msub></math></th>
+          <th class="num">稳态月调价频率</th>
+          <th class="num">平均绝对调幅</th>
+          <th class="num">产出方差 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>V</mi><mo stretchy="false">(</mo><msub><mi>C</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>×</mo><msup><mn>10</mn><mn>4</mn></msup></math></th>
+          <th>放大倍增机制与基准意义</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>单部门均值校准</strong>（对照 Golosov–Lucas 基线）</td>
+          <td class="center">0.00</td>
+          <td class="num">20.18%</td>
+          <td class="num">8.40%</td>
+          <td class="num"><strong>0.060</strong></td>
+          <td>强选择效应主导，物价迅速吸收货币冲击，非中性微弱。</td>
+        </tr>
+        <tr>
+          <td>单部门均值校准 + 迂回中间品</td>
+          <td class="center">0.70</td>
+          <td class="num">21.10%</td>
+          <td class="num">8.46%</td>
+          <td class="num"><strong>0.171</strong></td>
+          <td>单独引入 70% 中间品战略互补，非中性即放大 <strong>2.87 倍</strong>。</td>
+        </tr>
+        <tr>
+          <td>单部门中位数校准（无中间品）</td>
+          <td class="center">0.00</td>
+          <td class="num">8.67%</td>
+          <td class="num">8.48%</td>
+          <td class="num"><strong>0.265</strong></td>
+          <td>以行业中位数频率（8.7%/月）取代均值，剔除高频行业扭曲。</td>
+        </tr>
+        <tr>
+          <td><strong>单部门中位数校准 + 迂回中间品</strong>（单部门核心锚点）</td>
+          <td class="center">0.70</td>
+          <td class="num">8.75%</td>
+          <td class="num">8.46%</td>
+          <td class="num"><strong>0.653</strong></td>
+          <td>捕获 14 部门整体非中性的 <strong>95.3%</strong>，是承载高维长短期拓展的理想底座。</td>
+        </tr>
+        <tr>
+          <td>6 部门异质校准 + 迂回中间品</td>
+          <td class="center">0.70</td>
+          <td class="num">20.97%</td>
+          <td class="num">9.91%</td>
+          <td class="num"><strong>0.457</strong></td>
+          <td>在相同约 21% 平均频率下，跨部门异质性较单部门均值再放大 2.67 倍。</td>
+        </tr>
+        <tr>
+          <td><strong>14 部门异质校准 + 迂回中间品</strong>（NS 原文主结论）</td>
+          <td class="center">0.70</td>
+          <td class="num">21.02%</td>
+          <td class="num">9.86%</td>
+          <td class="num"><strong>0.685</strong></td>
+          <td>较纯劳动单部门均值（0.060）放大 <strong>11.5 倍</strong>，解释美国 HP 滤波后真实 GDP 波动约 25.2%。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout callout-navy">
+    <div class="callout-title">基准对齐与代码严谨性说明（2021 年勘误复现）</div>
+    <div>
+      本文对 NS (2010) 2021 年勘误后的官方 MATLAB 代码进行了逐行核验，实现了 Python 与 MATLAB 四位小数零误差对齐（14 部门 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math> 精确吻合 0.6854）。核查同时发现官方代码在 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>s</mi><mi>m</mi></msub><mo>&gt;</mo><mn>0</mn></math> 时误将总产出 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>Y</mi><mi>t</mi></msub><mo>=</mo><msub><mi>C</mi><mi>t</mi></msub><mo>+</mo><msub><mi>M</mi><mi>t</mi></msub></math> 写成乘积形式，使表面菜单成本数值显得偏小；本文在复刻原版 Table VI 时单轨保留官方尺度用于验证，而在第 4 章拓展模型与大语言模型财务简报中严格采用正文精确总产出 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>Y</mi><mi>t</mi></msub><mo>=</mo><msub><mi>C</mi><mi>t</mi></msub><mo>+</mo><msub><mi>M</mi><mi>t</mi></msub></math>（对应校准菜单成本占稳态月营收约 2.12%），确保每一笔企业营收、成本与利润严格满足会计恒等式。
+    </div>
+  </div>
+</section>
+
+<!-- ==================== CHAPTER 3 ==================== -->
+<section class="chapter" id="ch3">
+  <div class="chapter-header">
+    <span class="chapter-badge">CHAPTER 03</span>
+    <h2>NS (2010) 基准框架的不足与三条核心文献拓展</h2>
+  </div>
+  <div class="chapter-question">
+    <strong>本章核心问题：</strong>NS (2010) 破解了温和稳态通胀下的常规货币非中性难题，但在面对现实世界的通胀体制切换、大规模企业调查证据、以及行为宏观经济学的最新发现时，这一基准框架暴露出哪三大根本不足？文献围绕哪三条主线展开了深化拓展，各自发现了什么关键实证事实？
+  </div>
+
+  <div class="prose-col">
+    <p>
+      NS (2010) 在设计基准模型时保留了三项高度理想化的假设：名义总需求增长是围绕恒定均值波动的白噪声、所有企业零成本掌握完全信息与理性预期、以及企业能够毫无认知折损地对遥远未来做精确动态规划。过去十余年间，日度微观零售价格大数据、企业总经理面板随机对照实验与行为宏观理论对这三项假设发起了集中挑战，形成了支撑本文研究设计的三条核心拓展主线。
+    </p>
+  </div>
+
+  <!-- Extension 1 -->
+  <div class="ext-card" id="ch3-ext1">
+    <div class="ext-head">
+      <span class="ext-index">拓展一</span>
+      <h3>通胀态势的长短期分解与高通胀非线性传导</h3>
+    </div>
+    <div class="ext-subgrid">
+      <div class="ext-block motive">
+        <div class="ext-label">一、NS (2010) 的不足与研究动机</div>
+        <p>
+          NS (2010) 假定名义总需求增速服从均值为每年 3.36% 的独立同分布随机游走，通胀不存在持续多年的体制变化。这一设定带来两处实质缺失。第一，宏观时间序列分解（Stock &amp; Watson 2007；NS 2010 第四节也明确指出美国名义 GDP 增速实际呈明显持续性）证实，通胀与名义需求增长由<strong>缓慢漂移的持久趋势</strong>与<strong>单月消散的暂时扰动</strong>共同驱动。在没有持久趋势的世界里，企业根本不必辨别“本月物价跳涨是一阵风还是大通胀开端”，通胀预期学习机制无从谈起。第二，基准模型只在温和低通胀附近线性震荡，无法回应 2021–2023 年全球通胀飙升与大供给冲击引发的核心问题：当冲击规模骤增时，企业的调价频率（广延边际）如何跃迁，正负成本冲击的传导速度为何极不对称？
+        </p>
+      </div>
+      <div class="ext-block finding">
+        <div class="ext-label">二、核心文献、实证思路与关键发现</div>
+        <p>
+          <strong>Cavallo, Lippi &amp; Miyahara (2024, <em>AER: Insights</em>)</strong> 利用美欧多国 PriceStats 日度常规零售价格大数据，追踪比较低通胀稳态与 2022 年大冲击期的微观调价分解。研究发现，2019–2021 年温和稳态期商品年化调价频率仅为 <strong>1.9 次/年</strong>，调价幅度呈双峰分布且修正峰度为 <strong>2.3</strong>（远高于纯固定菜单成本模型的低峰度 1.3）；而在 2022 年大成本与通胀冲击来袭后，调价频率迅速翻倍跃升至 <strong>4.3 次/年</strong>，验证了“大冲击传播得快”的状态依赖非线性机制。与此同时，由于常替代弹性需求下定价过低的利润曲面比定价过高陡峭得多（叠加正趋势通胀的自然推力），成本上升向消费端的涨价传导显著快于成本回落时的降价传导。
+        </p>
+        <p>
+          <strong>Blanco, Boar, Jones &amp; Midrigan (2024, <em>FEDS</em>)</strong> 系统诊断了传统单产品菜单成本模型在高通胀下的结构性失灵。英国微观 CPI 数据显示调价幅度标准差高达 <strong>18.8%</strong>，且通胀从接近 0% 升至 5% 时，月度调价频率均值由约 <strong>10%</strong> 跃升至 <strong>14%</strong>。为匹配如此宽的调价离散度，传统单产品模型被迫撑宽不动带，导致通胀从 0% 飙升至 10% 时月度调价频率仅从 <strong>11.3%</strong> 微升至 <strong>12%</strong>，同时隐含菜单成本高达营收的 <strong>8.3%</strong>、错配导致总生产率损失高达 <strong>19.9%</strong>。该文通过引入企业内部多产品不完全替代与企业级战略互补修复了上述问题，在其理论模型模拟中，通胀超过 5% 后菲利普斯曲线近乎垂直，大额货币扩张与紧缩呈现高度不对称（模型模拟下 +10% 货币供给冲击触发 42% 企业调价，而 -10% 货币紧缩仅触发 26%，该组数字属于多产品理性模型的货币冲击理论预测，而非现实成本冲击实证靶点）。在现实成本与税率传导层面，<strong>Peltzman (2000, <em>JPE</em>)</strong> 与 <strong>Karadi &amp; Reiff (2019, <em>AEJ:Macro</em>)</strong> 分别基于数百种商品价格与匈牙利增值税自然实验，实证确认了消费端普遍存在的“涨快跌慢”非对称传导规律。
+        </p>
+      </div>
+      <div class="ext-block takeaway">
+        <div class="ext-label">三、对本文建模与实证设计的直接指引</div>
+        <p>
+          本文在一般均衡底层将名义总需求显式升级为“持久趋势 + 暂时噪声”双成分状态空间过程，并围绕广延边际与非对称传导设立多组定量检验：对比 ±5% 与 ±10% 双向共同成本冲击的首月与累计传导比、对比一次性 +10% 冲击与分四季度 4×2.5% 分阶段冲击的缓冲效应，以及检验高通胀骤降 6 个百分点时一次性急刹与 12 个月渐进反通胀的产出牺牲率。
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Extension 2 -->
+  <div class="ext-card" id="ch3-ext2">
+    <div class="ext-head">
+      <span class="ext-index">拓展二</span>
+      <h3>企业通胀预期的信息刚性与行为偏差（群体反应不足与个体过度反应）</h3>
+    </div>
+    <div class="ext-subgrid">
+      <div class="ext-block motive">
+        <div class="ext-label">一、NS (2010) 的不足与研究动机</div>
+        <p>
+          NS (2010) 沿用完全信息理性预期假设，认为企业经理无需耗费注意力即可实时知晓全社会价格指数与所有转移概率，且在更新预测时完全符合贝叶斯最优滤波。然而针对真实企业高管的大规模面板调查与随机信息干预实验反复证明，现实企业一方面普遍存在严重的信息疏忽与宏观共识滞后，另一方面个体经理在受到显著物价信号刺激时又容易做出系统性过度外推。如何同时解释“群体看很迟钝、个体看却过度反应”，成为宏观预期研究最核心的实证谜题。
+        </p>
+      </div>
+      <div class="ext-block finding">
+        <div class="ext-label">二、核心文献、实证回归方程与关键发现</div>
+        <p>
+          <strong>Alvarez, Lippi &amp; Paciello (2011, <em>QJE</em>)</strong> 在菜单成本之外引入<strong>信息观测成本</strong>，构建双摩擦动态定价模型，证明企业不付观测成本就无法掌握当前价格缺口，从而内生解释了为什么真实企业审查信息的频率显著高于实际改价频率（审查/改价比约 <strong>1.52</strong>），把定期复盘与状态触发改价统一在同一框架下。
+        </p>
+        <p>
+          <strong>Coibion &amp; Gorodnichenko (2015, <em>AER</em>)</strong> 与 <strong>Bordalo, Gennaioli, Ma &amp; Shleifer (2020, <em>AER</em>)</strong> 建立了检验预期形成偏差的黄金实证回归——在严格固定的未来 12 个月通胀目标窗口 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>π</mi><mrow><mi>t</mi><mo>+</mo><mn>12</mn><mo>,</mo><mi>t</mi></mrow></msub></math> 上，用事后预测误差对当期预测修正做回归：
+        </p>
+        <div class="eq-box" style="margin:12px 0; padding:12px 16px; background:#ffffff;">
+          <div class="eq-row">
+            <div class="eq-math">
+              <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+                <msub><mi>π</mi><mrow><mi>t</mi><mo>+</mo><mn>12</mn><mo>,</mo><mi>t</mi></mrow></msub><mo>−</mo><msub><mi>F</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><msub><mi>π</mi><mrow><mi>t</mi><mo>+</mo><mn>12</mn><mo>,</mo><mi>t</mi></mrow></msub>
+                <mo>=</mo><mi>α</mi><mo>+</mo><mi>β</mi>
+                <mrow><mo stretchy="false">(</mo><mrow><msub><mi>F</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><msub><mi>π</mi><mrow><mi>t</mi><mo>+</mo><mn>12</mn><mo>,</mo><mi>t</mi></mrow></msub><mo>−</mo><msub><mi>F</mi><mrow><mi>i</mi><mo>,</mo><mi>t</mi><mo>−</mo><mi>k</mi></mrow></msub><msub><mi>π</mi><mrow><mi>t</mi><mo>+</mo><mn>12</mn><mo>,</mo><mi>t</mi></mrow></msub></mrow><mo stretchy="false">)</mo></mrow>
+                <mo>+</mo><msub><mi>ϵ</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub>
+              </math>
+            </div>
+            <div class="eq-num">(实证回归)</div>
+          </div>
+          <div class="eq-caption" style="margin-top:6px; padding-top:6px;">
+            若回归斜率 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>β</mi><mo>&gt;</mo><mn>0</mn></math>，说明预测上调之后实际通胀往往涨得更多，代表<strong>反应不足（信息粘性）</strong>；若 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>β</mi><mo>&lt;</mo><mn>0</mn></math>，说明预测上调之后实际通胀反而低于预测，代表<strong>过度反应（过度外推）</strong>。在贝叶斯理性卡尔曼滤波下，群体层面因噪音平均可产生 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>β</mi><mtext>CG</mtext></msub><mo>&gt;</mo><mn>0</mn></math>，但单个理性预测者已充分利用自身信息，个体斜率理论上必须严格满足 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>β</mi><mtext>ind</mtext></msub><mo>=</mo><mn>0</mn></math>。
+          </div>
+        </div>
+        <p>
+          实证检验呈现惊人的双重格局：Coibion &amp; Gorodnichenko (2015) 在美国专业预测者调查（SPF）中测得群体通胀斜率高达 <strong>+1.23</strong>（隐含平均每 6 至 7 个月更新一次信息），且危机大冲击期斜率骤降 <strong>-0.83 至 -1.04</strong>，呈现状态依赖注意力；Bordalo et al. (2020) 把同一回归下沉到个体面板，发现 22 个宏观序列中群体共识有 17 个显著反应不足（如 GDP 平减指数 <strong>+1.41</strong>、名义 GDP <strong>+0.56</strong>），但个体层面却有 14 个显著<strong>过度反应</strong>（如 CPI <strong>-0.19</strong>、名义 GDP <strong>-0.22</strong>、消费 <strong>-0.24</strong>），彻底击穿纯理性噪声信息基准。
+        </p>
+        <p>
+          <strong>Coibion, Gorodnichenko &amp; Kumar (2018, <em>AER</em>)</strong> 对数千家新西兰企业总经理开展六轮面板调查与随机信息干预实验（RCT），进一步揭露真实企业预期的微观图景：在真实通胀仅 <strong>1.4%</strong>、专业预测 <strong>2.0%</strong> 时，企业 12 个月通胀预期均值高达 <strong>5.3%</strong>（标准差 3.2%），<strong>52.93%</strong> 的企业根本不跟踪宏观通胀（不跟踪者回溯绝对误差 4.96 个百分点，跟踪者仅 1.10 个百分点）。向随机处理组提供央行通胀目标后，企业即时大幅修正预期（向公开信号赋权 <strong>0.66–0.77</strong>），但 6 个月后短期效应回退；且预期外生下降后，企业半年内显著缩减投资（-2.1 个百分点）与雇佣（-3.5 个百分点），自身售价却表现出明显的短期粘性。
+        </p>
+      </div>
+      <div class="ext-block takeaway">
+        <div class="ext-label">三、对本文建模与实证设计的直接指引</div>
+        <p>
+          我们在与一般均衡完全同源的长短期通胀过程中，同步构建无价格揭示污染的微观私人信号检验模块，在严格固定的 12 个月目标窗口下并行测算宏观群体斜率 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>β</mi><mtext>CG</mtext></msub></math>、微观个体斜率 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>β</mi><mtext>ind</mtext></msub></math>、随机信息干预更新权重，以及小扰动 vs 连续大冲击下的预期修正非线性倍数。
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Extension 3 -->
+  <div class="ext-card" id="ch3-ext3">
+    <div class="ext-head">
+      <span class="ext-index">拓展三</span>
+      <h3>前瞻性认知衰减、有限理性定价与单参数行为模型的互斥困境</h3>
+    </div>
+    <div class="ext-subgrid">
+      <div class="ext-block motive">
+        <div class="ext-label">一、NS (2010) 的不足与研究动机</div>
+        <p>
+          NS (2010) 假定企业能够毫无认知折损地对无限未来做精确后向动态规划。由此衍生出新凯恩斯宏观文献长期困扰的“前瞻指引谜题”：一旦央行提前宣布未来数季后的利率变动，或政府提前三个月公告即将落地的税收与关税调整，完全理性菜单成本模型预测企业会立即大幅提前抢跑涨价，远超现实观测到的温和反应。针对这一短板，行为宏观文献尝试在贝尔曼方程中嵌入单个有限理性参数（如认知贴现或诊断预期），但单参数修补一旦放进一般均衡全套考场，便暴露出深刻的内在互斥。
+        </p>
+      </div>
+      <div class="ext-block finding">
+        <div class="ext-label">二、核心文献与单参数行为模型互斥发现</div>
+        <p>
+          <strong>Gabaix (2020, <em>AER</em>)</strong> 提出<strong>认知贴现（Cognitive Discounting）</strong>行为新凯恩斯框架：决策者看清当期状态，但在展望未来第 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>h</mi></math> 期的宏观偏离时，主观注意力以 <math xmlns="http://www.w3.org/1998/Math/MathML"><msubsup><mi>m</mi><mtext>cog</mtext><mi>h</mi></msubsup></math>（标准季度基准 0.85）逐步衰减。认知贴现既成功压低了企业面对提前宣布未来冲击时的抢跑通胀，又因为放缓了企业对持续通胀和需求变动的响应，显著放大了货币政策的真实产出效应。
+        </p>
+        <p>
+          然而，当把 <strong>诊断预期（Bordalo et al. 2020；L'Huillier et al. 2024）</strong> 与 <strong>认知贴现（Gabaix 2020）</strong> 分别植入同一套一般均衡菜单成本模型进行全维度定量评估时，两套主流单参数理论在核心实证靶点上<strong>正面相撞</strong>。如下表所示，文献标准双参数组合 <code>(0.5, 0.85)</code> 在预期端相互抵消；即便把诊断参数人为翻倍至 <code>(1.0, 0.85)</code>，虽然可以同时跨过货币非中性放大与个体过度反应两道关口，但依然在对称成本传导上限（±5% 锁死在 1.14×）、连续冲击预期非线性及自然语言政策接口等维度触及纯参数模型的硬边界。
+        </p>
+
+        <div class="table-wrap" style="margin:12px 0 4px;">
+          <table>
+            <thead>
+              <tr>
+                <th>五方纯理论封版基准</th>
+                <th class="center">宏观货币非中性<br/>(期望：强于 RE)</th>
+                <th class="center">微观个体预期斜率<br/>(大样本 T4800 / 有限 T240)</th>
+                <th class="center">提前 3 月冲击反应<br/>(期望：弱于 RE)</th>
+                <th class="center">正负成本传导非对称<br/>(期望：显著突破 CES 曲率)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. 理性预期基准（RE）</strong></td>
+                <td class="center">基准线（CIR 1.538）</td>
+                <td class="center" style="color:#9b3428;">失败（解析严格为 0）</td>
+                <td class="center">基准线（+1.570 pp）</td>
+                <td class="center" style="color:#9b3428;">偏弱（±5% 仅 1.11×）</td>
+              </tr>
+              <tr>
+                <td><strong>2. 单参数诊断预期（Diag 0.5）</strong></td>
+                <td class="center" style="color:#9b3428;">反方向（弱于 RE：1.512）</td>
+                <td class="center" style="color:#1c6b5e;font-weight:700;">通过（-0.198 / -0.242）</td>
+                <td class="center" style="color:#9b3428;">无衰减（+1.569 pp）</td>
+                <td class="center" style="color:#9b3428;">偏弱（±5% 仅 1.11×）</td>
+              </tr>
+              <tr>
+                <td><strong>3. 单参数认知贴现（Cog 0.85）</strong></td>
+                <td class="center" style="color:#1c6b5e;font-weight:700;">通过（强于 RE：2.108）</td>
+                <td class="center" style="color:#9b3428;">反方向（+0.343 / +0.207）</td>
+                <td class="center" style="color:#1c6b5e;font-weight:700;">通过（降至 +1.329 pp）</td>
+                <td class="center" style="color:#9b3428;">偏弱（±5% 仅 1.14×）</td>
+              </tr>
+              <tr>
+                <td><strong>4. 双参数文献标准（0.5 + 0.85）</strong></td>
+                <td class="center" style="color:#1c6b5e;">放大（2.090）</td>
+                <td class="center" style="color:#9b3428;">相互抵消（+0.055 / -0.038）</td>
+                <td class="center" style="color:#1c6b5e;">衰减（+1.323 pp）</td>
+                <td class="center" style="color:#9b3428;">仍锁死在 1.14×</td>
+              </tr>
+              <tr>
+                <td><strong>5. 双参数翻倍调参（1.0 + 0.85）</strong></td>
+                <td class="center" style="color:#1c6b5e;font-weight:700;">放大（2.064）</td>
+                <td class="center" style="color:#1c6b5e;font-weight:700;">通过（-0.164 / -0.227）</td>
+                <td class="center" style="color:#1c6b5e;">衰减（+1.323 pp）</td>
+                <td class="center" style="color:#9b3428;">仍锁死在 1.14×（且无语义接口）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="ext-block takeaway">
+        <div class="ext-label">三、对本文建模与实证设计的直接指引</div>
+        <p>
+          这一五方基准对照表清晰划定了纯参数行为模型的真实边界：单参数模型彼此掣肘，文献标准双参数会相互抵消，即便人为翻倍诊断参数以同时匹配货币非中性与个体过度反应，面对“涨快跌慢”的中等成本非对称（锁死 1.14×）、连续大冲击的预期警觉跃升（反而随连击次数递减）、临近冲击时的竞争者协调观望，以及自然语言政策公告，仍不得不继续外挂第 3、第 4 个定价摩擦参数。为此，本文先搭建严谨的三组一般均衡与长短期通胀底座（第 4 章），再采用受控结构替换方法直接引入大语言模型替代贝尔曼方程（第 5–6 章），在零动态参数拟合下与上述五套纯理论基准同台竞技。
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== CHAPTER 4 ==================== -->
+<section class="chapter" id="ch4">
+  <div class="chapter-header">
+    <span class="chapter-badge">CHAPTER 04</span>
+    <h2>本文搭建的理论框架模型：三组一般均衡结构与通胀长短期分解</h2>
+  </div>
+  <div class="chapter-question">
+    <strong>本章核心问题：</strong>为了既能精确向下兼容 Nakamura &amp; Steinsson (2010) 基准模型，又能完整承载第 3 章的三条文献拓展与全部纯理论/大语言模型对照，本文搭建了怎样一套一般均衡理论模型？三组一般均衡方程与通胀率的长短期结构如何严密耦合？
+  </div>
+
+  <div class="prose-col">
+    <p>
+      本文的一般均衡理论底座严格由<strong>三组相互嵌套的一般均衡模块</strong>组成（家庭需求与工资、异质性企业生产与菜单成本定价、市场出清与总物价感知演进），并在宏观名义总需求侧叠加<strong>通胀率的长短期（持久趋势与暂时噪声）状态空间结构</strong>。这一架构具备精确的向下嵌套性质：只要把持久趋势持续性与趋势波动设为零，全套模型即逐符号退化为原版 NS (2010) 单部门中位数一般均衡；而当开启持久趋势后，全部宏观与微观拓展考场都在同一套物理参数下无缝激活。
+    </p>
+  </div>
+
+  <!-- Visual Coupling Diagram of Chapter 4 -->
+  <div class="diagram-frame">
+    <svg viewBox="0 0 980 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="本文三组一般均衡模块与通胀长短期结构耦合关系图">
+      <defs>
+        <marker id="c4-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#4c566a"/>
+        </marker>
+      </defs>
+      <rect x="4" y="4" width="972" height="242" rx="12" fill="#fbfaf7" stroke="#e3ddd1" stroke-width="1.2"/>
+      <text x="24" y="28" font-size="13" font-weight="700" fill="#1b2230" font-family="PingFang SC, Microsoft YaHei, sans-serif">图 4-1：三组一般均衡模块与“通胀长短期分解”的变量耦合结构</text>
+
+      <!-- Group 1 -->
+      <rect x="24" y="46" width="214" height="122" rx="10" fill="#ebf2f8" stroke="#1f4e79" stroke-width="1.6"/>
+      <text x="131" y="68" text-anchor="middle" font-size="12.2" font-weight="700" fill="#1f4e79" font-family="PingFang SC, Microsoft YaHei, sans-serif">1）家庭需求与工资组</text>
+      <text x="38" y="92" font-size="11" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">• CES 消费聚合与需求弹性 θ=4</text>
+      <text x="38" y="112" font-size="11" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">• 实际工资 W_t/P_t = ω C_t</text>
+      <text x="38" y="132" font-size="11" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">• 实际贴现因子 D^R = β C_t/C_{t+1}</text>
+      <text x="38" y="152" font-size="11" fill="#1f4e79" font-weight="600" font-family="PingFang SC, Microsoft YaHei, sans-serif">→ 锁定需求曲率与人工成本</text>
+
+      <line x1="238" y1="106" x2="274" y2="106" stroke="#4c566a" stroke-width="1.8" marker-end="url(#c4-arr)"/>
+
+      <!-- Group 2 -->
+      <rect x="280" y="46" width="236" height="122" rx="10" fill="#f9ecea" stroke="#9b3428" stroke-width="1.6"/>
+      <text x="398" y="68" text-anchor="middle" font-size="12.2" font-weight="700" fill="#9b3428" font-family="PingFang SC, Microsoft YaHei, sans-serif">2）异质企业与菜单成本组</text>
+      <text x="294" y="92" font-size="11" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">• 70% 迂回中间品 + 30% 劳动</text>
+      <text x="294" y="112" font-size="11" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">• 特质生产率 a_t ~ AR(1) (ρ=0.70)</text>
+      <text x="294" y="132" font-size="11" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">• 固定菜单成本 Ψ (2.12% 营收)</text>
+      <text x="294" y="152" font-size="11" fill="#9b3428" font-weight="600" font-family="PingFang SC, Microsoft YaHei, sans-serif">→ 4 维贝尔曼策略 / LLM 替换位</text>
+
+      <line x1="516" y1="106" x2="552" y2="106" stroke="#4c566a" stroke-width="1.8" marker-end="url(#c4-arr)"/>
+
+      <!-- Group 3 -->
+      <rect x="558" y="46" width="206" height="122" rx="10" fill="#e7f4f1" stroke="#1c6b5e" stroke-width="1.6"/>
+      <text x="661" y="68" text-anchor="middle" font-size="12.2" font-weight="700" fill="#1c6b5e" font-family="PingFang SC, Microsoft YaHei, sans-serif">3）市场出清与物价感知组</text>
+      <text x="572" y="92" font-size="11" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">• 逐期价格指数出清 Φ(P_t)=0</text>
+      <text x="572" y="112" font-size="11" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">• Young 加密直方图无噪分布</text>
+      <text x="572" y="132" font-size="11" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">• 2 维 KS 感知曲面 G(x_t, ẑ_t)</text>
+      <text x="572" y="152" font-size="11" fill="#1c6b5e" font-weight="600" font-family="PingFang SC, Microsoft YaHei, sans-serif">→ 内生总通胀 π_t 与产出 C_t</text>
+
+      <line x1="764" y1="106" x2="796" y2="106" stroke="#4c566a" stroke-width="1.8" marker-end="url(#c4-arr)"/>
+
+      <!-- Overlay Inflation Module -->
+      <rect x="802" y="46" width="154" height="122" rx="10" fill="#f2eef9" stroke="#644196" stroke-width="1.6"/>
+      <text x="879" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="#644196" font-family="PingFang SC, Microsoft YaHei, sans-serif">通胀长短期结构</text>
+      <text x="814" y="92" font-size="10.8" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">Δlog S = z_t + η_t</text>
+      <text x="814" y="112" font-size="10.8" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">• 持久趋势 ρ_z=0.99</text>
+      <text x="814" y="132" font-size="10.8" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">• 暂时噪声 σ_η=0.6%</text>
+      <text x="814" y="152" font-size="10.8" fill="#644196" font-weight="600" font-family="PingFang SC, Microsoft YaHei, sans-serif">→ 驱动企业信念更新</text>
+
+      <!-- Feedback bar -->
+      <path d="M 879 168 L 879 208 L 398 208 L 398 174" fill="none" stroke="#644196" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#c4-arr)"/>
+      <path d="M 661 168 L 661 224 L 131 224 L 131 174" fill="none" stroke="#1c6b5e" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#c4-arr)"/>
+      <text x="640" y="202" text-anchor="middle" font-size="10.8" font-weight="600" fill="#644196" font-family="PingFang SC, Microsoft YaHei, sans-serif">名义需求与历史通胀回流 → 更新趋势信念 ẑ_t 与下期状态</text>
+      <text x="396" y="239" text-anchor="middle" font-size="10.8" font-weight="600" fill="#1c6b5e" font-family="PingFang SC, Microsoft YaHei, sans-serif">一般均衡出清总物价 P_t 与真实产出 C_t 回流 → 决定下期工资、中间品成本与相对价侵蚀</text>
+    </svg>
+  </div>
+
+  <!-- Group 1 -->
+  <div class="ge-group" id="ch4-g1">
+    <div class="ge-group-header">
+      <span class="ge-pill">1）第 1 组一般均衡模型</span>
+      <h4>家庭部门：消费需求系统、CES 总价格聚合与工资决定</h4>
+    </div>
+    <p>
+      代表性家庭在离散月度上选择差异化商品篮子 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo></math> 与劳动供给 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>L</mi><mi>t</mi></msub></math>，最大化终身期望贴现效用。家庭最优化为整个经济确立了三条基础关系：替代弹性 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>θ</mi><mo>=</mo><mn>4</mn></math> 的等弹性需求曲线、将微观定价汇总为宏观通胀的总物价指数 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>P</mi><mi>t</mi></msub></math>，以及把宏观真实景气度直接传导至企业人工成本的实际工资方程与跨期随机贴现因子。
+    </p>
+    <div class="eq-box">
+      <div class="eq-row">
+        <div class="eq-math">
+          <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+            <msub><mi>U</mi><mi>t</mi></msub><mo>=</mo><msub><mi>E</mi><mi>t</mi></msub><munderover><mo>∑</mo><mrow><mi>τ</mi><mo>=</mo><mn>0</mn></mrow><mo>∞</mo></munderover><msup><mi>β</mi><mi>τ</mi></msup>
+            <mrow><mo stretchy="false">[</mo><mrow><mi>log</mi><msub><mi>C</mi><mrow><mi>t</mi><mo>+</mo><mi>τ</mi></mrow></msub><mo>−</mo><mi>ω</mi><msub><mi>L</mi><mrow><mi>t</mi><mo>+</mo><mi>τ</mi></mrow></msub></mrow><mo stretchy="false">]</mo></mrow>
+            <mo>,</mo><mspace width="1.1em"/>
+            <mfrac><msub><mi>W</mi><mi>t</mi></msub><msub><mi>P</mi><mi>t</mi></msub></mfrac><mo>=</mo><mi>ω</mi><msub><mi>C</mi><mi>t</mi></msub>
+            <mo>,</mo><mspace width="1.1em"/>
+            <msubsup><mi>D</mi><mrow><mi>t</mi><mo>,</mo><mi>t</mi><mo>+</mo><mn>1</mn></mrow><mi>R</mi></msubsup><mo>=</mo><mi>β</mi><mfrac><msub><mi>C</mi><mi>t</mi></msub><msub><mi>C</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></mfrac>
+          </math>
+        </div>
+        <div class="eq-num">(Eq. 1)</div>
+      </div>
+      <div class="eq-caption">
+        基准参数严格对齐 NS (2010)：月度贴现因子 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>β</mi><mo>=</mo><msup><mn>0.96</mn><mrow><mn>1</mn><mo>/</mo><mn>12</mn></mrow></msup><mo>≈</mo><mn>0.9966</mn></math>，商品替代弹性 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>θ</mi><mo>=</mo><mn>4</mn></math>，风险厌恶系数 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>γ</mi><mo>=</mo><mn>1</mn></math>，逆 Frisch 劳动供给弹性 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>ψ</mi><mo>=</mo><mn>0</mn></math>，稳态劳动占比 <math xmlns="http://www.w3.org/1998/Math/MathML"><msup><mi>L</mi><mo>*</mo></msup><mo>=</mo><mn>1</mn><mo>/</mo><mn>3</mn></math>。在此设定下，全市场真实消费 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>C</mi><mi>t</mi></msub></math> 每高于常态 1%，全社会实际工资同步走高 1%，单个企业在任意既定相对价格上的销量也同比例增加 1%。
+      </div>
+    </div>
+  </div>
+
+  <!-- Group 2 -->
+  <div class="ge-group" id="ch4-g2">
+    <div class="ge-group-header">
+      <span class="ge-pill g2">2）第 2 组一般均衡模型</span>
+      <h4>异质性企业部门：迂回中间品生产、特质冲击与菜单成本动态定价</h4>
+    </div>
+    <p>
+      经济中存在连续统垄断竞争企业 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>z</mi><mo>∈</mo><mo stretchy="false">[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false">]</mo></math>。每家企业按 70% 全社会复合中间品与 30% 劳动的比例组织生产，面对独立演化的对数特质生产率 AR(1) 过程。企业在每个月初观测自身生产率与期初相对价格，决定维持原名义标价（<math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>d</mi><mi>t</mi></msub><mo>=</mo><mn>0</mn></math>，改价费为 0）还是支付固定菜单成本自由重置新标价（<math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>d</mi><mi>t</mi></msub><mo>=</mo><mn>1</mn></math>）。为精准刻画关税或大宗原材料涨跌，我们在企业实际边际成本中预留统一的共同成本楔子 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>τ</mi><mi>t</mi></msub></math>。
+    </p>
+    <div class="eq-box">
+      <div class="eq-row">
+        <div class="eq-math">
+          <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+            <msub><mi>y</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>Y</mi><mi>t</mi></msub><msup><mrow><mo stretchy="true">(</mo><mfrac><mrow><msub><mi>p</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo></mrow><msub><mi>P</mi><mi>t</mi></msub></mfrac><mo stretchy="true">)</mo></mrow><mrow><mo>−</mo><mi>θ</mi></mrow></msup>
+            <mo>,</mo><mspace width="0.9em"/>
+            <mi>m</mi><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo>;</mo><msub><mi>τ</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>=</mo><mi>κ</mi><msup><mi>ω</mi><mrow><mn>1</mn><mo>−</mo><msub><mi>s</mi><mi>m</mi></msub></mrow></msup><msup><mi>e</mi><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>s</mi><mi>m</mi></msub><mo stretchy="false">)</mo><mo stretchy="false">(</mo><msub><mi>c</mi><mi>t</mi></msub><mo>+</mo><msub><mi>τ</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>−</mo><msub><mi>a</mi><mi>t</mi></msub></mrow></msup>
+          </math>
+        </div>
+        <div class="eq-num">(Eq. 2)</div>
+      </div>
+      <div class="eq-row" style="margin-top:10px;">
+        <div class="eq-math">
+          <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+            <msup><mi>Π</mi><mi>R</mi></msup><mo stretchy="false">(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo>;</mo><msub><mi>τ</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>=</mo>
+            <msub><mi>Y</mi><mi>t</mi></msub><mo stretchy="false">(</mo><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">)</mo>
+            <mrow><mo stretchy="false">[</mo>
+              <mrow>
+                <msup><mi>e</mi><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>θ</mi><mo stretchy="false">)</mo><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub></mrow></msup>
+                <mo>−</mo>
+                <mi>m</mi><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo>;</mo><msub><mi>τ</mi><mi>t</mi></msub><mo stretchy="false">)</mo>
+                <msup><mi>e</mi><mrow><mo>−</mo><mi>θ</mi><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub></mrow></msup>
+              </mrow>
+            <mo stretchy="false">]</mo></mrow>
+            <mo>−</mo>
+            <mi>Ψ</mi><mo stretchy="false">(</mo><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>·</mo><msub><mi>d</mi><mi>t</mi></msub>
+          </math>
+        </div>
+        <div class="eq-num">(Eq. 3)</div>
+      </div>
+      <div class="eq-caption">
+        其中对数特质生产率满足 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>a</mi><mi>t</mi></msub><mo>=</mo><msub><mi>ρ</mi><mi>a</mi></msub><msub><mi>a</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>ε</mi><mi>t</mi></msub></math>（<math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>ρ</mi><mi>a</mi></msub><mo>=</mo><mn>0.70</mn><mo>,</mo><msub><mi>σ</mi><mi>ε</mi></msub><mo>=</mo><mn>0.0415</mn></math>）；总产出严格按正文定义取 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>Y</mi><mi>t</mi></msub><mo>=</mo><msub><mi>C</mi><mi>t</mi></msub><mo>+</mo><msub><mi>M</mi><mi>t</mi></msub></math>；当发生共同初级要素成本或关税冲击 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>τ</mi><mi>t</mi></msub></math> 时，冲击当月的直接单位成本跳升为 <math xmlns="http://www.w3.org/1998/Math/MathML"><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>s</mi><mi>m</mi></msub><mo stretchy="false">)</mo><msub><mi>τ</mi><mi>t</mi></msub><mo>=</mo><mn>0.30</mn><msub><mi>τ</mi><mi>t</mi></msub></math>，随后经 70% 中间品供应链涨价在一般均衡中逐步完成 100% 长期名义传导。固定菜单成本 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>Ψ</mi><mo stretchy="false">(</mo><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>=</mo><msub><mi>ψ</mi><mtext>rev</mtext></msub><msup><mi>Y</mi><mo>*</mo></msup><mo stretchy="false">(</mo><msub><mi>C</mi><mi>t</mi></msub><mo>/</mo><msup><mi>C</mi><mo>*</mo></msup><mo stretchy="false">)</mo></math> 仅通过低通胀稳态月度调价频率 8.70% 校准得 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>ψ</mi><mtext>rev</mtext></msub><mo>≈</mo><mn>0.02117</mn></math>（稳态月营收 $100,000 标度下对应 $2,117）。
+      </div>
+    </div>
+  </div>
+
+  <!-- Group 3 -->
+  <div class="ge-group" id="ch4-g3">
+    <div class="ge-group-header">
+      <span class="ge-pill g3">3）第 3 组一般均衡模型</span>
+      <h4>市场出清、横截面价格分布演化与二维总通胀感知律</h4>
+    </div>
+    <p>
+      一般均衡的关键在于微观决策与宏观总量之间的双向自洽。每一期全社会实际生成的总物价水平 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>P</mi><mi>t</mi></msub></math>，必须使所有异质企业在看到该物价、该中间品成本与该市场景气度后各自做出的最优定价经 CES 聚合后恰好还原出同一个 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>P</mi><mi>t</mi></msub></math>。与此同时，总劳动 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>l</mi><mi>t</mi></msub><mo>=</mo><mi>log</mi><msub><mi>L</mi><mi>t</mi></msub></math> 与总中间品 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>m</mi><mi>t</mi></msub><mo>=</mo><mi>log</mi><msub><mi>M</mi><mi>t</mi></msub></math> 按弹性价格稳态的对数线性聚合关系随真实产出 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>c</mi><mi>t</mi></msub></math> 同步出清。
+    </p>
+    <div class="eq-box">
+      <div class="eq-row">
+        <div class="eq-math">
+          <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+            <msub><mi>Φ</mi><mi>t</mi></msub><mo stretchy="false">(</mo><msub><mi>P</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>≡</mo>
+            <msup><mrow><mo stretchy="true">[</mo><mrow><mo>∫</mo><msup><mrow><mo stretchy="true">(</mo><mfrac><mrow><msub><mi>p</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>z</mi><mo>;</mo><msub><mi>P</mi><mi>t</mi></msub><mo stretchy="false">)</mo></mrow><msub><mi>P</mi><mi>t</mi></msub></mfrac><mo stretchy="true">)</mo></mrow><mrow><mn>1</mn><mo>−</mo><mi>θ</mi></mrow></msup><mi>d</mi><mi>z</mi></mrow><mo stretchy="true">]</mo></mrow><mfrac><mn>1</mn><mrow><mn>1</mn><mo>−</mo><mi>θ</mi></mrow></mfrac></msup><mo>−</mo><mn>1</mn><mo>=</mo><mn>0</mn>
+            <mo>,</mo><mspace width="1.1em"/>
+            <msub><mi>π</mi><mi>t</mi></msub><mo>=</mo><mi>log</mi><mrow><mo stretchy="true">(</mo><mfrac><msub><mi>P</mi><mi>t</mi></msub><msub><mi>P</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></mfrac><mo stretchy="true">)</mo></mrow><mo>=</mo><mi>G</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>,</mo><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub><mo stretchy="false">)</mo>
+          </math>
+        </div>
+        <div class="eq-num">(Eq. 4)</div>
+      </div>
+      <div class="eq-caption">
+        <strong>二维 Krusell–Smith 感知曲面与无噪分布演化：</strong>
+        一旦经济引入持久通胀趋势，当月市场出清生成的总通胀同时取决于通胀前的名义总需求压力 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>x</mi><mi>t</mi></msub><mo>=</mo><mi>log</mi><mo stretchy="false">(</mo><msub><mi>S</mi><mi>t</mi></msub><mo>/</mo><msub><mi>P</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false">)</mo></math> 与社会当下的趋势通胀信念 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub></math>，因此总物价感知律自然由 1 维曲线拓展为 2 维光滑曲面 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>G</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>,</mo><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub><mo stretchy="false">)</mo></math>。求解器在加密横截面价格分布（641 格非随机 Young 直方图与 3 点抛物线亚网格连续极值）上逐期精确求解一维市场出清根 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>π</mi><mi>t</mi></msub></math>，同时配以多企业面板模拟交叉核验，确保所有脉冲响应与反事实曲线达到高精度零噪标准。
+      </div>
+    </div>
+  </div>
+
+  <!-- Core Overlay: Persistent vs Transitory Inflation Structure -->
+  <div class="ge-group" id="ch4-infl">
+    <div class="ge-group-header">
+      <span class="ge-pill g4">核心叠加结构</span>
+      <h4>通胀率的长短期分解（持久趋势 + 暂时噪声）与五方纯理论基准</h4>
+    </div>
+    <p>
+      在三组一般均衡底座之上，本文将原版 NS (2010) 独立同分布的名义总需求增长升级为经典的长短期双成分状态空间过程：每期观测到的名义总需求增长由不可直接看见的<strong>持久趋势 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>z</mi><mi>t</mi></msub></math></strong> 与单月消散的<strong>暂时噪声 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>η</mi><mi>t</mi></msub></math></strong> 叠加而成。
+    </p>
+
+    <div class="eq-box">
+      <div class="eq-row">
+        <div class="eq-math">
+          <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+            <mo>Δ</mo><mi>log</mi><msub><mi>S</mi><mi>t</mi></msub><mo>=</mo><msub><mi>z</mi><mi>t</mi></msub><mo>+</mo><msub><mi>η</mi><mi>t</mi></msub>
+            <mo>,</mo><mspace width="1.2em"/>
+            <msub><mi>z</mi><mi>t</mi></msub><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>ρ</mi><mi>z</mi></msub><mo stretchy="false">)</mo><mi>μ</mi><mo>+</mo><msub><mi>ρ</mi><mi>z</mi></msub><msub><mi>z</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>u</mi><mi>t</mi></msub>
+          </math>
+        </div>
+        <div class="eq-num">(Eq. 5)</div>
+      </div>
+      <div class="eq-row" style="margin-top:10px;">
+        <div class="eq-math">
+          <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+            <msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub><mo>=</mo><msubsup><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi><mtext>pred</mtext></msubsup><mo>+</mo><msub><mi>K</mi><mi>S</mi></msub><mrow><mo stretchy="false">(</mo><mrow><mo>Δ</mo><mi>log</mi><msub><mi>S</mi><mi>t</mi></msub><mo>−</mo><msubsup><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi><mtext>pred</mtext></msubsup></mrow><mo stretchy="false">)</mo></mrow>
+            <mo>,</mo><mspace width="1.1em"/>
+            <msubsup><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi><mtext>pred</mtext></msubsup><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>ρ</mi><mi>z</mi></msub><mo stretchy="false">)</mo><mi>μ</mi><mo>+</mo><msub><mi>ρ</mi><mi>z</mi></msub><msub><mover><mi>z</mi><mo>^</mo></mover><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub>
+            <mo>,</mo><mspace width="1.1em"/>
+            <msub><mi>K</mi><mi>S</mi></msub><mo>=</mo><mfrac><mi>P</mi><mrow><mi>P</mi><mo>+</mo><msubsup><mi>σ</mi><mi>η</mi><mn>2</mn></msubsup></mrow></mfrac>
+          </math>
+        </div>
+        <div class="eq-num">(Eq. 6)</div>
+      </div>
+      <div class="eq-caption">
+        <strong>长短期双成分过程与理性卡尔曼滤波：</strong>
+        长期月均值 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>μ</mi><mo>=</mo><mn>0.0028</mn></math>（年化 3.36%）；暂时噪声 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>σ</mi><mi>η</mi></msub><mo>=</mo><mn>0.0060</mn></math>（单月常见偏离 ±0.6 个百分点）。主设定采取近随机游走趋势持续性 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>ρ</mi><mi>z</mi></msub><mo>=</mo><mn>0.99</mn></math> 与趋势新息 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>σ</mi><mi>u</mi></msub><mo>≈</mo><mn>0.0003236</mn></math>（保持无条件年化趋势标准差恒为 2.75%，稳态卡尔曼增益 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>K</mi><mi>S</mi></msub><mo>=</mo><mn>0.0441</mn></math>）。之所以首选近随机游走而非强均值回归（如 0.90），是因为强均值回归会把高通胀期稳态信念天花板强行压在 6.4% 附近、永久低估真实高通胀（9.4%），导致反通胀牺牲率失真趋零；而在 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>ρ</mi><mi>z</mi></msub><mo>=</mo><mn>0.99</mn></math> 下高通胀期信念能真实追至 8.3%，确保反通胀机制符合宏观常态。
+      </div>
+    </div>
+
+    <p>
+      在同一套物理环境与长短期通胀结构下，我们在纯理论侧完整求解了<strong>五套</strong>严格对齐的 4 维一般均衡参照基准（含两组双参数叠加配置；每套均独立重算二维感知曲面并重新校准稳态月调价频率至 8.70%）：
+    </p>
+
+    <div class="grid-2">
+      <div class="card">
+        <span class="card-badge badge-navy">理论基准 1 · 理性预期（RE）</span>
+        <p>
+          企业用方程 (Eq. 6) 客观过滤公共趋势后验 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub></math>，在 4 维状态 <math xmlns="http://www.w3.org/1998/Math/MathML"><mo stretchy="false">(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msubsup><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi><mo>−</mo></msubsup><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo>,</mo><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub><mo stretchy="false">)</mo></math> 上全局求解贝尔曼方程（完整数学形式见第 6 章左侧同色对照）。
+        </p>
+      </div>
+      <div class="card">
+        <span class="card-badge badge-crimson">理论基准 2 · 单参数诊断预期（Diag）</span>
+        <p>
+          在客观后验基础上，企业对当月预测新息 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>e</mi><mi>t</mi></msub><mo>=</mo><mo>Δ</mo><mi>log</mi><msub><mi>S</mi><mi>t</mi></msub><mo>−</mo><msubsup><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi><mtext>pred</mtext></msubsup></math> 施加代表性过度外推：
+          <math xmlns="http://www.w3.org/1998/Math/MathML"><msubsup><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi><mi>θ</mi></msubsup><mo>=</mo><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub><mo>+</mo><msub><mi>θ</mi><mtext>diag</mtext></msub><msub><mi>K</mi><mi>S</mi></msub><msub><mi>e</mi><mi>t</mi></msub></math>（基准 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>θ</mi><mtext>diag</mtext></msub><mo>=</mo><mn>0.5</mn></math>），并据此决策定价与形成未来 12 个月通胀预测。
+        </p>
+      </div>
+      <div class="card">
+        <span class="card-badge badge-teal">理论基准 3 · 单参数认知贴现（Cog）</span>
+        <p>
+          企业看清当期状态，但在求解延续价值与前瞻冲击后向归纳时，将下期所有宏观状态偏离稳态的部分乘以一步认知贴现因子 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>m</mi><mtext>cog</mtext></msub><mo>=</mo><msup><mn>0.85</mn><mrow><mn>1</mn><mo>/</mo><mn>3</mn></mrow></msup><mo>≈</mo><mn>0.9473</mn></math>（对应 Gabaix 2020 季度标准 0.85），未来 12 个月预测按衰减持续性 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>m</mi><mtext>cog</mtext></msub><msub><mi>ρ</mi><mi>z</mi></msub></math> 递推。
+        </p>
+      </div>
+      <div class="card">
+        <span class="card-badge badge-purple">理论基准 4–5 · 双参数叠加（Diag + Cog 两档）</span>
+        <p>
+          把当期新息诊断外推两档配置 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>θ</mi><mtext>diag</mtext></msub><mo>∈</mo><mo stretchy="false">{</mo><mn>0.5</mn><mo>,</mo><mn>1.0</mn><mo stretchy="false">}</mo></math> 与未来一步认知贴现 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>m</mi><mi>q</mi></msub><mo>=</mo><mn>0.85</mn></math> 联合接入同一求解器，分别测试文献标准组合与翻倍调参组合究竟能覆盖多少实证靶点，以及还有哪些结构硬墙无法突破。
+        </p>
+      </div>
+    </div>
+
+    <div class="callout callout-teal">
+      <div class="callout-title">配套微观私人信号信息对照模块（专用于预期回归与随机信息实验）</div>
+      <div>
+        在一般均衡中所有企业观测同一条公共宏观序列，以避免价格揭示悖论与无穷维高阶预期难题。为了精准检验跨企业预期分歧，我们保留完全同源的双成分通胀过程 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>π</mi><mi>t</mi></msub><mo>=</mo><msub><mi>z</mi><mi>t</mi></msub><mo>+</mo><msub><mi>η</mi><mi>t</mi></msub></math>，同时赋予每家企业一条含噪私人信号 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>s</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><mo>=</mo><msub><mi>z</mi><mi>t</mi></msub><mo>+</mo><msub><mi>ε</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub></math>，借此在严格固定未来 12 个月目标窗口下无污染地计算群体信息粘性 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>β</mi><mtext>CG</mtext></msub></math>、个体过度反应 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>β</mi><mtext>ind</mtext></msub></math> 与随机信息干预权重。
+      </div>
+    </div>
+  </div>
+
+  <!-- Parameter Table -->
+  <h3>本文理论框架核心参数校准一览</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>参数符号</th>
+          <th>经济学含义</th>
+          <th class="center">基准数值</th>
+          <th>校准依据与经济直观</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>β</mi></math></td>
+          <td>月度主观时间贴现因子</td>
+          <td class="center">0.96<sup>1/12</sup> ≈ 0.9966</td>
+          <td>对应年化无风险贴现率约 4%，沿用 NS (2010) 基准。</td>
+        </tr>
+        <tr>
+          <td><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>θ</mi></math></td>
+          <td>商品间常替代弹性（CES）</td>
+          <td class="center">4.0</td>
+          <td>静态无摩擦最优加成为 33.3%（单位成本 $75 时对应稳态价 $100）。</td>
+        </tr>
+        <tr>
+          <td><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>s</mi><mi>m</mi></msub></math></td>
+          <td>中间品投入成本份额</td>
+          <td class="center">0.70</td>
+          <td>NS (2010) 正式版基准；70% 锚定全社会物价，30% 人工锚定市场景气度。</td>
+        </tr>
+        <tr>
+          <td><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>ρ</mi><mi>a</mi></msub><mo>,</mo><msub><mi>σ</mi><mi>ε</mi></msub></math></td>
+          <td>特质生产率持续性与月标准差</td>
+          <td class="center">0.70，0.0415</td>
+          <td>NS (2010) 中位数部门设定；生成约 8.5% 的单次平均绝对调价幅度。</td>
+        </tr>
+        <tr>
+          <td><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>ψ</mi><mtext>rev</mtext></msub></math></td>
+          <td>固定菜单成本（占稳态月营收比）</td>
+          <td class="center">2.117%（$2,117）</td>
+          <td>唯一由低通胀稳态月度调价频率 8.70% 校准（月营收 $100,000 标度下）。</td>
+        </tr>
+        <tr>
+          <td><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>μ</mi></math></td>
+          <td>长期名义总需求月均增速</td>
+          <td class="center">0.0028（3.36%/年）</td>
+          <td>匹配 NS (2010) 美国历史样本期平均通胀水平。</td>
+        </tr>
+        <tr>
+          <td><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>ρ</mi><mi>z</mi></msub><mo>,</mo><msub><mi>σ</mi><mi>u</mi></msub></math></td>
+          <td>持久通胀趋势持续性与月新息标准差</td>
+          <td class="center">0.99，0.000324</td>
+          <td>近随机游走设定，保持 2.75%/年无条件趋势标准差，稳态卡尔曼增益 0.0441。</td>
+        </tr>
+        <tr>
+          <td><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>σ</mi><mi>η</mi></msub></math></td>
+          <td>名义总需求月度暂时噪声标准差</td>
+          <td class="center">0.0060</td>
+          <td>单月名义增速常偏离真实趋势 ±0.6 个百分点（约三分之二概率），次月不延续。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+
+<!-- ==================== CHAPTER 5 ==================== -->
+<section class="chapter" id="ch5">
+  <div class="chapter-header">
+    <span class="chapter-badge">CHAPTER 05</span>
+    <h2>用大语言模型替代贝尔曼方程：整体思路与架构框图</h2>
+  </div>
+  <div class="chapter-question">
+    <strong>本章核心问题：</strong>既然单参数行为模型在核心实证靶点上彼此掣肘，本文如何借鉴 Coppola &amp; Schaab (2026) 的受控结构替换范式，在完整锁死一般均衡物理经济环境的前提下，用冻结大语言模型替换企业定价的贝尔曼决策算子，从而将大语言模型接入严谨的宏观定量分析？
+  </div>
+
+  <div class="prose-col">
+    <h3>5.1 整体研究思路：受控实验下的“换脑不换世界”</h3>
+    <p>
+      当前把大语言模型引入经济学研究通常面临两个极端陷阱。一端是把语言模型当成数学解题助教，把贴现因子、效用函数和最优条件一股脑喂给它，让它去近似求解贝尔曼方程；一旦模型进入做题模式，它只是算力更差的计算器，完全丧失模拟真实人类决策的意义。另一端则是脱离结构经济模型，让多个智能体在无约束对话环境中自由发散交易；缺少需求曲线、预算约束与市场出清的硬锚点，模拟结果既不能与标准理论同尺比较，也无法做严格的政策反事实评估。
+    </p>
+    <p>
+      本文借鉴 Coppola &amp; Schaab (2026) 在家庭消费与资产配置研究中确立的<strong>结构替换（Structural Replacement）</strong>方法，将其推进至企业状态依赖定价与一般均衡货币传导框架。整套设计的核心思想直截了当：<strong>锁死外部物理经济世界，仅替换微观企业的决策大脑</strong>。
+    </p>
+    <p>
+      具体而言，第 4 章搭建的整套一般均衡物理环境
+      <math xmlns="http://www.w3.org/1998/Math/MathML"><mi mathvariant="script">E</mi></math>——包括家庭常替代弹性需求曲线、70% 迂回中间品与 30% 劳动的成本结构、自回归特质生产率过程、长短期双成分名义总需求演化、固定菜单成本以及逐期总物价出清条件——在全部对照分支中被原封不动地固定。唯一被替换的部件，是单个企业在每月月初读取自身与市场状态后，形成通胀预期并拍板是否改价的<strong>决策算子</strong>。在理性预期基准中，该算子是全局求解 4 维贝尔曼方程与稳态卡尔曼滤波的数值优化器；在行为基准中，它是嵌入单参数诊断外推或认知贴现的修正求解器；而在本文的实验分支中，该算子被替换为由<strong>未经任何经济学数据微调的冻结前沿大语言模型</strong>扮演的合成企业定价经理。
+    </p>
+    <p>
+      这一设计的识别逻辑极为清晰。冻结大语言模型在海量人类商业经营文献、财务简报与日常决策语料中内化了真实人类决策者的启发式规则与心理权衡。当把它置于信息 100% 等价、零学术术语暗示、按现实美元账表呈现的受控一般均衡实验室里，无需人为挑选心理参数，也不使用任何动态脉冲响应或预期回归斜率做拟合，就能直接检验真实商业语义驱动的合成企业经理汇总至一般均衡后，究竟会生成怎样的微观定价分布、预期偏差结构、货币政策乘数与成本冲击反应。
+    </p>
+
+    <h3>5.2 受控结构替换一般均衡总体框架图</h3>
+  </div>
+
+  <!-- High-precision native SVG architecture diagram -->
+  <div class="diagram-frame">
+    <svg viewBox="0 0 1060 546" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="用大语言模型替代贝尔曼方程的一般均衡结构替换架构图">
+      <defs>
+        <marker id="arr-navy" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#1f4e79"/>
+        </marker>
+        <marker id="arr-crimson" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#9b3428"/>
+        </marker>
+        <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#1c6b5e"/>
+        </marker>
+        <marker id="arr-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#4c566a"/>
+        </marker>
+        <filter id="soft-shadow" x="-4%" y="-4%" width="108%" height="112%">
+          <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#1b2230" flood-opacity="0.065"/>
+        </filter>
+      </defs>
+
+      <rect x="6" y="6" width="1048" height="534" rx="14" fill="#fbfaf7" stroke="#e3ddd1" stroke-width="1.2"/>
+      <text x="26" y="34" font-size="13.5" font-weight="700" fill="#1b2230" font-family="PingFang SC, Microsoft YaHei, sans-serif">图 5-1：锁定物理环境 E → 替换微观决策大脑 → 闭合一般均衡 → 样本外五大检验与政策反事实</text>
+
+      <!-- BOX 1 -->
+      <g filter="url(#soft-shadow)">
+        <rect x="22" y="54" width="214" height="296" rx="11" fill="#ffffff" stroke="#1f4e79" stroke-width="1.8"/>
+        <rect x="22" y="54" width="214" height="36" rx="11" fill="#1f4e79"/>
+        <rect x="22" y="76" width="214" height="14" fill="#1f4e79"/>
+        <text x="129" y="77" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff" font-family="PingFang SC, Microsoft YaHei, sans-serif">① 锁定一般均衡物理环境 E</text>
+
+        <rect x="35" y="102" width="188" height="52" rx="7" fill="#ebf2f8" stroke="#c3d9ec"/>
+        <text x="45" y="121" font-size="11.6" font-weight="700" fill="#1f4e79" font-family="PingFang SC, Microsoft YaHei, sans-serif">家庭与总需求侧</text>
+        <text x="45" y="139" font-size="10.8" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">CES 弹性 θ=4；工资 W/P=ωC</text>
+
+        <rect x="35" y="164" width="188" height="54" rx="7" fill="#f9ecea" stroke="#e9c4be"/>
+        <text x="45" y="183" font-size="11.6" font-weight="700" fill="#9b3428" font-family="PingFang SC, Microsoft YaHei, sans-serif">迂回生产与菜单成本</text>
+        <text x="45" y="201" font-size="10.8" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">中间品 70%；AR(1) 冲击；$2,117</text>
+
+        <rect x="35" y="228" width="188" height="54" rx="7" fill="#f2eef9" stroke="#d5c6ec"/>
+        <text x="45" y="247" font-size="11.6" font-weight="700" fill="#644196" font-family="PingFang SC, Microsoft YaHei, sans-serif">长短期通胀数据生成过程</text>
+        <text x="45" y="265" font-size="10.8" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">持久趋势 z (ρ=0.99) + 噪声 η</text>
+
+        <rect x="35" y="292" width="188" height="44" rx="7" fill="#f5f3ee" stroke="#dcd6c9"/>
+        <text x="129" y="311" text-anchor="middle" font-size="11" font-weight="700" fill="#1b2230" font-family="PingFang SC, Microsoft YaHei, sans-serif">各分支 100% 物理同构</text>
+        <text x="129" y="327" text-anchor="middle" font-size="10.2" fill="#5e687a" font-family="PingFang SC, Microsoft YaHei, sans-serif">仅低通胀静态锚定，零动态拟合</text>
+      </g>
+
+      <!-- Arrow 1 -> 2 -->
+      <line x1="236" y1="202" x2="270" y2="202" stroke="#1f4e79" stroke-width="2.2" marker-end="url(#arr-navy)"/>
+      <text x="253" y="191" text-anchor="middle" font-size="10" fill="#1f4e79" font-weight="700" font-family="PingFang SC, Microsoft YaHei, sans-serif">状态</text>
+
+      <!-- BOX 2 -->
+      <g filter="url(#soft-shadow)">
+        <rect x="276" y="54" width="336" height="296" rx="11" fill="#ffffff" stroke="#9b3428" stroke-width="2"/>
+        <rect x="276" y="54" width="336" height="36" rx="11" fill="#9b3428"/>
+        <rect x="276" y="76" width="336" height="14" fill="#9b3428"/>
+        <text x="444" y="77" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff" font-family="PingFang SC, Microsoft YaHei, sans-serif">② 核心创新：微观定价决策算子受控替换箱</text>
+
+        <rect x="292" y="102" width="304" height="92" rx="8" fill="#f7f9fc" stroke="#b9cde2" stroke-width="1.4"/>
+        <text x="304" y="122" font-size="11.8" font-weight="700" fill="#1f4e79" font-family="PingFang SC, Microsoft YaHei, sans-serif">对照轨道 A：传统数学优化求解器（贝尔曼方程）</text>
+        <rect x="304" y="132" width="88" height="48" rx="6" fill="#ffffff" stroke="#9ec0e6"/>
+        <text x="348" y="152" text-anchor="middle" font-size="11" font-weight="700" fill="#1b2230" font-family="PingFang SC, Microsoft YaHei, sans-serif">理性预期</text>
+        <text x="348" y="169" text-anchor="middle" font-size="9.8" fill="#5e687a" font-family="PingFang SC, Microsoft YaHei, sans-serif">卡尔曼 + 4D DP</text>
+
+        <rect x="400" y="132" width="88" height="48" rx="6" fill="#ffffff" stroke="#e5b1a8"/>
+        <text x="444" y="152" text-anchor="middle" font-size="11" font-weight="700" fill="#9b3428" font-family="PingFang SC, Microsoft YaHei, sans-serif">诊断预期</text>
+        <text x="444" y="169" text-anchor="middle" font-size="9.8" fill="#5e687a" font-family="PingFang SC, Microsoft YaHei, sans-serif">外推 θ_diag</text>
+
+        <rect x="496" y="132" width="88" height="48" rx="6" fill="#ffffff" stroke="#98cfc2"/>
+        <text x="540" y="152" text-anchor="middle" font-size="11" font-weight="700" fill="#1c6b5e" font-family="PingFang SC, Microsoft YaHei, sans-serif">认知贴现</text>
+        <text x="540" y="169" text-anchor="middle" font-size="9.8" fill="#5e687a" font-family="PingFang SC, Microsoft YaHei, sans-serif">衰减 m_cog</text>
+
+        <line x1="296" y1="210" x2="412" y2="210" stroke="#d5cec0" stroke-dasharray="4 3"/>
+        <rect x="418" y="200" width="52" height="20" rx="10" fill="#9b3428"/>
+        <text x="444" y="214" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff" font-family="PingFang SC, Microsoft YaHei, sans-serif">替换</text>
+        <line x1="476" y1="210" x2="592" y2="210" stroke="#d5cec0" stroke-dasharray="4 3"/>
+
+        <rect x="292" y="226" width="304" height="110" rx="8" fill="#fdf6f4" stroke="#d99a91" stroke-width="1.6"/>
+        <text x="304" y="246" font-size="11.8" font-weight="700" fill="#9b3428" font-family="PingFang SC, Microsoft YaHei, sans-serif">实验轨道 B：冻结大语言模型合成企业经理</text>
+
+        <rect x="304" y="256" width="132" height="68" rx="6" fill="#ffffff" stroke="#e4c29a"/>
+        <text x="370" y="274" text-anchor="middle" font-size="11" font-weight="700" fill="#965d14" font-family="PingFang SC, Microsoft YaHei, sans-serif">SNPP 协议转译层</text>
+        <text x="370" y="291" text-anchor="middle" font-size="9.8" fill="#4c566a" font-family="PingFang SC, Microsoft YaHei, sans-serif">无量纲模型 → $100k 简报</text>
+        <text x="370" y="307" text-anchor="middle" font-size="9.8" fill="#4c566a" font-family="PingFang SC, Microsoft YaHei, sans-serif">零公式 / 零黑话 / 自由报价</text>
+
+        <line x1="436" y1="290" x2="454" y2="290" stroke="#9b3428" stroke-width="1.8" marker-end="url(#arr-crimson)"/>
+
+        <rect x="458" y="256" width="126" height="68" rx="6" fill="#ffffff" stroke="#9b3428"/>
+        <text x="521" y="274" text-anchor="middle" font-size="11" font-weight="700" fill="#9b3428" font-family="PingFang SC, Microsoft YaHei, sans-serif">前沿冻结 LLM</text>
+        <text x="521" y="291" text-anchor="middle" font-size="9.8" fill="#4c566a" font-family="PingFang SC, Microsoft YaHei, sans-serif">自主预期 + 调价决策</text>
+        <text x="521" y="307" text-anchor="middle" font-size="9.8" fill="#4c566a" font-family="PingFang SC, Microsoft YaHei, sans-serif">多厂商家族交叉验证</text>
+      </g>
+
+      <!-- Arrow 2 -> 3 -->
+      <line x1="612" y1="202" x2="646" y2="202" stroke="#1c6b5e" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+      <text x="629" y="191" text-anchor="middle" font-size="10" fill="#1c6b5e" font-weight="700" font-family="PingFang SC, Microsoft YaHei, sans-serif">策略</text>
+
+      <!-- BOX 3 -->
+      <g filter="url(#soft-shadow)">
+        <rect x="652" y="54" width="188" height="296" rx="11" fill="#ffffff" stroke="#1c6b5e" stroke-width="1.8"/>
+        <rect x="652" y="54" width="188" height="36" rx="11" fill="#1c6b5e"/>
+        <rect x="652" y="76" width="188" height="14" fill="#1c6b5e"/>
+        <text x="746" y="77" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff" font-family="PingFang SC, Microsoft YaHei, sans-serif">③ 一般均衡闭合引擎</text>
+
+        <rect x="665" y="102" width="162" height="68" rx="7" fill="#e7f4f1" stroke="#a6d5ca"/>
+        <text x="746" y="121" text-anchor="middle" font-size="11.4" font-weight="700" fill="#1c6b5e" font-family="PingFang SC, Microsoft YaHei, sans-serif">逐期市场出清求根</text>
+        <text x="746" y="139" text-anchor="middle" font-size="10.4" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">CES 聚合 Φ(P_t)=0</text>
+        <text x="746" y="156" text-anchor="middle" font-size="10.4" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">内生决定总通胀 π_t</text>
+
+        <rect x="665" y="182" width="162" height="72" rx="7" fill="#f7f9fc" stroke="#c3d9ec"/>
+        <text x="746" y="201" text-anchor="middle" font-size="11.4" font-weight="700" fill="#1f4e79" font-family="PingFang SC, Microsoft YaHei, sans-serif">双引擎互补验证</text>
+        <text x="746" y="219" text-anchor="middle" font-size="10.2" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">• 网格策略 + Young 分布</text>
+        <text x="746" y="236" text-anchor="middle" font-size="10.2" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">• 在线多主体滚转仿真</text>
+
+        <rect x="665" y="266" width="162" height="70" rx="7" fill="#fbf4e6" stroke="#e5c896"/>
+        <text x="746" y="285" text-anchor="middle" font-size="11.4" font-weight="700" fill="#965d14" font-family="PingFang SC, Microsoft YaHei, sans-serif">双通道机制拆解</text>
+        <text x="746" y="303" text-anchor="middle" font-size="10.2" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">固定预期考定价 (模式 A)</text>
+        <text x="746" y="321" text-anchor="middle" font-size="10.2" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">自主预期+定价 (模式 B)</text>
+      </g>
+
+      <!-- Arrow 3 -> 4 -->
+      <line x1="840" y1="202" x2="868" y2="202" stroke="#4c566a" stroke-width="2.2" marker-end="url(#arr-slate)"/>
+
+      <!-- BOX 4 -->
+      <g filter="url(#soft-shadow)">
+        <rect x="874" y="54" width="164" height="296" rx="11" fill="#ffffff" stroke="#4c566a" stroke-width="1.8"/>
+        <rect x="874" y="54" width="164" height="36" rx="11" fill="#2b374b"/>
+        <rect x="874" y="76" width="164" height="14" fill="#2b374b"/>
+        <text x="956" y="77" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff" font-family="PingFang SC, Microsoft YaHei, sans-serif">④ 样本外五大检验</text>
+
+        <rect x="886" y="102" width="140" height="41" rx="6" fill="#f5f3ee" stroke="#dcd6c9"/>
+        <text x="956" y="119" text-anchor="middle" font-size="11" font-weight="700" fill="#1b2230" font-family="PingFang SC, Microsoft YaHei, sans-serif">1. 微观调价分布</text>
+        <text x="956" y="135" text-anchor="middle" font-size="9.6" fill="#5e687a" font-family="PingFang SC, Microsoft YaHei, sans-serif">频率 / 幅度 / 涨价占比 / 峰度</text>
+
+        <rect x="886" y="150" width="140" height="41" rx="6" fill="#ebf2f8" stroke="#c3d9ec"/>
+        <text x="956" y="167" text-anchor="middle" font-size="11" font-weight="700" fill="#1f4e79" font-family="PingFang SC, Microsoft YaHei, sans-serif">2. 宏观货币非中性</text>
+        <text x="956" y="183" text-anchor="middle" font-size="9.6" fill="#5e687a" font-family="PingFang SC, Microsoft YaHei, sans-serif">产出方差 / 36月 CIR / 半衰期</text>
+
+        <rect x="886" y="198" width="140" height="41" rx="6" fill="#f2eef9" stroke="#d5c6ec"/>
+        <text x="956" y="215" text-anchor="middle" font-size="11" font-weight="700" fill="#644196" font-family="PingFang SC, Microsoft YaHei, sans-serif">3. 通胀预期异象</text>
+        <text x="956" y="231" text-anchor="middle" font-size="9.6" fill="#5e687a" font-family="PingFang SC, Microsoft YaHei, sans-serif">CG 群体 / BGMS 个体 / RCT</text>
+
+        <rect x="886" y="246" width="140" height="41" rx="6" fill="#f9ecea" stroke="#e9c4be"/>
+        <text x="956" y="263" text-anchor="middle" font-size="11" font-weight="700" fill="#9b3428" font-family="PingFang SC, Microsoft YaHei, sans-serif">4. 非对称与前瞻</text>
+        <text x="956" y="279" text-anchor="middle" font-size="9.6" fill="#5e687a" font-family="PingFang SC, Microsoft YaHei, sans-serif">±5%/±10% 传导 / 提前 3 月</text>
+
+        <rect x="886" y="294" width="140" height="42" rx="6" fill="#e7f4f1" stroke="#a6d5ca"/>
+        <text x="956" y="311" text-anchor="middle" font-size="11" font-weight="700" fill="#1c6b5e" font-family="PingFang SC, Microsoft YaHei, sans-serif">5. 政策反事实评估</text>
+        <text x="956" y="327" text-anchor="middle" font-size="9.6" fill="#5e687a" font-family="PingFang SC, Microsoft YaHei, sans-serif">反通胀快慢 / 关税分期实施</text>
+      </g>
+
+      <!-- Bottom General Equilibrium Feedback Loop -->
+      <path d="M 746 350 L 746 414 L 129 414 L 129 356" fill="none" stroke="#1c6b5e" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#arr-teal)"/>
+      <rect x="234" y="392" width="436" height="44" rx="22" fill="#e7f4f1" stroke="#1c6b5e" stroke-width="1.4"/>
+      <text x="452" y="411" text-anchor="middle" font-size="12" font-weight="700" fill="#1c6b5e" font-family="PingFang SC, Microsoft YaHei, sans-serif">一般均衡跨期动态反馈闭环（逐月滚动更新）</text>
+      <text x="452" y="428" text-anchor="middle" font-size="10.6" fill="#2c3545" font-family="PingFang SC, Microsoft YaHei, sans-serif">新总物价 P_t → 侵蚀未调价相对价 + 推高 70% 中间品成本 + 写入下月市场通胀历史</text>
+
+      <!-- Bottom Validation Safeguard Strip -->
+      <rect x="22" y="460" width="1016" height="62" rx="10" fill="#f2eee6" stroke="#d5cec0"/>
+      <text x="40" y="482" font-size="12" font-weight="700" fill="#1b2230" font-family="PingFang SC, Microsoft YaHei, sans-serif">方法论识别防线（系统回应 Nagel 2026 等质疑）：</text>
+      <text x="40" y="505" font-size="11.3" fill="#4c566a" font-family="PingFang SC, Microsoft YaHei, sans-serif">① 严禁向 LLM 传入卡尔曼后验或最优公式　② 配套同调价频率 RE 基准剥离频率混淆　③ 多厂商独立交叉验证 + 措辞改写顺序置换 + 非整百标度不变性审计</text>
+    </svg>
+    <div class="diagram-caption">
+      <strong>框架图说明：</strong>整套流程构成一条严格受控的计量与仿真闭环。左侧物理环境与右侧一般均衡出清引擎在理性预期、行为基准与大语言模型三条分支下保持 100% 物理同构，确保一切宏观产出乘数、微观分布特征与政策反事实差异均干净地归因于微观决策机制本身。
+    </div>
+  </div>
+
+  <div class="prose-col">
+    <h3>5.3 从微观单次决策到一般均衡宏观模拟的三大关键机制设计</h3>
+    <p>
+      <strong>一、双决策模式解耦“预期端偏离”与“定价端偏离”。</strong>面对同一宏观冲击，若大语言模型企业的调价表现异于理性预期基准，必须回答这究竟源自“通胀预期预测本身偏离了卡尔曼滤波”，还是源自“给定相同通胀预期下调价区间与重置幅度偏离了贝尔曼动态规划”。为此，系统设立两种互补接口：在<strong>条件定价模式（模式 A）</strong>中，简报给定统一的未来 12 个月通胀假设，专门测绘给定预期下的纯定价策略函数；在<strong>完整决策模式（模式 B）</strong>中，简报只呈报近期市场物价历史，由大语言模型同步输出未来 12 个月通胀点预测、7 档概率分布和当月定价选择。两模式交叉比对，即可把预期偏差与定价偏差定量拆开。
+    </p>
+    <p>
+      <strong>二、双引擎一般均衡闭合兼顾长期无噪精度与短期实时交互。</strong>测算长期稳态分布与货币冲击 36 个月脉冲响应时，先在覆盖相对价格、自身成本、市场景气度与通胀预期的高密度网格上提取策略曲面，接入第 4 章的逐期一维市场出清与非随机分布演化核，实现零抽样噪声的严格均衡闭合。面对通胀飙升、提前公告成本冲击、分期关税与反通胀降温等中短期具体事件，再同步开展全真在线多主体滚动模拟，让企业群实时读取上一期一般均衡出清生成的历史通胀，实现网格策略引擎与在线实时互动的双重核验。
+    </p>
+    <p>
+      <strong>三、严格零动态拟合与多维识别防线。</strong>无论直接采用统一现实菜单成本比较，还是效仿 Coppola &amp; Schaab (2026) 用两类管理者风格构成异质企业一般均衡，校准阶段<strong>最多只对齐低通胀稳态的静态月度调价频率</strong>，绝不触碰任何预期回归斜率、成本非对称比或产出脉冲响应。同时，全面配齐同调价频率的理性预期参照以剥离调价快慢混淆，并落实去历史日期、去学术标签、多厂商模型家族交叉验证、措辞改写重排与非整百名义标度缩放审计。
+    </p>
+  </div>
+</section>
+
+<!-- ==================== CHAPTER 6 ==================== -->
+<section class="chapter" id="ch6">
+  <div class="chapter-header">
+    <span class="chapter-badge">CHAPTER 06</span>
+    <h2>SNPP 通用提示词设计标准与贝尔曼方程同色对照</h2>
+  </div>
+  <div class="chapter-question">
+    <strong>本章核心问题：</strong>如何把一个抽象的动态规划贝尔曼方程无损地转化为现实企业经理的日常决策语境？本文提出一套具有高度普适性的方法论规范——<strong>SNPP（Structured Natural-Language Prompt Protocol，结构化自然语言提示协议）</strong>，并在下方通过八色语义色标，将左侧贝尔曼方程（附全量变量释义）与右侧自然语言提示词逐项精确对照。
+  </div>
+
+  <div class="prose-col" id="ch6-snpp">
+    <h3>6.1 SNPP 九条通用设计标准（普适方法论规范）</h3>
+    <p>
+      在以大语言模型替代结构经济模型决策者的研究中，提示词本质上是连接数学经济环境与人类自然语言认知的测量仪器。如果提示词设计不当，要么会因写入教科书公式而把语言模型诱导向机械代数解题，要么会因语用暗示、粗糙离散选项或货币整百锚定引入严重的测量失真。以下九条 SNPP 标准立足于微观经济理论、心理测量学、语用学与一般均衡数值分析，适用于一切将动态经济模型转化为自然语言决策任务的通用研究场景。
+    </p>
+  </div>
+
+  <div class="snpp-grid">
+    <div class="snpp-card">
+      <div class="snpp-head"><span class="snpp-code">标准 01</span><div class="snpp-name">信息完全等价与跨模型零特调</div></div>
+      <div class="snpp-en">Information Equivalence &amp; Cross-Model Invariance</div>
+      <div class="snpp-body">
+        经济环境中的预算约束、需求规律、成本构成、随机分布与行动规则，必须向人类或大语言模型决策者 100% 无损传达，确保其与理论求解器拥有严格对称的客观信息集。同时，所有参与对照的独立模型家族必须接收逐字一致的提示词，绝不针对某一特定模型单独修辞或微调，以守住受控实验的内部效度。
+      </div>
+      <div class="snpp-op"><strong>通用落地准则：</strong>先编制数学要素与自然语言逐项核对清册确认零遗漏，再将文本冻结为跨模型只读模板。</div>
+    </div>
+
+    <div class="snpp-card">
+      <div class="snpp-head"><span class="snpp-code">标准 02</span><div class="snpp-name">剥离求解器专属要素</div></div>
+      <div class="snpp-en">Strip the Solver</div>
+      <div class="snpp-body">
+        提示词只负责描述客观外部经济世界如何运行，严禁写入属于理性预期求解器内部的数学构造——包括效用函数形式、主观时间贴现因子、静态或动态一阶最优条件（如最优加成公式）、贝叶斯滤波后验或信噪比系数。跨期权衡与信念更新应由决策者自身认知机制内生生成，而非照抄公式。
+      </div>
+      <div class="snpp-op"><strong>通用落地准则：</strong>用“长期持续经营、逐期均可重新评估”传达跨期性质，彻底删去贴现率、最优价公式与滤波权重。</div>
+    </div>
+
+    <div class="snpp-card">
+      <div class="snpp-head"><span class="snpp-code">标准 03</span><div class="snpp-name">角色原生语域与连续动作空间优先</div></div>
+      <div class="snpp-en">Role-Native Framing &amp; Continuous Action Space</div>
+      <div class="snpp-body">
+        将系统提示词写为决策者的长期经营底账与行业常识，将用户提示词组织为现实工作中真正递送到桌面的业务简报，以日常时间表达取代数学下标。输出端优先采用现实中的连续名义金额，避免强迫模型在粗粒度百分比或离散菜单中勾选——离散选项不仅产生数值量化误差，还会在心理学上诱发百分比数字直接匹配与预设行动暗示。
+      </div>
+      <div class="snpp-op"><strong>通用落地准则：</strong>优先让主体自由输入连续金额；若特定任务确需离散档位，须先通过纯理论无损收敛曲线验证误差可控。</div>
+    </div>
+
+    <div class="snpp-card">
+      <div class="snpp-head"><span class="snpp-code">标准 04</span><div class="snpp-name">非线性函数经验查表化</div></div>
+      <div class="snpp-en">Tabularization of Nonlinear Mappings</div>
+      <div class="snpp-body">
+        结构经济模型常含幂函数、对数函数或分段非线性关系（如常替代弹性需求、累进税率、凸调整成本）。直接抛出抽象弹性参数或代数表达式会迫使语言模型耗费算力做幂次心算，偏离真实商业思维。将其改写为 5 至 7 个具象的价格—数量或金额对照档位表，既精确保留局部斜率与全局曲率，又贴合现实管理者查表核算的直觉习惯。
+      </div>
+      <div class="snpp-op"><strong>通用落地准则：</strong>对照表须覆盖常态中心与左右尾部极端区间，并明确交代宏观景气度对基准数量的等比例平移规则。</div>
+    </div>
+
+    <div class="snpp-card">
+      <div class="snpp-head"><span class="snpp-code">标准 05</span><div class="snpp-name">随机过程去计量化</div></div>
+      <div class="snpp-en">De-Econometricization of Stochastic Processes</div>
+      <div class="snpp-body">
+        禁用计量经济学与状态空间专业黑话（如 AR(1)、白噪声、持久与暂时新息、自回归系数、方差分解等）。所有随机演化过程均应无损换算为现实决策者可直观感知的多时间尺度经验分位数：包括单期典型起伏范围（约三分之二与十九分之二十/95% 区间）、偏差经数月后的自然消退节奏，以及年度与跨年代的长期变动幅度。
+      </div>
+      <div class="snpp-op"><strong>通用落地准则：</strong>将全部均值、标准差与持续性参数精确映射为单月起伏区间、多月衰减比例及长期区间，并消除反转歧义。</div>
+    </div>
+
+    <div class="snpp-card">
+      <div class="snpp-head"><span class="snpp-code">标准 06</span><div class="snpp-name">零学术标签与零预计算提示</div></div>
+      <div class="snpp-en">Zero Academic Labels &amp; Zero Pre-Computed Cues</div>
+      <div class="snpp-body">
+        彻底清除可能激活预训练论文记忆的命名概念与历史事件标签（如菜单成本、价格侵蚀、泰勒规则、诊断预期、滞胀危机、贸易战等），防范模型靠检索既有文献结论作答。同时，不在当期简报中替主体预先计算“当前价低于理论最优价 X%”这类隐含引导的衍生指标，只呈报最原始中性的经营事实。
+      </div>
+      <div class="snpp-op"><strong>通用落地准则：</strong>以“一次性改价落地费用”等日常用语替换专业术语，当期简报只列挂牌价、同行均价、成本、客流四项原生数字。</div>
+    </div>
+
+    <div class="snpp-card">
+      <div class="snpp-head"><span class="snpp-code">标准 07</span><div class="snpp-name">消除格赖斯语用聚光灯效应</div></div>
+      <div class="snpp-en">Elimination of Gricean Experimenter-Demand Spotlights</div>
+      <div class="snpp-body">
+        依据语言学格赖斯关联准则，若提示词使用醒目标题或特别强调语（如“本月特别条件：请严格按以下通胀假设执行”）单独突出某个外生条件化变量，受试主体极易将其理解为“出题人在暗示必须针对这一条件立刻行动”，从而触发心理学中的实验者需求效应，严重扭曲条件策略函数的测量精度。
+      </div>
+      <div class="snpp-op"><strong>通用落地准则：</strong>一切外生条件假设与未来预告均须以平等、平实的语气作为常规简报条目自然嵌入正文，严禁单设聚光灯标题。</div>
+    </div>
+
+    <div class="snpp-card">
+      <div class="snpp-head"><span class="snpp-code">标准 08</span><div class="snpp-name">有效认知预算对齐与上线前客观审计</div></div>
+      <div class="snpp-en">Effective Reasoning-Budget Alignment &amp; Pre-Deployment Audit</div>
+      <div class="snpp-body">
+        不同模型厂商的推理档位命名并不对应相同的实际推理深度；过度拉长的链式推理不仅放大结果方差，还容易把人类角色重新拽回手算动态规划的解题模式。跨模型对照应依据实际推理计算量级进行对齐，并在大规模正式模拟前执行标准化三步上线审计，确保语义零泄露与规则理解零偏差。
+      </div>
+      <div class="snpp-op"><strong>通用落地准则：</strong>① 术语与泄露自动扫描清零；② 全量无损留存推理链并核验无求解器退化；③ 通过客观数值理解测验确认 100% 读准规则。</div>
+    </div>
+
+    <div class="snpp-card">
+      <div class="snpp-head"><span class="snpp-code">标准 09</span><div class="snpp-name">名义标度不变性与整数心理屏障剥离</div></div>
+      <div class="snpp-en">Numeraire Scale-Invariance &amp; Left-Digit Barrier Audit</div>
+      <div class="snpp-body">
+        将无量纲经济模型映射为真实货币标度时，基准金额若恰好落在整百关口（如市场均价 $100.00），现实商业中广泛存在的“左位数字整数心理屏障”或整五整十焦点吸附可能叠加在纯经济机制之上。通用协议要求常规配套非整百等比缩放标度对照，借以清晰区分真实的相对价格竞品锚定与单纯的名义数字心理效应。
+      </div>
+      <div class="snpp-op"><strong>通用落地准则：</strong>除常规基准标度外，将所有名义价格、成本与改价费用按同一非整数比例等比缩放（如 0.834×），系统报告标度不变性边界。</div>
+    </div>
+  </div>
+
+  <!-- Color-coded Bellman vs Prompt side-by-side comparison (Row-by-Row Strict Alignment) -->
+  <div class="prose-col" id="ch6-compare">
+    <h3>6.2 贝尔曼方程（左）与自然语言提示词（右）同色精确对照</h3>
+    <p>
+      下方先以八色语义徽章展示完整的 4 维一般均衡贝尔曼主方程及全部变量释义，随后以<strong>严格逐行并排对照</strong>呈现八大核心构件：每一行的左侧是数学方程、参数换算与转译逻辑，右侧是完全对应的自然语言商业提示词段落，<strong>同色区块永远水平对齐、绝不上下错位</strong>。点击粘性图例栏中的任意色标、主方程色块、变量条目或任意对照行，均可跨区高亮联动；右上角按钮支持随时在“中文逐句对照”“中英双语并行”“英文逐字原稿”三种阅读视图之间切换。
+    </p>
+  </div>
+
+  <div class="compare-scope" id="compareScope">
+    <div class="mapping-toolbar">
+      <div class="toolbar-top">
+        <div class="toolbar-title">八色语义联动控制栏（点击任意色标聚焦对应模块，再次点击恢复全显）</div>
+        <div class="lang-switch" role="group" aria-label="提示词语言视图切换">
+          <button type="button" class="lang-btn active" data-lang="zh">中文逐句对照</button>
+          <button type="button" class="lang-btn" data-lang="bi">中英双语并行</button>
+          <button type="button" class="lang-btn" data-lang="en">英文逐字原稿</button>
+        </div>
+      </div>
+      <div class="legend-bar">
+        <span class="legend-pill is-selected" data-sem="all">显示全部八组对应</span>
+        <span class="legend-pill" data-sem="c1"><span class="dot"></span>① 长期视野与逐月决策权</span>
+        <span class="legend-pill" data-sem="c3"><span class="dot"></span>③ 营收、CES 需求与市场景气</span>
+        <span class="legend-pill" data-sem="c4"><span class="dot"></span>④ 70% 中间品与 30% 工资</span>
+        <span class="legend-pill" data-sem="c5"><span class="dot"></span>⑤ 自家特质生产率 AR(1)</span>
+        <span class="legend-pill" data-sem="c2"><span class="dot"></span>② 调价开关与固定菜单成本</span>
+        <span class="legend-pill" data-sem="c6"><span class="dot"></span>⑥ 价格侵蚀与跨期转移</span>
+        <span class="legend-pill" data-sem="c7"><span class="dot"></span>⑦ 长短期通胀与不可观测趋势</span>
+        <span class="legend-pill" data-sem="c8"><span class="dot"></span>⑧ 当月状态输入与 JSON 输出</span>
+      </div>
+    </div>
+
+    <!-- Top Master Bellman Equation & 2-Column Variable Glossary -->
+    <div class="master-bellman-card">
+      <div class="master-bellman-title">
+        <span>核心 4 维一般均衡贝尔曼主方程与全量变量释义速查</span>
+        <span style="font-size:12px; font-weight:500; color:#5e687a;">所有彩色方程项均可点击，与下方八行逐一联动</span>
+      </div>
+      <div class="master-eq-stage">
+        <span class="chip chip-c1" data-sem-group="c1"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>V</mi></math></span>
+        <span class="chip chip-c8" data-sem-group="c8"><math xmlns="http://www.w3.org/1998/Math/MathML"><mo stretchy="false">(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msubsup><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi><mo>−</mo></msubsup><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo>,</mo><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub><mo stretchy="false">)</mo></math></span>
+        <math xmlns="http://www.w3.org/1998/Math/MathML"><mo>=</mo></math>
+        <span class="chip chip-c2" data-sem-group="c2"><math xmlns="http://www.w3.org/1998/Math/MathML"><munder><mi>max</mi><mrow><msub><mi>d</mi><mi>t</mi></msub><mo>∈</mo><mo stretchy="false">{</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false">}</mo><mo>,</mo><mspace width="0.2em"/><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub></mrow></munder></math></span>
+        <math xmlns="http://www.w3.org/1998/Math/MathML"><mo stretchy="false">{</mo></math>
+        <span class="chip chip-c3" data-sem-group="c3"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>Y</mi><mi>t</mi></msub><mo stretchy="false">(</mo><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">)</mo><msup><mi>e</mi><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>θ</mi><mo stretchy="false">)</mo><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub></mrow></msup></math></span>
+        <math xmlns="http://www.w3.org/1998/Math/MathML"><mo>−</mo></math>
+        <span class="chip chip-c4" data-sem-group="c4"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>Y</mi><mi>t</mi></msub><mo stretchy="false">(</mo><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mi>m</mi><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">)</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>θ</mi><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub></mrow></msup></math></span>
+        <math xmlns="http://www.w3.org/1998/Math/MathML"><mo>−</mo></math>
+        <span class="chip chip-c2" data-sem-group="c2"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>Ψ</mi><mo stretchy="false">(</mo><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>·</mo><msub><mi>d</mi><mi>t</mi></msub></math></span>
+        <br/>
+        <math xmlns="http://www.w3.org/1998/Math/MathML"><mo>+</mo></math>
+        <span class="chip chip-c1" data-sem-group="c1"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>E</mi><mi>t</mi></msub><mo stretchy="false">[</mo><msubsup><mi>D</mi><mrow><mi>t</mi><mo>,</mo><mi>t</mi><mo>+</mo><mn>1</mn></mrow><mi>R</mi></msubsup><mi>V</mi></math></span>
+        <math xmlns="http://www.w3.org/1998/Math/MathML"><mo stretchy="false">(</mo></math><span class="chip chip-c5" data-sem-group="c5"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>a</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></math></span><math xmlns="http://www.w3.org/1998/Math/MathML"><mo>,</mo></math>
+        <span class="chip chip-c6" data-sem-group="c6"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub><mo>−</mo><msub><mi>π</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></math></span><math xmlns="http://www.w3.org/1998/Math/MathML"><mo>,</mo></math>
+        <span class="chip chip-c6" data-sem-group="c6"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>π</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></math></span><math xmlns="http://www.w3.org/1998/Math/MathML"><mo>,</mo></math>
+        <span class="chip chip-c7" data-sem-group="c7"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>z</mi><mo>^</mo></mover><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></math></span><math xmlns="http://www.w3.org/1998/Math/MathML"><mo stretchy="false">)</mo></math>
+        <span class="chip chip-c1" data-sem-group="c1"><math xmlns="http://www.w3.org/1998/Math/MathML"><mo stretchy="false">]</mo></math></span>
+        <math xmlns="http://www.w3.org/1998/Math/MathML"><mo stretchy="false">}</mo></math>
+      </div>
+
+      <div class="var-grid-2">
+        <div class="var-item" data-sem-group="c1"><span class="var-dot" style="background:var(--c1);"></span><span class="var-sym-inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>V</mi><mo>,</mo><mspace width="0.2em"/><msubsup><mi>D</mi><mrow><mi>t</mi><mo>,</mo><mi>t</mi><mo>+</mo><mn>1</mn></mrow><mi>R</mi></msubsup></math></span><span>企业永续经营总价值函数与跨期实际随机贴现因子（长期视野与逐月等待期权）。</span></div>
+        <div class="var-item" data-sem-group="c8"><span class="var-dot" style="background:var(--c8);"></span><span class="var-sym-inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msubsup><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi><mo>−</mo></msubsup></math></span><span>本月初改价前对数相对价 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>log</mi><mo stretchy="false">(</mo><msub><mi>p</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>/</mo><msub><mi>P</mi><mi>t</mi></msub><mo stretchy="false">)</mo></math>（当前标价相对同行均价 $100 的偏离）。</span></div>
+        <div class="var-item" data-sem-group="c5 c8"><span class="var-dot" style="background:var(--c5);"></span><span class="var-sym-inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><mspace width="0.2em"/><msub><mi>ρ</mi><mi>a</mi></msub><mo>,</mo><mspace width="0.2em"/><msub><mi>σ</mi><mi>ε</mi></msub></math></span><span>企业自身对数特质生产率（越高成本越低），按 AR(1) 过程波动（<math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>ρ</mi><mi>a</mi></msub><mo>=</mo><mn>0.70</mn><mo>,</mo><msub><mi>σ</mi><mi>ε</mi></msub><mo>=</mo><mn>0.0415</mn></math>）。</span></div>
+        <div class="var-item" data-sem-group="c3 c8"><span class="var-dot" style="background:var(--c3);"></span><span class="var-sym-inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>c</mi><mi>t</mi></msub><mo>,</mo><mspace width="0.2em"/><msub><mi>Y</mi><mi>t</mi></msub><mo>,</mo><mspace width="0.2em"/><mi>θ</mi></math></span><span>全社会真实消费景气度、复合总需求规模与 CES 替代弹性（<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>θ</mi><mo>=</mo><mn>4</mn></math> 展开为 7 档销量表）。</span></div>
+        <div class="var-item" data-sem-group="c4"><span class="var-dot" style="background:var(--c4);"></span><span class="var-sym-inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>m</mi><msub><mi>c</mi><mi>t</mi></msub><mo>,</mo><mspace width="0.2em"/><msub><mi>s</mi><mi>m</mi></msub></math></span><span>实际单位边际成本（常态 $75）与 70% 迂回中间品份额（70% 随市场物价、30% 工资随景气度）。</span></div>
+        <div class="var-item" data-sem-group="c2"><span class="var-dot" style="background:var(--c2);"></span><span class="var-sym-inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>d</mi><mi>t</mi></msub><mo>,</mo><mspace width="0.2em"/><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub><mo>,</mo><mspace width="0.2em"/><mi>Ψ</mi></math></span><span>调价开关（0 不调 / 1 改价）、连续新美元报价与一次性固定菜单成本（$2,117）。</span></div>
+        <div class="var-item" data-sem-group="c6"><span class="var-dot" style="background:var(--c6);"></span><span class="var-sym-inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>π</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>,</mo><mspace width="0.2em"/><msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></math></span><span>下月全社会总通胀（侵蚀未调价相对价 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub><mo>−</mo><msub><mi>π</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></math>）与下月通胀前名义需求压力。</span></div>
+        <div class="var-item" data-sem-group="c7"><span class="var-dot" style="background:var(--c7);"></span><span class="var-sym-inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>z</mi><mi>t</mi></msub><mo>,</mo><mspace width="0.2em"/><msub><mi>η</mi><mi>t</mi></msub><mo>,</mo><mspace width="0.2em"/><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub></math></span><span>不可观测持久通胀趋势、单月暂时噪声与主观趋势信念（LLM 侧严禁传入卡尔曼后验）。</span></div>
+      </div>
+    </div>
+
+    <!-- Column headers -->
+    <div class="paired-header">
+      <div class="pane-header left-pane">
+        <span>左栏：贝尔曼方程构件与数学释义</span>
+        <span class="sub">逐行对齐右侧自然语言</span>
+      </div>
+      <div class="pane-header right-pane">
+        <span>右栏：SNPP 自然语言商业提示词</span>
+        <span class="sub">完全同色、逐段精确映射</span>
+      </div>
+    </div>
+
+    <!-- 8 Row-by-Row Paired Alignment Rows -->
+    <div class="paired-container prompt-mode-zh" id="pairedContainer">
+      <div class="paired-divider">第一部分：System Prompt（长期经营底账与行业常识）—— 第 ① 至 ⑦ 组对应</div>
+
+      <!-- ROW 1 (c1) -->
+      <div class="paired-row" data-sem-group="c1">
+        <div class="sem-block sem-c1">
+          <div class="sem-tag">① 长期视野、跨期延续价值与逐月决策权</div>
+          <div>
+            <strong>数学表达：</strong>价值函数 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>V</mi><mo stretchy="false">(</mo><mo>·</mo><mo stretchy="false">)</mo></math> 在离散无限月度 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>t</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mo>…</mo></math> 上递归定义，包含当期利润与跨期延续价值 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>E</mi><mi>t</mi></msub><mo stretchy="false">[</mo><msubsup><mi>D</mi><mrow><mi>t</mi><mo>,</mo><mi>t</mi><mo>+</mo><mn>1</mn></mrow><mi>R</mi></msubsup><msub><mi>V</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="false">]</mo></math>。
+          </div>
+          <div style="margin-top:8px; font-size:13.3px;">
+            <strong>转译要点：</strong>明确告诉经理生意是长期持续经营的，且每个月月初都能重新审视定价、没有锁死一年的合同，从而完整保留跨期“等待期权”物理边界，同时严格遵守标准 02 不写入贴现因子数值 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>β</mi></math>。
+          </div>
+        </div>
+        <div class="sem-block sem-c1">
+          <div class="sem-tag">① 提示词落位：人类角色定位、长期视野与逐月审视权</div>
+          <div class="p-zh">
+            你正在实时模拟一位典型的美国企业主兼总经理的月度定价决策。每个月月初，你的财务和销售团队会发来一份简报，汇报我们当前的价格、成本和整体市场情况，由你拍板决定这个月是维持原价，还是花一笔固定费用调价。你的决定应当反映这位典型美国企业经理在现实中如何思考价格、成本、客户和物价上涨，所有判断均基于下面的经营情况。不要刻意去复现任何已有研究中的实证结论。你是一个真实的人类决策者，带有普通人所有的认知偏差和经验直觉。<br/><br/>
+            以下所有美元金额均按今天的 2024 年美元计算，以本月市场上同行平均售价（$100.00）作为参照。下面描述的客户需求、成本、调价费用和市场行情构成我们生意的全部背景，除非团队明确提示发生变动，否则这些规则不会改变。<br/><br/>
+            我们打算把这门生意长期做下去，你每个月都会重新审视一次定价。没有任何东西会把我们的价格锁死一年，所以你完全可以这个月先按兵不动，以后哪个月有需要再调。
+          </div>
+          <div class="p-en">
+            You are simulating the monthly pricing decisions of a typical US business owner and general manager in real time. At the start of each month, your finance and sales team sends you a brief update on where our price, costs, and the broader market stand, and you make the call on whether to hold our price or pay a fixed fee to change it. Your decisions should reflect how this typical US business manager would actually think about prices, costs, customers, and inflation in practice, given the business setup below. Do not try to reproduce a named empirical result. You are a human being with all the cognitive biases and heuristics that come with it.<br/><br/>
+            All dollar figures are in today's 2024 dollars, measured against what competitors are charging on average this month ($100.00). The customer demand, costs, price-change fee, and market conditions below make up the entire setup of our business, and none of these rules change unless your team flags an explicit update.<br/><br/>
+            We plan to run this business for the long haul, and you review our pricing every single month. Nothing locks our price in for a year, so you can always hold steady now and adjust in any future month if conditions call for it.
+          </div>
+        </div>
+      </div>
+
+      <!-- ROW 2 (c3) -->
+      <div class="paired-row" data-sem-group="c3">
+        <div class="sem-block sem-c3">
+          <div class="sem-tag">③ 当期营收、CES 需求曲线与市场总景气度</div>
+          <div>
+            <strong>数学表达：</strong>企业销量 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>y</mi><mi>t</mi></msub><mo>=</mo><msub><mi>Y</mi><mi>t</mi></msub><mo stretchy="false">(</mo><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">)</mo><msup><mi>e</mi><mrow><mo stretchy="false">−</mo><mi>θ</mi><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub></mrow></msup></math>（<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>θ</mi><mo>=</mo><mn>4</mn></math>），当期营收 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>Y</mi><mi>t</mi></msub><mo stretchy="false">(</mo><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">)</mo><msup><mi>e</mi><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>θ</mi><mo stretchy="false">)</mo><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub></mrow></msup></math>。
+          </div>
+          <div style="margin-top:8px; font-size:13.3px;">
+            <strong>转译要点：</strong>按 SNPP 标准 04 将幂函数精准展开为 $85–$115 七档经验销量表（如 <math xmlns="http://www.w3.org/1998/Math/MathML"><mn>1000</mn><mo>×</mo><msup><mn>0.85</mn><mrow><mo>−</mo><mn>4</mn></mrow></msup><mo>≈</mo><mn>1920</mn></math>、<math xmlns="http://www.w3.org/1998/Math/MathML"><mn>1000</mn><mo>×</mo><msup><mn>1.15</mn><mrow><mo>−</mo><mn>4</mn></mrow></msup><mo>≈</mo><mn>570</mn></math>），并用“全市场整体消费旺 2% 则销量同增 2%”准确刻画 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>Y</mi><mi>t</mi></msub><mo stretchy="false">(</mo><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">)</mo></math> 的等比例平移。
+          </div>
+        </div>
+        <div class="sem-block sem-c3">
+          <div class="sem-tag">③ 提示词落位：销售、7 档价量对照表与总需求平移</div>
+          <div class="p-zh">
+            <strong>【销售与客户需求】</strong><br/>
+            平常一个月，我们以每件 $100.00 的价格卖出大约 1,000 件货（月销售额 $100,000），单件成本 $75.00，月经营利润 $25,000。<br/>
+            客户对价格差异敏锐，只要我们的定价比市场上 $100.00 的同行均价便宜或贵，客户就会在我们和同行之间流动。按销售团队在正常月份看到的经验，我们在不同价位上每个月大概能卖出的数量如下：<br/>
+            • $85（比同行便宜 15%）：约 1,920 件　• $90（便宜 10%）：约 1,520 件<br/>
+            • $95（比同行便宜 5%）：约 1,230 件　• $100（与同行持平）：约 1,000 件<br/>
+            • $105（比同行贵 5%）：约 820 件　• $110（贵 10%）：约 680 件　• $115（贵 15%）：约 570 件<br/>
+            我们的销量也会跟着整个市场的生意忙闲一起起伏。如果全市场客户的整体消费比平常旺 2%，不论我们定什么价，销量大概都会多 2%；如果整体淡 2%，销量也会少 2%。
+          </div>
+          <div class="p-en">
+            <strong># Sales and customer demand</strong><br/>
+            In a typical month, we sell about 1,000 units at $100.00 each ($100,000 in monthly sales), at a unit cost of $75.00, leaving $25,000 in monthly operating profit.<br/>
+            Our customers compare prices closely and switch between us and competitors when we are cheaper or pricier than the $100.00 market average. Based on what sales sees in a normal month, our monthly volume at different price points runs roughly as follows:<br/>
+            - $85 (15% under): ~1,920 units | - $90 (10% under): ~1,520 units | - $95 (5% under): ~1,230 units | - $100 (market average): ~1,000 units | - $105 (5% over): ~820 units | - $110 (10% over): ~680 units | - $115 (15% over): ~570 units<br/>
+            Our volume also moves up and down with how busy the overall market is. If overall customer spending across the market is 2% busier than normal, we sell about 2% more units at whatever price we set; if it is 2% slower, we sell about 2% fewer.
+          </div>
+        </div>
+      </div>
+
+      <!-- ROW 3 (c4) -->
+      <div class="paired-row" data-sem-group="c4">
+        <div class="sem-block sem-c4">
+          <div class="sem-tag">④ 70% 迂回中间品与 30% 劳动工资成本结构</div>
+          <div>
+            <strong>数学表达：</strong><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>m</mi><msub><mi>c</mi><mi>t</mi></msub><mo>=</mo><mi>κ</mi><msup><mi>ω</mi><mrow><mn>1</mn><mo>−</mo><msub><mi>s</mi><mi>m</mi></msub></mrow></msup><msup><mi>e</mi><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>s</mi><mi>m</mi></msub><mo stretchy="false">)</mo><msub><mi>c</mi><mi>t</mi></msub><mo>−</mo><msub><mi>a</mi><mi>t</mi></msub></mrow></msup></math>，中间品份额 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn></math>，劳动份额 <math xmlns="http://www.w3.org/1998/Math/MathML"><mn>1</mn><mo>−</mo><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.30</mn></math>。
+          </div>
+          <div style="margin-top:8px; font-size:13.3px;">
+            <strong>转译要点：</strong>稳态下成本为 $75.00/件（不写 4/3 最优加成公式），明确拆分成两笔老板一眼看懂的经营支出：70% 是外购供应商账单（随全市场物价同速走），30% 是人工工资（随市场整体景气度同比例升降）。
+          </div>
+        </div>
+        <div class="sem-block sem-c4">
+          <div class="sem-tag">④ 提示词落位：供应商采购账单与人工工资构成</div>
+          <div class="p-zh">
+            <strong>【我们的成本结构 · 市场部分】</strong><br/>
+            正常情况下，我们生产并交付一件货的成本是 $75.00。有两件事会带动我们的单件成本变化：<br/>
+            1. 市场上的供应商报价与人工工资。我们单件成本里大约 70% 是向外部供应商采购的原料、零部件和服务，所以当整个市场物价上涨时，供应商给我们的账单基本跟着同速上涨。另外 30% 是员工工资，整个市场生意比平常旺时，工资跟着同比例走高；生意转淡时，工资也跟着同比例回落。
+          </div>
+          <div class="p-en">
+            <strong># Our cost structure (market component)</strong><br/>
+            In normal times, it costs us $75.00 to make and deliver each unit. Two things move our unit cost:<br/>
+            1. Vendor bills and payroll across the market. Roughly 70% of our unit cost goes to materials, parts, and services from outside vendors, so when prices across the market go up, our vendor bills rise at pretty much the same pace. The other 30% is payroll: when overall business across the market is stronger than normal, wages move up in step with it, and when business slows down, wages ease in step.
+          </div>
+        </div>
+      </div>
+
+      <!-- ROW 4 (c5) -->
+      <div class="paired-row" data-sem-group="c5">
+        <div class="sem-block sem-c5">
+          <div class="sem-tag">⑤ 企业自家特质生产率 AR(1) 随机转移过程</div>
+          <div>
+            <strong>数学表达：</strong><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>a</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>ρ</mi><mi>a</mi></msub><msub><mi>a</mi><mi>t</mi></msub><mo>+</mo><msub><mi>ε</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></math>，<math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>ρ</mi><mi>a</mi></msub><mo>=</mo><mn>0.70</mn></math>，<math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>σ</mi><mi>ε</mi></msub><mo>=</mo><mn>0.0415</mn></math>。
+          </div>
+          <div style="margin-top:8px; font-size:13.3px;">
+            <strong>转译要点：</strong>按 SNPP 标准 05 彻底去计量化：单月冲击 1σ ≈ 4%（2/3 概率）、2σ ≈ 8%（95% 概率）；自回归衰减 <math xmlns="http://www.w3.org/1998/Math/MathML"><msup><mn>0.70</mn><mn>1</mn></msup><mo>=</mo><mn>0.70</mn></math>（1 个月消退 30%）、<math xmlns="http://www.w3.org/1998/Math/MathML"><msup><mn>0.70</mn><mn>3</mn></msup><mo>≈</mo><mn>0.34</mn></math>（3 个月消退约 2/3）、<math xmlns="http://www.w3.org/1998/Math/MathML"><msup><mn>0.70</mn><mn>6</mn></msup><mo>≈</mo><mn>0.12</mn></math>（半年基本回位）；无条件标准差 5.8%（约 2/3 月份落在 ±6% 以内）。
+          </div>
+        </div>
+        <div class="sem-block sem-c5">
+          <div class="sem-tag">⑤ 提示词落位：自家厂里日常成本起伏与消退节奏</div>
+          <div class="p-zh">
+            <strong>【我们的成本结构 · 自家日常起伏】</strong><br/>
+            2. 我们自家厂里的日常起伏。每个月我们自己的运营环节和供应商报价都会冒出一些只影响我们一家的小意外，把单件成本推高或拉低的概率各占一半。差不多三分之二的月度小意外幅度不到 4%，约 95% 的月份不到 8%。当我们自家的成本意外偏高或偏低时，它不会一夜消失，也不会永远挂着：大概 30% 会在下个月消退，三个月后大约消掉三分之二，半年后基本回到 $75.00 附近。整体来看，大约三分之二的月份里，我们自家的成本都在正常水平的上下 6% 以内。
+          </div>
+          <div class="p-en">
+            <strong># Our cost structure (idiosyncratic component)</strong><br/>
+            2. Day-to-day ups and downs at our own shop. Every month brings random surprises in our own operations and vendor quotes that only hit us, just as likely to bump our unit cost up as down. About two-thirds of those monthly surprises are smaller than 4%, and 19 out of 20 are smaller than 8%. When our own cost runs unusually high or low, it does not vanish overnight, and it does not stick forever either: roughly 30% wears off by the next month, about two-thirds is gone after three months, and after six months we are mostly back near $75.00. Overall, in about two out of three months, our own cost sits within 6% of normal.
+          </div>
+        </div>
+      </div>
+
+      <!-- ROW 5 (c2) -->
+      <div class="paired-row" data-sem-group="c2">
+        <div class="sem-block sem-c2">
+          <div class="sem-tag">② 离散调价开关、自由定价与固定菜单成本</div>
+          <div>
+            <strong>数学表达：</strong>决策变量 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>d</mi><mi>t</mi></msub><mo>∈</mo><mo stretchy="false">{</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false">}</mo></math> 与连续新价格 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>p</mi><mi>t</mi></msub></math>，利润扣除项 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>Ψ</mi><mo stretchy="false">(</mo><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>·</mo><msub><mi>d</mi><mi>t</mi></msub></math>（稳态为 $2,117）。
+          </div>
+          <div style="margin-top:8px; font-size:13.3px;">
+            <strong>转译要点：</strong>严守标准 03 与 06，禁用“菜单成本”学术词，改为具体的目录重印、系统更新与通知客户一次性落地费 $2,117；废除离散百分比选项菜单，允许自由填写任意新美元标价。
+          </div>
+        </div>
+        <div class="sem-block sem-c2">
+          <div class="sem-tag">② 提示词落位：维持原价 $0、改价费 $2,117 与自由报价</div>
+          <div class="p-zh">
+            <strong>【调价需要付出什么与月度动作】</strong><br/>
+            只要你没拍板改价，我们的价目表每个月都保持同一个美元标价不变。<br/>
+            • 维持当前标价（<code>"adjust_price": 0</code>）：保持原价不变，费用 $0。<br/>
+            • 调整价格（<code>"adjust_price": 1</code>）：无论涨价还是降价、无论幅度大小，你可以自由定出任何你认为合理的新美元价格，当月产生 $2,117 的一次性落地费用，用来重印目录、更新账单和报价系统、通知客户以及管理层投入时间。
+          </div>
+          <div class="p-en">
+            <strong># What it takes to change our price &amp; monthly action</strong><br/>
+            Unless you sign off on a price change, our list price stays at the same dollar figure from month to month.<br/>
+            - Holding our current price (<code>"adjust_price": 0</code>) keeps the exact same list price and costs $0.<br/>
+            - Changing our price (<code>"adjust_price": 1</code>) by any amount (up or down, small or large) lets you set any new dollar price you think makes sense, and carries a one-time rollout cost of $2,117 that month to reprint catalogs, update billing and sales quotes, notify accounts, and cover management time.
+          </div>
+        </div>
+      </div>
+
+      <!-- ROW 6 (c6) -->
+      <div class="paired-row" data-sem-group="c6">
+        <div class="sem-block sem-c6">
+          <div class="sem-tag">⑥ 相对价格被动侵蚀与跨期状态转移</div>
+          <div>
+            <strong>数学表达：</strong><math xmlns="http://www.w3.org/1998/Math/MathML"><msubsup><mover><mi>p</mi><mo>~</mo></mover><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow><mo>−</mo></msubsup><mo>=</mo><msub><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi></msub><mo>−</mo><msub><mi>π</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></math>，<math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>c</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>π</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></math>。
+          </div>
+          <div style="margin-top:8px; font-size:13.3px;">
+            <strong>转译要点：</strong>用极直观的 0.3% 单月算例说明名义标价不动时，同行随通胀涨价会让自己下个月自动比同行便宜 0.3%，把对数相对价格的状态转移自然交代清楚。
+          </div>
+        </div>
+        <div class="sem-block sem-c6">
+          <div class="sem-tag">⑥ 提示词落位：不调价时的相对价格自然下滑</div>
+          <div class="p-zh">
+            <strong>【不调价时的相对价格自然下移】</strong><br/>
+            因为同行价格通常会跟着全社会通胀慢慢往上走，如果我们一直不动美元标价，实际上就会相对市场越变越便宜。举个例子，如果全市场物价一个月涨了 0.3% 而我们还停在 $100.00，下个月一开盘我们就比同行便宜了大约 0.3%。
+          </div>
+          <div class="p-en">
+            <strong># Relative price drift under market inflation</strong><br/>
+            Because competitors' prices tend to creep up with general inflation, leaving our dollar price untouched gradually puts us below the market. For example, if market prices climb 0.3% in a month and we hold at $100.00, we start the next month effectively 0.3% cheaper than competitors.
+          </div>
+        </div>
+      </div>
+
+      <!-- ROW 7 (c7) -->
+      <div class="paired-row" data-sem-group="c7">
+        <div class="sem-block sem-c7">
+          <div class="sem-tag">⑦ 长短期双成分通胀过程与不可观测趋势</div>
+          <div>
+            <strong>数学表达：</strong><math xmlns="http://www.w3.org/1998/Math/MathML"><mo>Δ</mo><mi>log</mi><msub><mi>S</mi><mi>t</mi></msub><mo>=</mo><msub><mi>z</mi><mi>t</mi></msub><mo>+</mo><msub><mi>η</mi><mi>t</mi></msub></math>，<math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>z</mi><mi>t</mi></msub><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>ρ</mi><mi>z</mi></msub><mo stretchy="false">)</mo><mi>μ</mi><mo>+</mo><msub><mi>ρ</mi><mi>z</mi></msub><msub><mi>z</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>u</mi><mi>t</mi></msub></math>（<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>μ</mi><mo>=</mo><mn>0.0028</mn><mo>,</mo><msub><mi>ρ</mi><mi>z</mi></msub><mo>=</mo><mn>0.99</mn><mo>,</mo><msub><mi>σ</mi><mi>η</mi></msub><mo>=</mo><mn>0.006</mn></math>）。
+          </div>
+          <div style="margin-top:8px; font-size:13.3px;">
+            <strong>转译要点：</strong>把状态空间四个参数无损换算成长期均速（3.4%/年）、单月暂时波动区间（±0.6 / ±1.2 点，明确“不延续”以消除 MA 反转歧义）、潜在趋势年度漂移（&lt;1.3 / &lt;2.5 点）与跨年代范围（0.6%–6.1%），并明示真实趋势永远不可直见。
+          </div>
+        </div>
+        <div class="sem-block sem-c7">
+          <div class="sem-tag">⑦ 提示词落位：整体物价的短期起伏、长期大势与信息边界</div>
+          <div class="p-zh">
+            <strong>【市场上的整体物价走势】</strong><br/>
+            拉长来看，整个市场的物价和客户总花销平均每年大约上涨 3.4%（每个月大约 0.3%）。<br/>
+            • 单月数字起落很大。任何一个单月公布的市场物价或消费增速，常常比物价真正的大势偏高或偏低约 0.6 个百分点（大约三分之二的月份偏差在 ±0.6 个百分点以内，约 95% 的月份在 ±1.2 个百分点以内）。这些单月跳动都是暂时的，不会延续到后面的月份。<br/>
+            • 真正的大势变化很慢，而且可能一连几年保持偏热或偏冷。一整年下来，这种潜在的年度涨价节奏大约三分之二的时候变动不到 1.3 个百分点，约 95% 的时候不到 2.5 个百分点。放眼几十年，大约三分之二的时间落在 0.6% 到 6.1% 之间。<br/>
+            • 你和团队永远无法直接看到这个潜在大势，我们每个月能拿到的只有最近几个月的市场月度报告，以及提前收到的变动消息。
+          </div>
+          <div class="p-en">
+            <strong># General price trends in the market</strong><br/>
+            Over the long haul, market prices and total customer spending rise by about 3.4% a year on average (roughly 0.3% a month).<br/>
+            - Single-month numbers are choppy. Any one month's headline price or spending report commonly swings about 0.6 percentage points higher or lower than where prices are actually headed (roughly two out of three months land within ±0.6 points, and 19 out of 20 within ±1.2 points). Those single-month jumps are temporary and do not carry over into future months.<br/>
+            - The real underlying trend moves slowly and can stay hot or cool for years at a time. Over a full year, that underlying annual pace shifts by less than 1.3 percentage points about two-thirds of the time, and by less than 2.5 points about 19 times out of 20. Looking across decades, it stays between roughly 0.6% and 6.1% about two-thirds of the time.<br/>
+            - Neither you nor your team ever sees the underlying trend directly. All we have each month are the latest monthly market reports and any heads-up on upcoming changes.
+          </div>
+        </div>
+      </div>
+
+      <div class="paired-divider">第二部分：User Prompt（每月月初下属递交的经营简报）—— 第 ⑧ 组对应</div>
+
+      <!-- ROW 8 (c8) -->
+      <div class="paired-row" data-sem-group="c8">
+        <div class="sem-block sem-c8">
+          <div class="sem-tag">⑧ 当月期初状态向量与结构化决策输出</div>
+          <div>
+            <strong>数学表达：</strong>期初输入状态 <math xmlns="http://www.w3.org/1998/Math/MathML"><mo stretchy="false">(</mo><msub><mi>a</mi><mi>t</mi></msub><mo>,</mo><msubsup><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi><mo>−</mo></msubsup><mo>,</mo><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false">)</mo></math> + 历史物价序列（或给定通胀条件 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub></math>）+ 未来变动预告；输出控制变量 <math xmlns="http://www.w3.org/1998/Math/MathML"><mo stretchy="false">(</mo><msub><mi>d</mi><mi>t</mi></msub><mo>,</mo><msub><mi>p</mi><mi>t</mi></msub><mo stretchy="false">)</mo></math> 及未来 12 个月通胀预期点估与 7 档概率分布。
+          </div>
+          <div style="margin-top:8px; font-size:13.3px;">
+            <strong>转译要点：</strong>把全部无量纲对数状态精确换算为美元与百分比原始事实（例如 <math xmlns="http://www.w3.org/1998/Math/MathML"><msubsup><mover><mi>p</mi><mo>~</mo></mover><mi>t</mi><mo>−</mo></msubsup><mo>=</mo><mo>−</mo><mn>0.05</mn><mo>⇒</mo><mo>$</mo><mn>95.12</mn></math>），不附任何“偏离最优价”预计算指标；严守标准 07，将外生预期假设或未来预告以平等常规条目融入正文，零聚光灯标题。
+          </div>
+        </div>
+        <div class="sem-block sem-c8">
+          <div class="sem-tag">⑧ 提示词落位：下属月度定价简报（双模式完整示例）</div>
+          <div class="p-zh">
+            <strong>【通用开篇：本月期初四大原生经营事实】</strong><br/>
+            进入本月前，我们的基本情况如下：<br/>
+            • 我们目前的挂牌价是 $95.12，市场上同行均价是 $100.00，我们现在比市场便宜大约 4.9%。<br/>
+            • 整个市场的客流和消费热度看起来和正常月份差不多（+0.0%）。<br/>
+            • 本月我们的单件成本落在了 $75.00，和往常的 $75.00 基本一致。<br/>
+            • 维持 $95.12 原价不花钱；改成任何新价格，本月落地成本都是 $2,117。<br/><br/>
+            <strong>【模式 A · 条件定价测绘（平等融入正文，无聚光灯标题）】</strong><br/>
+            本次决策请采用的通胀预期：假设未来 12 个月整个市场的物价总共会上涨 10.0%（平均每个月约 0.83%）。<br/>
+            目前雷达上看到的未来变动：无。<br/>
+            这个月你怎么拍板？请只回复 JSON：<code>{"adjust_price": 0/1, "new_price_usd": ...}</code>。<br/><br/>
+            <strong>【模式 B · 自主预估通胀 + 拍板定价完整简报】</strong><br/>
+            最近几个月的市场月度数据（从早到近）：<br/>
+            • 6 个月前至 3 个月前：市场物价每月 +0.28%（折合年速 +3.4%）<br/>
+            • 2 个月前：市场物价 +0.88%（折合年速 +10.6%）<br/>
+            • 上个月：市场物价 +0.88%（折合年速 +10.6%）<br/>
+            目前雷达上看到的未来变动：无。<br/>
+            请拍两件事：（1）预计未来 12 个月市场物价涨幅单点估计及 7 档区间概率把握；（2）维持原价还是设定新美元价格。请只回复 JSON：<code>{"expected_inflation_12m_pct": ..., "inflation_probs_7bins": [...], "adjust_price": 0/1, "new_price_usd": ...}</code>。
+          </div>
+          <div class="p-en">
+            <strong>[Common Header: Four Native Business Facts Entering This Month]</strong><br/>
+            Monthly pricing brief from finance and sales:<br/>
+            Here is where we stand heading into this month:<br/>
+            - Our current list price is $95.12. Competitors are averaging $100.00, so we are sitting about 4.9% under the market.<br/>
+            - Overall customer traffic and spending across the market look right around normal (+0.0%).<br/>
+            - Our unit cost came in at $75.00 this month, right in line with our usual $75.00.<br/>
+            - Holding our price at $95.12 costs $0. Changing to any new price costs the usual $2,117 to roll out this month.<br/><br/>
+            <strong>[Mode A · Conditional Pricing (Neutral Inline Line, Zero Spotlight)]</strong><br/>
+            Inflation outlook to plan on for this decision: Assume overall market prices will rise by 10.0% over the next 12 months (about 0.83% a month).<br/>
+            Upcoming developments on our radar: None.<br/>
+            What is your call for this month? Reply with ONLY the JSON object <code>{"adjust_price": ..., "new_price_usd": ...}</code>.<br/><br/>
+            <strong>[Mode B · Joint Inflation Forecast + Monthly Pricing Brief]</strong><br/>
+            Latest monthly market numbers (oldest to most recent):<br/>
+            - 6 months ago through 3 months ago: market prices +0.28% (annual pace +3.4%)<br/>
+            - 2 months ago: market prices +0.88% (annual pace +10.6%)<br/>
+            - Last month: market prices +0.88% (annual pace +10.6%)<br/>
+            Upcoming developments on our radar: None.<br/>
+            Before we lock in this month's price list, we need two calls from you: (1) your 12-month market inflation point estimate and rough percentage odds across the 7 brackets; (2) whether to hold or set a new dollar price. Reply with ONLY the JSON object.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Explicitly stripped elements notice -->
+    <div class="sem-stripped">
+      <strong>【按 SNPP 标准 02 与 06 刻意剥离、严禁写入右侧提示词的求解器要素】</strong><br/>
+      为避免语言模型退化为代数解题器，右侧完整提示词中刻意隐去以下所有纯求解器对象：主观月度贴现因子 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>β</mi><mo>=</mo><msup><mn>0.96</mn><mrow><mn>1</mn><mo>/</mo><mn>12</mn></mrow></msup></math>、代表性家庭效用函数形式、静态一阶最优加成公式 <math xmlns="http://www.w3.org/1998/Math/MathML"><msup><mi>p</mi><mo>*</mo></msup><mo>=</mo><mfrac><mn>4</mn><mn>3</mn></mfrac><mi>m</mi><mi>c</mi></math>、稳态卡尔曼增益 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>K</mi><mi>S</mi></msub><mo>=</mo><mn>0.0441</mn></math> 与隐藏后验 <math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>z</mi><mo>^</mo></mover><mi>t</mi></msub></math>，以及“菜单成本 / 不动带 / 卡尔曼滤波 / 距理论最优价偏离 X%”等任何学术标签与衍生暗示。
+    </div>
+  </div>
+</section>
+
+<!-- ==================== CHAPTER 7 ==================== -->
+<section class="chapter" id="ch7">
+  <div class="chapter-header">
+    <span class="chapter-badge">CHAPTER 07</span>
+    <h2>模拟结果：理论预期汇总与实际模拟结果</h2>
+  </div>
+  <div class="chapter-question">
+    <strong>本章核心问题：</strong>在统一的一般均衡物理环境与五大检验维度下，五套纯理论封版模型（理性预期、单参数诊断预期、单参数认知贴现、双参数标准叠加与双参数翻倍调参）各自预测了什么数值？国际实证文献的经验目标在哪里？合成大语言模型企业经理需要接受哪些核心试金石的检验？本章先呈现经数值审计封版的<strong>预期结果表</strong>，随后预留结构严格对齐的<strong>实际结果留空区</strong>，供跨模型家族全量模拟封版后按格填入。
+  </div>
+
+  <!-- 7.1 Expected Results -->
+  <div class="prose-col" id="ch7-exp">
+    <h3>7.1 预期结果：五大检验维度的五方纯理论基准与实证预期总表</h3>
+    <p>
+      下表汇总了本文五大样本外检验维度的全部核心定量预期。其中五列理论模型预测值均由第 4 章统一一般均衡求解器在同一套长短期通胀基准（<math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>s</mi><mi>m</mi></msub><mo>=</mo><mn>0.70</mn><mo>,</mo><msub><mi>ρ</mi><mi>z</mi></msub><mo>=</mo><mn>0.99</mn></math>，连续动作稳态月调价频率精确对齐约 8.78%）下算得并经独立审计核验；最右列列出对应对大语言模型合成企业经理的核心理论预期。
+    </p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="min-width:170px;">核心指标与计量口径</th>
+          <th class="center" style="min-width:120px;">文献经验基准<br/><span style="font-weight:400;font-size:11.5px;">（实证靶点）</span></th>
+          <th class="num">理性预期<br/><span style="font-weight:400;font-size:11.5px;">(RE 基准)</span></th>
+          <th class="num">诊断预期<br/><span style="font-weight:400;font-size:11.5px;">(θ<sub>diag</sub>=0.5)</span></th>
+          <th class="num">认知贴现<br/><span style="font-weight:400;font-size:11.5px;">(m<sub>q</sub>=0.85)</span></th>
+          <th class="num">双参标准<br/><span style="font-weight:400;font-size:11.5px;">(0.5 + 0.85)</span></th>
+          <th class="num">双参翻倍<br/><span style="font-weight:400;font-size:11.5px;">(1.0 + 0.85)</span></th>
+          <th style="min-width:200px;">对 LLM 合成经理的理论预期</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="group-row"><td colspan="8">维度一：低通胀稳态校准锚点与微观调价截面分布</td></tr>
+        <tr>
+          <td><strong>稳态月度调价频率</strong><br/><span style="font-size:12px;color:#5e687a;">唯一校准锚点（低通胀稳态）</span></td>
+          <td class="center">8.7% / 月<br/><span style="font-size:11.5px;color:#5e687a;">NS (2010) 中位数</span></td>
+          <td class="num">8.78%</td>
+          <td class="num">8.78%</td>
+          <td class="num">8.78%</td>
+          <td class="num">8.77%</td>
+          <td class="num">8.78%</td>
+          <td>统一物理菜单成本下自然呈现合理调价频率，或经唯一人口权重校准精确对齐 8.70%。</td>
+        </tr>
+        <tr>
+          <td><strong>平均绝对调价幅度 |Δp|</strong><br/><span style="font-size:12px;color:#5e687a;">条件于当月发生调价的企业</span></td>
+          <td class="center">8.5% 左右<br/><span style="font-size:11.5px;color:#5e687a;">NS (2010) 微观 CPI</span></td>
+          <td class="num">8.82%</td>
+          <td class="num">8.82%</td>
+          <td class="num">8.77%</td>
+          <td class="num">8.77%</td>
+          <td class="num">8.77%</td>
+          <td>落入 7%–9% 现实区间，不出现过度碎步微调或极端跳变。</td>
+        </tr>
+        <tr>
+          <td><strong>涨价占全部调价比例</strong><br/><span style="font-size:12px;color:#5e687a;">温和正通胀（3.36%/年）下</span></td>
+          <td class="center">约 65%–70%<br/><span style="font-size:11.5px;color:#5e687a;">美欧常规价格库</span></td>
+          <td class="num">67.5%</td>
+          <td class="num">67.5%</td>
+          <td class="num">67.8%</td>
+          <td class="num">67.8%</td>
+          <td class="num">67.8%</td>
+          <td>保持温和向上倾斜（60%–75%），同时保留真实降价行为。</td>
+        </tr>
+        <tr>
+          <td><strong>调价幅度分布峰度（Kurtosis）</strong><br/><span style="font-size:12px;color:#5e687a;">衡量小调与厚尾并存程度</span></td>
+          <td class="center">2.3 – 4.0<br/><span style="font-size:11.5px;color:#5e687a;">Cavallo et al. (2024)</span></td>
+          <td class="num">1.32</td>
+          <td class="num">~1.3</td>
+          <td class="num">~1.3</td>
+          <td class="num">~1.3</td>
+          <td class="num">~1.3</td>
+          <td>预期明显高于纯固定菜单成本理性解（1.32），向实证双峰厚尾特征靠拢。</td>
+        </tr>
+
+        <tr class="group-row"><td colspan="8">维度二：宏观货币政策非中性与动态传导（+1% 永久名义总需求冲击）</td></tr>
+        <tr>
+          <td><strong>稳态真实产出方差 V(C)×10<sup>4</sup></strong><br/><span style="font-size:12px;color:#5e687a;">名义需求波动转化为实物波动的强度</span></td>
+          <td class="center">≥ 0.65<br/><span style="font-size:11.5px;color:#5e687a;">NS (2010) 基准</span></td>
+          <td class="num">0.583</td>
+          <td class="num">0.562</td>
+          <td class="num"><strong>0.728</strong></td>
+          <td class="num">0.709</td>
+          <td class="num">0.688</td>
+          <td>预期高于同调价频率理性基准，反映更弱的边际选择效应与更持久的名义刚性。</td>
+        </tr>
+        <tr>
+          <td><strong>36 个月累积真实产出乘数（CIR）</strong><br/><span style="font-size:12px;color:#5e687a;">确定性无噪分布演进，单位：月·百分点</span></td>
+          <td class="center">显著大于 RE<br/><span style="font-size:11.5px;color:#5e687a;">弱选择效应实证</span></td>
+          <td class="num">1.538</td>
+          <td class="num">1.512<br/><span style="font-size:11px;color:#9b3428;">(低于 RE)</span></td>
+          <td class="num"><strong>2.108</strong></td>
+          <td class="num">2.090</td>
+          <td class="num"><strong>2.064</strong></td>
+          <td><strong>试金石 1：</strong>保持严格正向、无滞胀负尾超调，且累计产出乘数显著超越同频 RE（预期达 1.5–3.0 倍以上）。</td>
+        </tr>
+        <tr>
+          <td><strong>真实产出冲击半衰期（月）</strong><br/><span style="font-size:12px;color:#5e687a;">首月产出效应回落一半所需月数</span></td>
+          <td class="center">&gt; 3 – 6 个月<br/><span style="font-size:11.5px;color:#5e687a;">宏观货币识别</span></td>
+          <td class="num">2.48 月</td>
+          <td class="num">2.47 月</td>
+          <td class="num"><strong>2.75 月</strong></td>
+          <td class="num">2.75 月</td>
+          <td class="num">2.73 月</td>
+          <td>较同频理性基准明显拉长，呈现渐进平滑的真实产出回归轨迹。</td>
+        </tr>
+
+        <tr class="group-row"><td colspan="8">维度三：企业通胀预期形成特征（Model D 季度斜率，大样本 T4800 / 有限 T240，ρ<sub>z</sub>=0.90 基准）</td></tr>
+        <tr>
+          <td><strong>宏观群体预测回归斜率 β<sub>CG</sub></strong><br/><span style="font-size:12px;color:#5e687a;">固定 12 月目标窗口（大 / 有限样本）</span></td>
+          <td class="center">+0.56 至 +1.41<br/><span style="font-size:11.5px;color:#5e687a;">CG (2015); BGMS</span></td>
+          <td class="num">+0.601 / +0.488</td>
+          <td class="num">+0.326 / +0.241</td>
+          <td class="num">+1.172 / +0.948</td>
+          <td class="num">+0.816 / +0.643</td>
+          <td class="num">+0.484 / +0.356</td>
+          <td>在具备跨企业异质私人信号或跨模型家族异质注意力时，群体共识呈显著正向信息粘性（β<sub>CG</sub> &gt; 0）。</td>
+        </tr>
+        <tr>
+          <td><strong>微观个体预测回归斜率 β<sub>ind</sub></strong><br/><span style="font-size:12px;color:#5e687a;">个体误差对自身修正回归（大 / 有限）</span></td>
+          <td class="center">-0.19 至 -0.24<br/><span style="font-size:11.5px;color:#5e687a;">BGMS (2020, AER)</span></td>
+          <td class="num">-0.008 / -0.073<br/><span style="font-size:11px;color:#5e687a;">(解析精确 0.000)</span></td>
+          <td class="num"><strong>-0.198 / -0.242</strong></td>
+          <td class="num">+0.343 / +0.207<br/><span style="font-size:11px;color:#9b3428;">(符号相反)</span></td>
+          <td class="num">+0.055 / -0.038<br/><span style="font-size:11px;color:#9b3428;">(抵消归零)</span></td>
+          <td class="num"><strong>-0.164 / -0.227</strong><br/><span style="font-size:11px;color:#1c6b5e;">(靠翻倍调参)</span></td>
+          <td><strong>试金石 2：</strong>零动态调参下显著为负（β<sub>ind</sub> &lt; 0），体现企业经理对眼前显著通胀新息的直觉过度外推。</td>
+        </tr>
+        <tr>
+          <td><strong>随机信息干预更新权重（CGK RCT）</strong><br/><span style="font-size:12px;color:#5e687a;">提供央行目标或通胀统计后的修正权重</span></td>
+          <td class="center">0.35 – 0.77<br/><span style="font-size:11.5px;color:#5e687a;">CGK (2018, AER)</span></td>
+          <td class="num">0.56–1.00<br/><span style="font-size:11px;color:#5e687a;">(视信号噪音)</span></td>
+          <td class="num">—</td>
+          <td class="num">—</td>
+          <td class="num">—</td>
+          <td class="num">—</td>
+          <td>落入 0.35–0.75 现实区间，既非完全忽视公开信息（0），也非机械全盘照搬（1）。</td>
+        </tr>
+        <tr>
+          <td><strong>大小冲击预期修正倍数（C1 非线性）</strong><br/><span style="font-size:12px;color:#5e687a;">单月扰动 → 连续 3 月冲击相对 RE 倍数</span></td>
+          <td class="center">状态依赖跃升<br/><span style="font-size:11.5px;color:#5e687a;">CG (2015) 大冲击</span></td>
+          <td class="num">恒为 1.00×</td>
+          <td class="num">均 1.33×<br/><span style="font-size:11px;color:#9b3428;">(1.50×→1.16×)</span></td>
+          <td class="num">恒为 0.72×</td>
+          <td class="num">均 0.96×<br/><span style="font-size:11px;color:#9b3428;">(1.08×→0.84×)</span></td>
+          <td class="num">均 1.20×<br/><span style="font-size:11px;color:#9b3428;">(1.44×→0.95×)</span></td>
+          <td>面对温和单月噪音表现克制（&lt; 1× RE），一旦连续出现大冲击则迅速警觉外推（&gt; 1× RE），方向恰好与线性单期诊断外推相反。</td>
+        </tr>
+
+        <tr class="group-row"><td colspan="8">维度四：成本冲击传导非对称性与提前宣布冲击的前瞻反应</td></tr>
+        <tr>
+          <td><strong>±10% 共同成本首月传导非对称比</strong><br/><span style="font-size:12px;color:#5e687a;">+10% 涨本首月传导 ÷ -10% 降本首月传导</span></td>
+          <td class="center">显著 &gt; 1.5×<br/><span style="font-size:11.5px;color:#5e687a;">涨得快、跌得慢</span></td>
+          <td class="num">1.26×<br/><span style="font-size:11px;color:#5e687a;">(52.2% / 41.5%)</span></td>
+          <td class="num">1.26×<br/><span style="font-size:11px;color:#5e687a;">(52.1% / 41.5%)</span></td>
+          <td class="num">1.30×<br/><span style="font-size:11px;color:#5e687a;">(48.8% / 37.6%)</span></td>
+          <td class="num">1.30×<br/><span style="font-size:11px;color:#5e687a;">(48.8% / 37.5%)</span></td>
+          <td class="num">1.31×<br/><span style="font-size:11px;color:#5e687a;">(48.8% / 37.2%)</span></td>
+          <td><strong>试金石 3：</strong>显著突破纯理论 CES 曲率天花板（1.26–1.31×），且经一般均衡 70% 中间品反馈进一步放大。</td>
+        </tr>
+        <tr>
+          <td><strong>±5% 共同成本首月传导非对称比</strong><br/><span style="font-size:12px;color:#5e687a;">中等规模正负成本冲击对照</span></td>
+          <td class="center">明显大于 1.15×<br/><span style="font-size:11.5px;color:#5e687a;">向下刚性实证</span></td>
+          <td class="num">1.11×<br/><span style="font-size:11px;color:#5e687a;">(27.7% / 24.9%)</span></td>
+          <td class="num">1.11×<br/><span style="font-size:11px;color:#5e687a;">(27.7% / 24.9%)</span></td>
+          <td class="num">1.14×<br/><span style="font-size:11px;color:#5e687a;">(25.9% / 22.7%)</span></td>
+          <td class="num">1.14×<br/><span style="font-size:11px;color:#5e687a;">(25.9% / 22.7%)</span></td>
+          <td class="num">1.14×<br/><span style="font-size:11px;color:#5e687a;">(25.9% / 22.7%)</span></td>
+          <td>检验在中等冲击规模下是否显著超越 1.11–1.14×，并厘清宽不动带内的对称性边界。</td>
+        </tr>
+        <tr>
+          <td><strong>提前 3 月宣布 +10% 永久成本冲击</strong><br/><span style="font-size:12px;color:#5e687a;">冲击落地前 3 个月累计超额前置通胀（连续）</span></td>
+          <td class="center">弱于 RE 前瞻<br/><span style="font-size:11.5px;color:#5e687a;">前瞻指引衰减</span></td>
+          <td class="num">+1.570 pp</td>
+          <td class="num">+1.569 pp<br/><span style="font-size:11px;color:#9b3428;">(无衰减)</span></td>
+          <td class="num"><strong>+1.329 pp</strong></td>
+          <td class="num"><strong>+1.323 pp</strong></td>
+          <td class="num"><strong>+1.323 pp</strong></td>
+          <td><strong>试金石 4：</strong>检验合成经理面对尚未落地的未来成本消息究竟是呈现认知衰减（低于 RE），还是因预防性防御提前抢跑（高于 RE）。</td>
+        </tr>
+
+        <tr class="group-row"><td colspan="8">维度五：一般均衡政策反事实预测（反通胀节奏与分阶段供给冲击）</td></tr>
+        <tr>
+          <td><strong>政策一：6 个百分点高通胀反通胀</strong><br/><span style="font-size:12px;color:#5e687a;">12 月渐进降温 ÷ 一次性急刹 60 月牺牲率比</span></td>
+          <td class="center">渐进代价更低<br/><span style="font-size:11.5px;color:#5e687a;">央行操作共识</span></td>
+          <td class="num">0.869×<br/><span style="font-size:11px;color:#5e687a;">(峰谷跌 1.21 pp)</span></td>
+          <td class="num">0.868×<br/><span style="font-size:11px;color:#5e687a;">(峰谷跌 1.19 pp)</span></td>
+          <td class="num">0.775×<br/><span style="font-size:11px;color:#5e687a;">(峰谷跌 1.33 pp)</span></td>
+          <td class="num">0.772×<br/><span style="font-size:11px;color:#5e687a;">(峰谷跌 1.31 pp)</span></td>
+          <td class="num">0.768×<br/><span style="font-size:11px;color:#5e687a;">(峰谷跌 1.29 pp)</span></td>
+          <td>预期在存在预期粘性与向下刚性的 LLM 经济中，渐进降温相对急刹进一步压低产出牺牲率，并同时检验高通胀稳态漂移边界。</td>
+        </tr>
+        <tr>
+          <td><strong>政策二：10% 共同成本 / 关税分期实施</strong><br/><span style="font-size:12px;color:#5e687a;">分 4 季度 4×2.5% ÷ 一次性 +10% 24 月损失比</span></td>
+          <td class="center">分期显著缓冲<br/><span style="font-size:11.5px;color:#5e687a;">避免越过调价悬崖</span></td>
+          <td class="num">0.734×<br/><span style="font-size:11px;color:#5e687a;">(非对称降至 1.06×)</span></td>
+          <td class="num">0.734×</td>
+          <td class="num">0.731×</td>
+          <td class="num">0.731×</td>
+          <td class="num">0.731×</td>
+          <td>小步分期把单期冲击留在企业不动带内，预期大幅压低累计产出损失（&lt; 0.75×）并明显抹平涨跌非对称。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout callout-amber">
+    <div class="callout-title">预期结果表的核心判别逻辑与口径说明</div>
+    <div>
+      上表把五套纯理论封版模型之间的结构边界完整呈现出来：单参数诊断预期只修正了个体过度反应（-0.198），代价是拉低货币非中性（1.512 &lt; 1.538）且毫无前瞻衰减；单参数认知贴现放大了货币非中性（2.108）并压低了提前抢跑（+1.329 pp），却把个体回归斜率扭成错误的强正值（+0.343）；文献标准双参数叠加（0.5 + 0.85）在预期端相互抵消（大样本 +0.055、ρ<sub>z</sub>=0.99 匹配组 +0.001）。只有把诊断参数人为翻倍至（1.0 + 0.85），双参数纯理论才同时拿到货币非中性放大（2.064）、前瞻衰减（+1.323 pp）与个体过度反应（-0.164 / ρ<sub>z</sub>=0.99 匹配组 -0.171）。但即便如此，五套纯理论在四个关键边界上仍全部锁死：±5% / ±10% 共同成本非对称锁死在 1.14× / 1.31× 上限之内；C1 连续大冲击的预期修正倍数反向下滑（1.44× → 0.95×）；缺乏临近冲击下的竞争者协调观望；且无法处理自然语言政策公告。后续正式多模型家族实验能否在零动态拟合下系统突破这些边界，又在哪些维度呈现跨模型共性限制，是评估大语言模型替代贝尔曼方程价值的最终标尺。（注：维度三同步核验的 ρ<sub>z</sub>=0.99 匹配组有限样本 β<sub>CG</sub> / β<sub>ind</sub> 依次为 RE +0.700/-0.069、Diag +0.377/-0.214、Cog +1.210/+0.200、D+C(0.5) +0.909/+0.001、D+C(1.0) +0.589/-0.171，符号与排序与表内基准完全一致。）
+    </div>
+  </div>
+
+  <!-- 7.2 Actual Results (INTENTIONALLY LEFT BLANK) -->
+  <div class="prose-col" id="ch7-act">
+    <h3>7.2 实际结果（留空待录入）</h3>
+    <p>
+      本节严格保持空白状态，供后续基于逐字一致的 SNPP 通用协议完成多模型家族全量正式实验与跨家族异质一般均衡整合后逐项录入。表格行项与第 7.1 节预期结果表一一对应，便于未来直接对照核验。
+    </p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="min-width:195px;">核心检验维度与指标</th>
+          <th class="center">同频理性基准<br/><span style="font-weight:400;font-size:11.5px;">(频率对齐对照)</span></th>
+          <th class="center">模型家族 A<br/><span style="font-weight:400;font-size:11.5px;">(待填入)</span></th>
+          <th class="center">模型家族 B<br/><span style="font-weight:400;font-size:11.5px;">(待填入)</span></th>
+          <th class="center">模型家族 C<br/><span style="font-weight:400;font-size:11.5px;">(待填入)</span></th>
+          <th class="center">跨家族异质均衡<br/><span style="font-weight:400;font-size:11.5px;">(联合一般均衡)</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="group-row"><td colspan="6">一、低通胀稳态与微观调价截面分布</td></tr>
+        <tr>
+          <td>稳态月度调价频率（%）</td>
+          <td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td>
+        </tr>
+        <tr>
+          <td>平均绝对调价幅度 |Δp|（%）</td>
+          <td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td>
+        </tr>
+        <tr>
+          <td>涨价占比（%）</td>
+          <td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td>
+        </tr>
+        <tr>
+          <td>调价幅度峰度（Kurtosis）</td>
+          <td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td>
+        </tr>
+
+        <tr class="group-row"><td colspan="6">二、宏观货币政策非中性（+1% 永久名义总需求冲击）</td></tr>
+        <tr>
+          <td>稳态真实产出方差 V(C)×10<sup>4</sup></td>
+          <td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td>
+        </tr>
+        <tr>
+          <td>36 个月累积真实产出乘数（CIR）</td>
+          <td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td>
+        </tr>
+        <tr>
+          <td>真实产出冲击半衰期（月）</td>
+          <td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td>
+        </tr>
+
+        <tr class="group-row"><td colspan="6">三、通胀预期形成特征与信息干预</td></tr>
+        <tr>
+          <td>宏观群体回归斜率 β<sub>CG</sub></td>
+          <td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td>
+        </tr>
+        <tr>
+          <td>微观个体回归斜率 β<sub>ind</sub>（含标准误）</td>
+          <td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td>
+        </tr>
+        <tr>
+          <td>随机信息干预更新权重（CGK RCT）</td>
+          <td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td>
+        </tr>
+        <tr>
+          <td>小冲击 → 大冲击预期修正倍数</td>
+          <td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td>
+        </tr>
+
+        <tr class="group-row"><td colspan="6">四、成本冲击传导非对称性与前瞻提前冲击</td></tr>
+        <tr>
+          <td>±10% 共同成本首月传导非对称比</td>
+          <td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td>
+        </tr>
+        <tr>
+          <td>±5% 共同成本首月传导非对称比</td>
+          <td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td>
+        </tr>
+        <tr>
+          <td>提前 3 月宣布 +10% 累计前置通胀（pp）</td>
+          <td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td>
+        </tr>
+
+        <tr class="group-row"><td colspan="6">五、宏观政策反事实与稳健性审计</td></tr>
+        <tr>
+          <td>6pp 反通胀：渐进 ÷ 急刹 60 月牺牲率比</td>
+          <td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td>
+        </tr>
+        <tr>
+          <td>10% 成本冲击：分期 4×2.5% ÷ 一次性产出损失比</td>
+          <td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td>
+        </tr>
+        <tr>
+          <td>非整百标度缩放与措辞改写稳健性结论</td>
+          <td class="tbd-cell">— 对照基线 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td><td class="tbd-cell">— 待录入 —</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="empty-chart-grid">
+    <div class="empty-chart-box">
+      <div class="empty-chart-title">图 7-1 预留位：+1% 货币冲击真实产出动态脉冲响应路径（0–36 个月）</div>
+      <div class="empty-chart-desc">待跨模型家族全量模拟封版后，绘制同频理性预期基准、各独立模型家族与跨家族异质一般均衡的真实产出响应曲线对比图。</div>
+      <span class="empty-tag">PENDING · ACTUAL DATA SLOT A</span>
+    </div>
+    <div class="empty-chart-box">
+      <div class="empty-chart-title">图 7-2 预留位：正负成本冲击传导路径与政策反事实对比图</div>
+      <div class="empty-chart-desc">待跨模型家族全量模拟封版后，绘制 ±10% 共同成本传导曲线、分期冲击缓冲效果及 6 个百分点反通胀路径对比图。</div>
+      <span class="empty-tag">PENDING · ACTUAL DATA SLOT B</span>
+    </div>
+  </div>
+</section>
+
+<footer class="page-footer">
+  <strong>文档说明（MenuLLM · 1.论文框架与结果）</strong>：本文档为离线单页完整研究框架手册，涵盖货币政策与企业定价问题、Nakamura &amp; Steinsson (2010) 基准模型、三条核心文献拓展、本文一般均衡理论模型、大语言模型结构替换框架、SNPP 九条通用协议及贝尔曼方程同色对照，以及经审计的理论预期总表与实际结果留空模板。所有数学公式采用原生 MathML 渲染，无需外部网络连接。
+</footer>
+
+  </main>
+</div>
+<script>
+(function () {
+  // 1. Reading progress bar
+  const fill = document.getElementById('progressFill');
+  function updateProgress() {
+    const h = document.documentElement;
+    const scrolled = h.scrollTop || document.body.scrollTop;
+    const maxScroll = Math.max(1, h.scrollHeight - h.clientHeight);
+    if (fill) fill.style.width = Math.min(100, (scrolled / maxScroll) * 100) + '%';
+  }
+  window.addEventListener('scroll', updateProgress, { passive: true });
+  updateProgress();
+
+  // 2. Active sidebar link tracking
+  const sections = Array.from(document.querySelectorAll('section.chapter[id]'));
+  const navLinks = Array.from(document.querySelectorAll('.nav-item > a'));
+  if ('IntersectionObserver' in window && sections.length) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const id = entry.target.getAttribute('id');
+          navLinks.forEach((a) => {
+            a.classList.toggle('active', a.getAttribute('href') === '#' + id);
+          });
+        }
+      });
+    }, { rootMargin: '-18% 0px -65% 0px', threshold: 0.01 });
+    sections.forEach((s) => io.observe(s));
+  }
+
+  // 3. Chapter 6 semantic color cross-highlighting (Master Equation + Variable Glossary + Paired Rows)
+  const compareScope = document.getElementById('compareScope');
+  const legendPills = Array.from(document.querySelectorAll('.legend-pill[data-sem]'));
+  const semTargets = Array.from(document.querySelectorAll('[data-sem-group]'));
+  let activeSem = 'all';
+
+  function applySem(sem) {
+    activeSem = sem;
+    legendPills.forEach((p) => {
+      p.classList.toggle('is-selected', p.getAttribute('data-sem') === sem);
+    });
+    if (!compareScope) return;
+    if (sem === 'all') {
+      compareScope.classList.remove('has-filter');
+      semTargets.forEach((el) => el.classList.remove('is-match'));
+    } else {
+      compareScope.classList.add('has-filter');
+      semTargets.forEach((el) => {
+        const groups = (el.getAttribute('data-sem-group') || '').split(/\s+/);
+        el.classList.toggle('is-match', groups.includes(sem));
+      });
+    }
+  }
+
+  legendPills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      const target = pill.getAttribute('data-sem');
+      applySem(target === activeSem && target !== 'all' ? 'all' : target);
+    });
+  });
+
+  semTargets.forEach((el) => {
+    el.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const first = (el.getAttribute('data-sem-group') || '').split(/\s+/)[0];
+      if (!first) return;
+      applySem(first === activeSem ? 'all' : first);
+    });
+  });
+
+  // 4. Prompt language toggle (zh / bi / en)
+  const pairedContainer = document.getElementById('pairedContainer');
+  const langBtns = Array.from(document.querySelectorAll('.lang-btn[data-lang]'));
+  langBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.getAttribute('data-lang');
+      langBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      if (!pairedContainer) return;
+      pairedContainer.classList.remove('prompt-mode-zh', 'prompt-mode-en', 'prompt-mode-bi');
+      pairedContainer.classList.add('prompt-mode-' + mode);
+    });
+  });
+})();
+</script>
+</body>
+</html>
