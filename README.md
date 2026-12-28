@@ -3,38 +3,47 @@
 **Menu Costs, Inflation Expectations, and AI Price-Setters**  
 企业通胀预期与状态依赖定价（大模型一般均衡结构模拟）
 
-本项目在严格锁定的离散月度一般均衡菜单成本环境中，复现 Nakamura & Steinsson (2010, *QJE*；含 2021 勘误) 全部单部门与多部门一般均衡基准，并叠加 Stock & Watson (2007) / Coibion & Gorodnichenko (2015) / Bordalo et al. (2020) 持久性/暂时性名义总需求趋势分解构建 4 维一般均衡主模型（含中间品份额 $s_m=0.70$）。后续在不改变数学经济环境的前提下，将理性预期动态规划算子替换为冻结前沿大语言模型，在低通胀稳态静态校准后于样本外检验多组微观与宏观定价异象并开展政策反事实分析。
+本项目在严格锁定的离散月度一般均衡菜单成本环境中，复现 Nakamura & Steinsson (2010, *QJE*；含 2021 勘误) 全部单部门与多部门一般均衡基准，并叠加 Stock & Watson (2007) / Coibion & Gorodnichenko (2015) / Bordalo et al. (2020) 持久性/暂时性名义总需求趋势分解构建 4 维一般均衡主模型（中间品份额 $s_m=0.70$）。在不改变数学经济环境的前提下，将理性预期动态规划算子替换为冻结前沿大语言模型，在低通胀稳态静态校准后于样本外检验多重微观与宏观异象并开展政策反事实分析。
 
-## 当前进度
+## 快速入口
 
-- **阶段 0A（已封板，2026-12-20）**：完成 Model A（原版 3 维单部门 GE）、Model B（原版 6/14 部门 GE）、Model C 初版与 Model D（私人信号微观信息对照）全部理性预期求解及双机四方核验（`MATLAB R2024a` 与 Python 在 14 部门 $s_m=0.70$ 精准对齐 `0.6854`）。
-- **阶段 0B（GE-v3 五方封板，审计 PASS）**：在 Model C 主设定（`rho099`, $\rho_z=0.99, s_m=0.70$）下建成统一高精度引擎，封板五方纯理论与行为一般均衡基准——RE、Diag(0.5)、Cog(0.85) 及双参数 D+C(0.5/1.0, 0.85)，并完成两套模型内生政策反事实。
-- **阶段 1–2（DeepSeek Round 2 真 `HIGH` 封板，审计 PASS）**：清空 `prompts.py` L147 泄题、新增纯中性当月会计账表 `neutral_acct=True`、升级 `llm_client.py` 真 `HIGH`（`65536 tok / 480s`）与全量无损思维链落盘；在统一 `$2,117` 下跑齐 DeepSeek 1,561 次全套主表与零 API 同频 RE（`14.57%`），三大异象（Model D `-0.409`、GE 非对称 `1.73x/2.91x`、C2 `+1.169 pp`）与政策 A/B（`0.558x` / `0.737x`）全通；X-ray 40 次思维链诊断锁定货币冲击负尾（离线 `-6.65` / 线上 `-19.37`）物理规则歧义，下一步按 09 号计划补齐 Gemini 4 Carbon 清洗主线与多模型家族横向对照。
+- **项目总导航页**：[index.html](index.html)（浏览器打开，一键跳转全部主文档、初稿与文献精读）
+- **唯一核心学习与总控单页**：[01_研究设计与推进/1.论文框架与结果.html](01_研究设计与推进/1.论文框架与结果.html)（合并原看板与论文框架讲义，纯离线 MathML 渲染）
+- **英文工作论文初稿**：[04_论文初稿与写作/MenuLLM_Working_Paper_Draft.md](04_论文初稿与写作/MenuLLM_Working_Paper_Draft.md)（22,374 词，10 轮迭代完成，77 条闭合参考文献）
+
+## 当前进度（2026-12-25）
+
+- **步骤 1 · 原版 NS (2010) 复现（已封版 PASS）**：完成单部门与 6/14 部门 8 组基准的 `MATLAB R2024a` vs Python 四位小数零误差对齐（14 部门 $s_m=0.70$ 为 `0.6854`），完成官方代码三处隐患消融与 800 点细网格收拢审计。
+- **步骤 2 · GE-v4 八方纯理论底座（已封版 PASS）**：在广州 PC 完成四轮苛刻审查、独立盲审、`31×65×41×261` 超细网格收敛与 20,000 企业面板核验，确立 RE / Diag($J\in\{1,3\}$) / Cog / Diag+Cog 与精确序列空间 MIT 政策反事实基准。
+- **步骤 3–4 · SNPP 九条提示词协议与 DeepSeek 先导闭环（已完成）**：完成六组因果消融并定稿口语化自由美元报价协议 `prompts_natural.py`（SNPP v4.1）；在 DeepSeek-V4-Pro (`LOW`) 上以 `$18.71` 完成 3,603 条 100% 无损思维链全栈实测（`bellman=0/3,591`），两群体 CES 混合（$\lambda=0.3662$）精确对齐 `8.70%` 稳态月频，零自由度给出 `IRF36=+4.619`（3.00× 同频 RE、零负尾）与峰度 `1.78`，同时透明标定三项单家族边界。
+- **步骤 5 · 英文工作论文主体初稿（已完成）**：完成 Sec 0–7、附录 A–B 与 77 条核验 `references.bib`，Table 9 预留给下一阶段跨模型家族正式模拟。
+- **步骤 6 · 跨模型家族正式扩展（待逐步确认后启动）**：按逐字一致 SNPP v4.1 迁移至 Gemini / GPT / Claude，检验跨家族异质混合稳健性并补齐主页面表 7.3 与英文稿 Table 9。
 
 ## 仓库目录
 
-- `01_研究设计与推进/`：研究主入口交互总览、底层数学规范、活跃执行计划、Python 求解器与实验输出。
-  - [00_MenuLLM_研究总览与模型交互看板.html](01_研究设计与推进/00_MenuLLM_研究总览与模型交互看板.html)（**唯一长期更新主入口**，100% 离线可用）与配套教程 [01_MenuLLM_零基础五讲精读教程.html](01_研究设计与推进/01_MenuLLM_零基础五讲精读教程.html)
-  - 底层规范与活跃计划：`02_一般均衡数学模型与校准规范.md`、`03_任务清单与推进路线.md`、`08_DeepSeek_2117清洗版主表与同频对照执行计划.md`、`09_Gemini_2117清洗版主线与CS2026对齐执行计划.md`
-  - `代码与探针/`：全部 Python/Numba 求解器（`ns2010_ge_solver.py`、`ge_4d_persistent_solver.py`、`behavioral_ge_solver.py`、`info_micro_solver.py`）、LLM 客户端与提示词（`llm_client.py`、`prompts.py`）及主控仿真脚本（`sim_harness.py`、`run_deepseek_master_table.py` 等）。
-  - `实验输出/`：正式主线产物（GE-v3 五方纯理论封版、纯理论政策反事实、DeepSeek `$2,117` Round 1/Round 2 全套主表与同频 RE 对照及高清诊断图）。
-  - `99_探索性实验与归档/`：独立封存不进入主报告的 `$8,200` 探索、央行沟通与关税叙事研究拓展、方法论/X-ray 诊断消融以及早期历史阶段报告快照。
-- `03_前期选题探索归档/`：早期备选研究方向备忘归档。
-- `AGENTS.md` 与 `项目记忆.md`：工作区维护规则与项目决策记忆。
+- `index.html`：项目根目录浏览器总导航页。
+- `01_研究设计与推进/`：研究主线核心资产。
+  - [1.论文框架与结果.html](01_研究设计与推进/1.论文框架与结果.html)：**唯一长期更新主页面**（含 NS 2010 逐行推导、GE-v4 理论框架、SNPP 同色对照与消融、已有先导结果汇总、待录跨家族表与六步流程清单）。
+  - `02_一般均衡数学模型与校准规范.md`、`03_任务清单与推进路线.md`、`MenuLLM_口语化汇报体提示词_中英文对照.txt`：底层数学底稿、阶段清单与中英文提示词逐字定稿。
+  - `代码与探针/`：Python/Numba 一般均衡求解器（`ns2010_ge_solver.py`、`ge_4d_persistent_solver.py`、`behavioral_ge_solver.py`、`info_micro_solver.py`、`run_ge_v4_audit.py`）、LLM 客户端与 SNPP 提示词（`llm_client.py`、`prompts_natural.py`）及仿真评估脚本。
+  - `实验输出/`：GE-v4 纯理论封版产物（`ge_v4_master_summary.json`、`pure_theory_policy_counterfactuals_v4.json`、`round1/3/4_*.json`、三张高清图）与 DeepSeek 历史主线对照 JSON。
+  - `99_探索性实验与归档/`：独立封存的 `$8,200` 重校准探索、央行沟通与关税叙事拓展、SNPP 全栈缓存与 48 条 CoT 消融（`natfree_explore/`）、历史报告与 GE-v3 备份、Gemini 旧版小测存证。
+- `04_论文初稿与写作/`：工作论文英文初稿、分节原稿 `manuscript/`、`references.bib`、文献综述矩阵、NS (2010) 衔接大纲与 10 轮迭代日志。
+- `03_前期选题探索归档/`：早期暂缓的备选方向备忘。
+- `AGENTS.md` 与 `项目记忆.md`：工作区维护规范与长期决策记忆。
 
-> 注：`02_参考文献/`（版权论文 PDF 与转码文件）、`.env`、双机原始分片目录 `out_*/` 及本地 `llm_cache/` 均已通过 `.gitignore` 排除在版本库之外。
+> 注：`02_参考文献/`（版权论文 PDF、MinerU 转码与单篇文献精读 HTML）、`.env` 及本地 `llm_cache/` 均已通过 `.gitignore` 排除在版本库之外。
 
 ## 快速运行
 
 ```bash
-# 1. 阶段 0 原版 NS (2010) 与 Model C/D 秒级自检 / 全量运行
+# 1. 原版 NS (2010) 与 Model C/D 秒级自检
 python 01_研究设计与推进/代码与探针/run_all_ge_benchmarks.py --mode dry-run
-python 01_研究设计与推进/代码与探针/run_all_ge_benchmarks.py --mode all
 
-# 2. GE-v3 三方纯理论与行为一般均衡（RE / Diag / Cog）秒级嵌套检验 / 单变体全分辨率求解
+# 2. GE-v4 行为一般均衡秒级嵌套检验
 python 01_研究设计与推进/代码与探针/behavioral_ge_solver.py --mode dry-run
-python 01_研究设计与推进/代码与探针/behavioral_ge_solver.py --mode run --variant diag
 
-# 3. 阶段 1 LLM 36 点微型探针（需在根目录 .env 配置 GEMINI_API_KEY）
-python 01_研究设计与推进/代码与探针/probe_36_runner.py --model gemini-4-hydrogen --thinking-level MEDIUM
+# 3. 复核 SNPP v2-clean 两群体 CES 混合与主审计汇总（零 API）
+python 01_研究设计与推进/代码与探针/eval_natfree_cs2026_mixture.py
+python 01_研究设计与推进/代码与探针/build_natfree_master_audit.py
 ```

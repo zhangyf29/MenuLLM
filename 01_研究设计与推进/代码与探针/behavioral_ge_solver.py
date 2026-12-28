@@ -84,20 +84,32 @@ from ge_4d_persistent_solver import (
     _interp_w4,
     _parabolic_subgrid_max,
     _precompute_macro_transitions,
+    _precompute_macro_transitions_anchored,
     _project_coarse_M_to_hist,
+    _run_young_ks_sim_batch,
     _smooth_young_eval_continuous,
+    _smooth_young_eval_discrete,
     _smooth_young_push_continuous,
+    _smooth_young_push_discrete,
     _solve_period_clearing,
     _stadist_4d_step,
     _young_split_rp,
     build_ge4d_grids,
     build_policy_tensors,
+    compute_endogenous_pi12_surfaces,
     compute_steady_state,
+    compute_werning_passthrough,
+    find_det_steady_state_c,
     forecast_12m_growth,
+    forecast_12m_inflation_ge,
+    forecast_12m_inflation_ge_lag,
     macro_aggregates_from_c,
     make_re_policy_fn,
     simulate_ge_4d_clearing,
     simulate_ge_4d_young_path,
+    solve_ge_4d_unified,
+    solve_mit_cost_transition,
+    solve_mit_phased_unanticipated_cost,
     solve_public_kalman,
 )
 from info_micro_solver import (
@@ -115,7 +127,7 @@ RE_SUMMARY_PATH = DEFAULT_OUT_DIR / "ge_benchmark_summary.json"
 MODEL_C_RHO099_RHO_Z: float = 0.99
 MODEL_C_RHO099_SIGMA_U: float = 0.0010 * math.sqrt((1.0 - 0.99 ** 2) / (1.0 - 0.90 ** 2))
 MODEL_C_RHO099_SIGMA_ETA: float = 0.0060
-MODEL_C_RHO099_RE_PSI_REV: float = 0.021168
+MODEL_C_RHO099_RE_PSI_REV: float = 0.021326
 
 DEFAULT_THETA_DIAG: float = 0.5
 DEFAULT_M_COG_QUARTERLY: float = 0.85
@@ -164,6 +176,7 @@ class BehavioralGE4DParams:
     ge: GE4DParams = field(default_factory=model_c_rho099_params)
     theta_diag: float = 0.0
     m_cog: float = 1.0  # Monthly cognitive discounting factor in (0, 1]
+    diag_j_lag: int = 1  # Diagnostic reference lag J (1=monthly, 3=quarterly BGMS/LSY)
 
 
 @dataclass
@@ -175,6 +188,7 @@ class BehavioralGE4DSolution:
     freq_Q: float
     mean_abs_dp_Q: float
     var_c_Q_x1e4: float
+    diag_j_lag: int = 1
 
 
 def forecast_12m_behavioral(
@@ -651,14 +665,38 @@ def _build_diag_preG_and_stats(
 def solve_behavioral_ge_4d(
     bparams: BehavioralGE4DParams,
     verbose: bool = True,
+    G_init: Optional[np.ndarray] = None,
+    V_init: Optional[np.ndarray] = None,
 ) -> BehavioralGE4DSolution:
-    """求解 4D 行为一般均衡模型（支持 RE、Model C-Diag 与 Model C-Cog）。"""
-    t0 = time.perf_counter()
+    """求解 4D 行为一般均衡模型（支持 RE、Model C-Diag 与 Model C-Cog，默认走 GE-v4 零扩散 Young 引擎）。"""
     p = bparams.ge
     theta_diag = float(bparams.theta_diag)
     m_cog = float(bparams.m_cog)
-    use_diag_dist = abs(theta_diag) > 1e-15
+    diag_j_lag = max(1, int(bparams.diag_j_lag))
 
+    if p.ks_solver != "legacy_4d":
+        ge_sol = solve_ge_4d_unified(
+            p,
+            theta_diag=theta_diag,
+            m_cog=m_cog,
+            diag_j_lag=diag_j_lag,
+            tag=f"Beh-GE {bparams.variant}",
+            verbose=verbose,
+            G_init=G_init,
+            V_init=V_init,
+        )
+        return BehavioralGE4DSolution(
+            variant=bparams.variant,
+            theta_diag=theta_diag,
+            m_cog=m_cog,
+            sol=ge_sol,
+            freq_Q=ge_sol.sim_freq,
+            mean_abs_dp_Q=ge_sol.sim_abs_dp,
+            var_c_Q_x1e4=ge_sol.act_var_c_x1e4,
+            diag_j_lag=diag_j_lag,
+        )
+
+    t0 = time.perf_counter()
     ss = compute_steady_state(p)
     kal = solve_public_kalman(p)
     g = build_ge4d_grids(p, ss, kal)
@@ -685,7 +723,6 @@ def solve_behavioral_ge_4d(
     d_pol = np.zeros((n_z, n_rad, n_a, n_rp), dtype=np.uint8)
 
     Q_dist = np.full((n_z, n_rad, n_a, n_rp), 1.0 / (n_z * n_rad * n_a * n_rp), dtype=np.float64)
-    Q_f = np.empty_like(Q_dist)
     Q_a = np.empty_like(Q_dist)
     Q_preG = np.empty_like(Q_dist)
     Q_tmp = np.empty_like(Q_dist)
@@ -697,12 +734,14 @@ def solve_behavioral_ge_4d(
     ks_iters = 0
     freq_Q = 0.0
     mean_abs_dp_Q = 0.0
+    c_ss_det = ss.log_C_ss
 
     for ks_it in range(1, p.max_ks_iters + 1):
         ks_iters = ks_it
+        c_ss_det = find_det_steady_state_c(G_surf, z_grid, rad_grid, p.mu, c_ss_det)
         iz_lo, wz_arr, ir_lo, wr_arr, pi_arr, sdf_w = _precompute_macro_transitions_behavioral(
             z_grid, rad_grid, e_nodes, e_weights, G_surf,
-            p.mu, p.rho_z, kal.K_S, p.beta, p.gamma, ss.log_C_ss, m_cog,
+            p.mu, p.rho_z, kal.K_S, p.beta, p.gamma, c_ss_det, m_cog,
         )
 
         # 1. VFI with Howard acceleration
@@ -845,13 +884,16 @@ def simulate_behavioral_clearing(
     log_p_i = np.zeros(n_firms, dtype=np.float64)
 
     log_P = 0.0
-    log_S = sol.ss.log_C_ss
+    log_S = sol.c_ss_det if math.isfinite(sol.c_ss_det) else sol.ss.log_C_ss
     z_hat = p.mu
     z_lo_b = float(sol.z_grid[0])
     z_hi_b = float(sol.z_grid[-1])
+    j_lag = max(1, int(getattr(bsol, "diag_j_lag", 1)))
+    rho_j = p.rho_z ** j_lag
+    z_ring = np.full(j_lag + 1, p.mu, dtype=np.float64)
 
     keys = (
-        "c", "pi", "log_P", "z_hat", "z_act", "f12",
+        "c", "pi", "log_P", "z_hat", "z_act", "f12", "f12_pi", "f12_dS",
         "freq", "frac_up", "mean_abs_dp", "mean_dp_nz", "off_menu_frac",
     )
     hist = {k: np.empty(T, dtype=np.float64) for k in keys}
@@ -867,9 +909,15 @@ def simulate_behavioral_clearing(
         e_t = ds_t - z_pred
         z_hat = z_pred + kal.K_S * e_t
         if theta_diag != 0.0:
-            z_act = min(max(z_hat + theta_diag * kal.K_S * e_t, z_lo_b), z_hi_b)
+            if j_lag == 1:
+                z_ref = z_pred
+            else:
+                z_prev_j = float(z_ring[(t - j_lag) % (j_lag + 1)]) if t >= j_lag else p.mu
+                z_ref = (1.0 - rho_j) * p.mu + rho_j * z_prev_j
+            z_act = min(max(z_hat + theta_diag * (z_hat - z_ref), z_lo_b), z_hi_b)
         else:
             z_act = z_hat
+        z_ring[t % (j_lag + 1)] = z_hat
 
         x_eff = log_S - log_P + tau_t
         pi_guess = float(_interp2_surf(z_act, x_eff, sol.G_surf, sol.z_grid, sol.rad_grid))
@@ -911,7 +959,9 @@ def simulate_behavioral_clearing(
             hist["mean_dp_nz"][t] = 0.0
             hist["off_menu_frac"][t] = 0.0
 
-    hist["f12"] = forecast_12m_behavioral(hist["z_act"], p, m_cog=m_cog)
+    hist["f12_dS"] = forecast_12m_behavioral(hist["z_act"], p, m_cog=m_cog)
+    hist["f12_pi"] = forecast_12m_inflation_ge(hist["z_act"], hist["c"], sol, m_cog=m_cog)
+    hist["f12"] = hist["f12_pi"]
     return hist
 
 
@@ -943,9 +993,12 @@ def simulate_behavioral_young_path(
     a_grid, rp_grid = sol.a_grid, sol.rp_grid
     rp_hist = np.ascontiguousarray(np.linspace(rp_grid[0], rp_grid[-1], n_rp_hist), dtype=np.float64)
     n_a, n_h = a_grid.shape[0], rp_hist.shape[0]
-    M_coarse = sol.Q_dist.sum(axis=(0, 1))
-    M_coarse = M_coarse / M_coarse.sum()
-    M = _project_coarse_M_to_hist(M_coarse, rp_grid, rp_hist)
+    if sol.M_erg_hist is not None and sol.M_erg_hist.shape == (n_a, n_h):
+        M = sol.M_erg_hist.copy()
+    else:
+        M_coarse = sol.Q_dist.sum(axis=(0, 1))
+        M_coarse = M_coarse / M_coarse.sum()
+        M = _project_coarse_M_to_hist(M_coarse, rp_grid, rp_hist)
     M_next = np.zeros_like(M)
 
     ia_all = np.repeat(np.arange(n_a, dtype=np.int64), n_h)
@@ -954,13 +1007,16 @@ def simulate_behavioral_young_path(
     PT = np.ascontiguousarray(sol.Proba.T)
 
     log_P = 0.0
-    log_S = sol.ss.log_C_ss
+    log_S = sol.c_ss_det if math.isfinite(sol.c_ss_det) else sol.ss.log_C_ss
     z_hat = p.mu
     z_lo_b = float(sol.z_grid[0])
     z_hi_b = float(sol.z_grid[-1])
+    j_lag = max(1, int(getattr(bsol, "diag_j_lag", 1)))
+    rho_j = p.rho_z ** j_lag
+    z_ring = np.full(j_lag + 1, p.mu, dtype=np.float64)
 
     T_full = n_burn + T
-    keys = ("c", "pi", "log_P", "z_hat", "z_act", "f12", "freq", "frac_up", "mean_abs_dp", "mean_dp_nz")
+    keys = ("c", "pi", "log_P", "z_hat", "z_act", "f12", "f12_pi", "f12_dS", "freq", "frac_up", "mean_abs_dp", "mean_dp_nz")
     hist = {k: np.empty(T_full, dtype=np.float64) for k in keys}
 
     for t in range(T_full):
@@ -973,9 +1029,15 @@ def simulate_behavioral_young_path(
         e_t = ds_t - z_pred
         z_hat = z_pred + kal.K_S * e_t
         if theta_diag != 0.0:
-            z_act = min(max(z_hat + theta_diag * kal.K_S * e_t, z_lo_b), z_hi_b)
+            if j_lag == 1:
+                z_ref = z_pred
+            else:
+                z_prev_j = float(z_ring[(t - j_lag) % (j_lag + 1)]) if t >= j_lag else p.mu
+                z_ref = (1.0 - rho_j) * p.mu + rho_j * z_prev_j
+            z_act = min(max(z_hat + theta_diag * (z_hat - z_ref), z_lo_b), z_hi_b)
         else:
             z_act = z_hat
+        z_ring[t % (j_lag + 1)] = z_hat
 
         x_eff = log_S - log_P + tau_t
         pi_guess = float(_interp2_surf(z_act, x_eff, sol.G_surf, sol.z_grid, sol.rad_grid))
@@ -1048,7 +1110,9 @@ def simulate_behavioral_young_path(
                 hist["mean_abs_dp"][t] = 0.0
                 hist["mean_dp_nz"][t] = 0.0
 
-    hist["f12"] = forecast_12m_behavioral(hist["z_act"], p, m_cog=m_cog)
+    hist["f12_dS"] = forecast_12m_behavioral(hist["z_act"], p, m_cog=m_cog)
+    hist["f12_pi"] = forecast_12m_inflation_ge(hist["z_act"], hist["c"], sol, m_cog=m_cog)
+    hist["f12"] = hist["f12_pi"]
     out = {k: v[n_burn:].copy() for k, v in hist.items()}
     out["log_P"] = out["log_P"] - hist["log_P"][n_burn - 1] if n_burn > 0 else out["log_P"]
     out["burn_c_drift"] = float(abs(hist["c"][n_burn - 1] - hist["c"][n_burn - 2])) if n_burn > 1 else float("nan")
@@ -1085,6 +1149,7 @@ def run_behavioral_expectation_regressions(
     T: int = 240,
     burn: int = 60,
     seed: int = 2026,
+    diag_j_lag: int = 1,
 ) -> Dict[str, dict]:
     """运行固定目标修正的 CG (2015) 群体与 BGMS (2020) 个体预期回归。
 
@@ -1155,6 +1220,8 @@ def run_behavioral_expectation_regressions(
 
             z_hat = np.full((n_tot, n_f), p_info.pi_bar, dtype=np.float64)
             z_act = np.full((n_tot, n_f), p_info.pi_bar, dtype=np.float64)
+            j_lag = max(1, int(diag_j_lag))
+            rho_j = p_info.rho_z ** j_lag
             for t in range(1, n_tot):
                 z_pred = (1.0 - p_info.rho_z) * p_info.pi_bar + p_info.rho_z * z_hat[t - 1]
                 if public_only:
@@ -1163,7 +1230,15 @@ def run_behavioral_expectation_regressions(
                     s_it = z[t] + p_info.sigma_eps * rng.standard_normal(n_f)
                     inn = K_pi * (pi[t] - z_pred) + K_s * (s_it - z_pred)
                 z_hat[t] = z_pred + inn
-                z_act[t] = z_hat[t] + theta_diag * inn
+                if theta_diag != 0.0:
+                    if j_lag == 1:
+                        z_ref = z_pred
+                    else:
+                        z_prev_j = z_hat[t - j_lag] if t >= j_lag else p_info.pi_bar
+                        z_ref = (1.0 - rho_j) * p_info.pi_bar + rho_j * z_prev_j
+                    z_act[t] = z_hat[t] + theta_diag * (z_hat[t] - z_ref)
+                else:
+                    z_act[t] = z_hat[t]
 
             f12, mult12 = _forecast_12m_info_behavioral(z_act, p_info.pi_bar, p_info.rho_z, m_cog)
             realized = np.zeros(n_tot, dtype=np.float64)
@@ -1207,19 +1282,32 @@ def run_c1_extrapolation_check(
     kal: KalmanPublicResult,
     theta_diag: float = 0.0,
     m_cog: float = 1.0,
+    diag_j_lag: int = 1,
 ) -> dict:
     """在主线探针 Module C1 的 8 条历史新息路径上评估 12 个月通胀预测与相对 RE 修正倍数。"""
     rows = []
     ratios = []
     base_f12 = None
+    j_lag = max(1, int(diag_j_lag))
+    rho_j = p.rho_z ** j_lag
     for name, hist_pct in C1_HISTORIES.items():
+        z_hist = [p.mu]
         z_hat = p.mu
         z_act = p.mu
         for ds_pct in hist_pct:
             z_pred = (1.0 - p.rho_z) * p.mu + p.rho_z * z_hat
             e = (ds_pct / 100.0) - z_pred
             z_hat = z_pred + kal.K_S * e
-            z_act = z_hat + theta_diag * kal.K_S * e
+            if theta_diag != 0.0:
+                if j_lag == 1:
+                    z_ref = z_pred
+                else:
+                    z_prev_j = z_hist[-j_lag] if len(z_hist) >= j_lag else p.mu
+                    z_ref = (1.0 - rho_j) * p.mu + rho_j * z_prev_j
+                z_act = z_hat + theta_diag * (z_hat - z_ref)
+            else:
+                z_act = z_hat
+            z_hist.append(z_hat)
         re_f12 = 100.0 * float(forecast_12m_growth(np.array([z_hat]), p)[0])
         beh_f12 = 100.0 * float(forecast_12m_behavioral(np.array([z_act]), p, m_cog=m_cog)[0])
         if name == "base_flat":
@@ -1238,8 +1326,285 @@ def run_c1_extrapolation_check(
             r["beh_over_re_revision_ratio"] = ratio
             ratios.append(ratio)
     return {
+        "diag_j_lag": j_lag,
         "mean_beh_over_re_revision_ratio": float(np.mean(ratios)) if ratios else 1.0,
         "rows": rows,
+    }
+
+
+def run_endogenous_ge_cg_regression(
+    bsol: BehavioralGE4DSolution,
+    n_pairs: Optional[int] = None,
+    T_each: int = 1650,
+    burn: int = 150,
+    seed: int = 20260402,
+    n_rp_hist: int = 401,
+    n_paths: int = 32,
+) -> dict:
+    """在 Model C 实际内生一般均衡通胀轨迹 pi_t 上执行固定目标 CG (2015) 回归与正交性检验。
+
+    注意：OLS 斜率是二阶矩比值，反对称取反 (-u,-eta) 会产生几乎相同的斜率并错误压缩 SE，
+    因此 GE-v4 严格采用 n_paths 条真正独立的随机路径（默认 32 条 x 1500 有效月 = 48,000 月）。
+
+    同步对比：
+      1. 精确内生 GE 12 个月通胀预期 F_t^{GE}(z_act_t, c_t)（RE 下应满足 beta_CG ≈ 0 且对 c_t 残差斜率 ≈ 0）；
+      2. 朴素外生名义总需求预期 proxy F_t^{dS}(z_act_t)（揭露忽略 +(c_t - E_t[c_{t+12}]) 导致的伪 +1.07 斜率）。
+    """
+    sol = bsol.sol
+    p = sol.params
+    kal = sol.kalman
+    pol = build_policy_tensors(sol)
+    j_lag = max(1, int(getattr(bsol, "diag_j_lag", 1)))
+    m_cog = float(bsol.m_cog)
+    theta_diag = float(bsol.theta_diag)
+
+    n_indep = int(n_paths) if n_pairs is None else max(int(n_paths), 2 * int(n_pairs))
+    rng = np.random.default_rng(seed)
+    paths = np.empty((n_indep, T_each), dtype=np.float64)
+    for row in range(n_indep):
+        u_eps = rng.standard_normal(T_each)
+        eta_eps = rng.standard_normal(T_each)
+        zt = p.mu
+        for t in range(T_each):
+            if p.rho_z > 0.0 and p.sigma_u > 0.0:
+                zt = (1.0 - p.rho_z) * p.mu + p.rho_z * zt + p.sigma_u * u_eps[t]
+            else:
+                zt = p.mu
+            paths[row, t] = zt + p.sigma_eta * eta_eps[t]
+
+    rp_hist = np.ascontiguousarray(np.linspace(sol.rp_grid[0], sol.rp_grid[-1], n_rp_hist), dtype=np.float64)
+    if sol.M_erg_hist is not None and sol.M_erg_hist.shape == (sol.a_grid.shape[0], n_rp_hist):
+        M_init = sol.M_erg_hist.copy()
+    else:
+        M_c = sol.Q_dist.sum(axis=(0, 1))
+        M_c /= max(float(M_c.sum()), 1e-16)
+        M_init = _project_coarse_M_to_hist(M_c, sol.rp_grid, rp_hist)
+    Proba_T = np.ascontiguousarray(sol.Proba.T, dtype=np.float64)
+    c_ss = sol.c_ss_det if math.isfinite(sol.c_ss_det) else sol.ss.log_C_ss
+
+    z_hat_s, z_act_s, _, pi_s, c_s, _, _, _, _, _, _ = _run_young_ks_sim_batch(
+        paths, M_init, Proba_T,
+        sol.z_grid, sol.rad_grid, sol.rp_grid, rp_hist, sol.G_surf,
+        pol["W4"], pol["Vadj3"], pol["RPstar3"], pol["menucost_rad"], pol["menu"], pol["discrete"],
+        p.theta, p.mu, p.rho_z, kal.K_S, theta_diag, j_lag, c_ss, burn,
+    )
+
+    n_paths, T_eff = pi_s.shape
+    rho_eff = m_cog * p.rho_z
+    mult12_dS = (
+        0.0 if (p.rho_z <= 0.0 or p.sigma_u <= 0.0)
+        else (12.0 if abs(1.0 - rho_eff) < 1e-12 else rho_eff * (1.0 - rho_eff ** 12) / (1.0 - rho_eff))
+    )
+
+    out: dict = {
+        "n_paths": int(n_paths),
+        "T_eff_per_path": int(T_eff),
+        "total_months": int(n_paths * T_eff),
+        "theta_diag": theta_diag,
+        "diag_j_lag": j_lag,
+        "m_cog": m_cog,
+    }
+
+    # Precompute exact GE 12m expectations and naive dS expectations
+    f12_ge = forecast_12m_inflation_ge(z_act_s, c_s, sol, m_cog=m_cog)
+    f12_dS = forecast_12m_behavioral(z_act_s, p, m_cog=m_cog)
+
+    for label, k in (("k1_monthly", 1), ("k3_quarterly", 3)):
+        f12_ge_lag = forecast_12m_inflation_ge_lag(z_act_s, c_s, sol, k_lag=k, m_cog=m_cog)
+        f12_dS_lag = 12.0 * p.mu + (rho_eff ** k) * mult12_dS * (z_act_s - p.mu)
+
+        b_ge_list, b_ds_list, orth_c_list, bias_ge_list, rmse_ge_list, rmse_ds_list = [], [], [], [], [], []
+        err_ge_all, rev_ge_all, err_ds_all, rev_ds_all, c_all = [], [], [], [], []
+
+        for ip in range(n_paths):
+            pi_row = pi_s[ip]
+            real12 = np.zeros(T_eff, dtype=np.float64)
+            for t in range(T_eff - 12):
+                real12[t] = float(np.sum(pi_row[t + 1 : t + 13]))
+            ts = np.arange(k, T_eff - 12, k)
+
+            e_ge = real12[ts] - f12_ge[ip, ts]
+            r_ge = f12_ge[ip, ts] - f12_ge_lag[ip, ts - k]
+            e_ds = real12[ts] - f12_dS[ip, ts]
+            r_ds = f12_dS[ip, ts] - f12_dS_lag[ip, ts - k]
+            c_sub = c_s[ip, ts] - float(np.mean(c_s[ip, ts]))
+
+            b_ge_list.append(_ols_slope(r_ge, e_ge))
+            b_ds_list.append(_ols_slope(r_ds, e_ds))
+            orth_c_list.append(_ols_slope(c_sub, e_ge))
+            bias_ge_list.append(float(np.mean(e_ge)) * 100.0)
+            rmse_ge_list.append(float(math.sqrt(np.mean(e_ge * e_ge))) * 100.0)
+            rmse_ds_list.append(float(math.sqrt(np.mean(e_ds * e_ds))) * 100.0)
+
+            err_ge_all.append(e_ge)
+            rev_ge_all.append(r_ge)
+            err_ds_all.append(e_ds)
+            rev_ds_all.append(r_ds)
+            c_all.append(c_sub)
+
+        e_ge_p = np.concatenate(err_ge_all)
+        r_ge_p = np.concatenate(rev_ge_all)
+        e_ds_p = np.concatenate(err_ds_all)
+        r_ds_p = np.concatenate(rev_ds_all)
+        c_p = np.concatenate(c_all)
+
+        b_mean = float(np.mean(b_ge_list))
+        b_se = float(np.std(b_ge_list, ddof=1) / math.sqrt(len(b_ge_list)))
+        oc_mean = float(np.mean(orth_c_list))
+        oc_se = float(np.std(orth_c_list, ddof=1) / math.sqrt(len(orth_c_list)))
+        out[label] = {
+            "beta_ge_exact_pooled": float(_ols_slope(r_ge_p, e_ge_p)),
+            "beta_ge_exact_path_mean": b_mean,
+            "beta_ge_exact_path_se": b_se,
+            "beta_ge_exact_tstat": float(b_mean / max(b_se, 1e-12)),
+            "beta_naive_dS_proxy_pooled": float(_ols_slope(r_ds_p, e_ds_p)),
+            "beta_naive_dS_proxy_path_mean": float(np.mean(b_ds_list)),
+            "orthog_err_on_c_slope_pooled": float(_ols_slope(c_p, e_ge_p)),
+            "orthog_err_on_c_path_mean": oc_mean,
+            "orthog_err_on_c_path_se": oc_se,
+            "orthog_err_on_c_tstat": float(oc_mean / max(oc_se, 1e-12)),
+            "mean_forecast_error_pp": float(np.mean(bias_ge_list)),
+            "rmse_ge_exact_pp": float(np.mean(rmse_ge_list)),
+            "rmse_naive_dS_proxy_pp": float(np.mean(rmse_ds_list)),
+        }
+    return out
+
+
+def run_belief_vs_pricing_decomposition(
+    re_bsol: BehavioralGE4DSolution,
+    beh_bsol: BehavioralGE4DSolution,
+    n_rp_hist: int = 641,
+) -> dict:
+    """将行为一般均衡相对 RE 的总效应严格拆解为三层渠道：
+      1. 微观行为渠道（PE：固定 RE 的 G_surf 与 RE 的 psi_rev，仅打开行为预期/贴现规则）；
+      2. 一般均衡曲面反馈（GE-fixed-psi：固定 RE 的 psi_rev，迭代更新至行为均衡 G_surf）；
+      3. 频率重校准效应（Recal：由 RE psi_rev 调至目标 8.70% 稳态频率）。
+    """
+    p_re = re_bsol.sol.params
+    th = float(beh_bsol.theta_diag)
+    mc = float(beh_bsol.m_cog)
+    j_lag = max(1, int(getattr(beh_bsol, "diag_j_lag", 1)))
+
+    # Helper to measure monetary IRF (H=72) and 6pp disinflation (T=60) on a BehavioralGE4DSolution
+    def _eval_macro(b_obj: BehavioralGE4DSolution) -> dict:
+        p = b_obj.sol.params
+        H = 72
+        ds_b = np.full(H, p.mu)
+        ds_m = ds_b.copy()
+        ds_m[0] += p.sigma_eta
+        yb = simulate_behavioral_young_path(b_obj, ds_b, n_rp_hist=n_rp_hist)
+        ym = simulate_behavioral_young_path(b_obj, ds_m, n_rp_hist=n_rp_hist)
+        irf_c = 100.0 * (ym["c"] - yb["c"]) / p.sigma_eta
+
+        T_hi, T_po = 120, 72
+        ds_d = np.concatenate([np.full(T_hi, p.mu + 0.06 / 12.0), np.full(T_po, p.mu)])
+        ds_n = np.full(T_hi + T_po, p.mu)
+        yd = simulate_behavioral_young_path(b_obj, ds_d, n_rp_hist=n_rp_hist)
+        yn = simulate_behavioral_young_path(b_obj, ds_n, n_rp_hist=n_rp_hist)
+        gap = 100.0 * (yd["c"][T_hi:] - yn["c"][T_hi:])
+        pre_g = float(100.0 * (yd["c"][T_hi - 1] - yn["c"][T_hi - 1]))
+        min_g = float(np.min(gap[:36]))
+        return {
+            "psi_rev": float(p.psi_rev),
+            "det_ss_freq_pct": float(yb["freq"][0] * 100.0),
+            "mon_irf_h0_pct": float(irf_c[0]),
+            "mon_cum_36m": float(np.sum(irf_c[:36]) / 100.0),
+            "mon_cum_60m": float(np.sum(irf_c[:60]) / 100.0),
+            "mon_cum_pos": float(np.sum(irf_c[irf_c > 0.0]) / 100.0),
+            "mon_cum_neg": float(np.sum(irf_c[irf_c < 0.0]) / 100.0),
+            "disinf_sr_T60": float(-np.sum(gap[:60]) / 12.0 / 6.0),
+            "disinf_peak_to_trough_pp": float(pre_g - min_g),
+        }
+
+    # Layer 0: RE baseline
+    m_re = _eval_macro(re_bsol)
+
+    # Layer 1: Behavioral micro rule on FIXED RE G_surf and FIXED RE psi_rev
+    if abs(mc - 1.0) <= 1e-12:
+        # Pure Diag: Bellman policy is identical to RE on fixed RE G_surf; only belief z_act changes!
+        pe_bsol = BehavioralGE4DSolution(
+            variant=f"{beh_bsol.variant}_pe_on_re_G",
+            theta_diag=th, m_cog=1.0, sol=re_bsol.sol,
+            freq_Q=re_bsol.freq_Q, mean_abs_dp_Q=re_bsol.mean_abs_dp_Q,
+            var_c_Q_x1e4=re_bsol.var_c_Q_x1e4, diag_j_lag=j_lag,
+        )
+    else:
+        # Cog / Diag+Cog: Re-solve ONLY the Bellman VFI with m_cog on FIXED RE G_surf & RE psi_rev
+        sol_re = re_bsol.sol
+        g = build_ge4d_grids(p_re, sol_re.ss, sol_re.kalman)
+        c_ss_re = sol_re.c_ss_det if math.isfinite(sol_re.c_ss_det) else sol_re.ss.log_C_ss
+        iz_lo, wz_arr, ir_lo, wr_arr, pi_arr, sdf_w = _precompute_macro_transitions_anchored(
+            sol_re.z_grid, sol_re.rad_grid, g["e_nodes"], g["e_weights"], sol_re.G_surf,
+            p_re.mu, p_re.rho_z, sol_re.kalman.K_S, p_re.beta, p_re.gamma, c_ss_re, mc,
+        )
+        V = sol_re.V.copy()
+        V_prev = V.copy()
+        W_a = np.empty_like(V)
+        EV = np.empty_like(V)
+        F_rp = sol_re.F_rp.copy()
+        d_pol = sol_re.d_pol.copy()
+        v_tol = 1e-6 * sol_re.ss.FlexSSY / (1.0 - p_re.beta)
+        for _ in range(220):
+            V_prev[:] = V
+            _compute_continuation_4d(V, sol_re.Proba, sol_re.rp_grid, iz_lo, wz_arr, ir_lo, wr_arr, pi_arr, sdf_w, W_a, EV)
+            _bellman_max_4d_continuous(g["rPi"], g["menucost_rad"], EV, sol_re.rp_grid, V, F_rp, d_pol)
+            if float(np.max(np.abs(V - V_prev))) < v_tol:
+                break
+            for _ in range(8):
+                _compute_continuation_4d(V, sol_re.Proba, sol_re.rp_grid, iz_lo, wz_arr, ir_lo, wr_arr, pi_arr, sdf_w, W_a, EV)
+                _howard_eval_4d(g["rPi"], g["menucost_rad"], EV, sol_re.rp_grid, F_rp, d_pol, V)
+        sol_pe = replace(sol_re, V=V, F_rp=F_rp, d_pol=d_pol, EV=EV.copy())
+        if hasattr(sol_pe, "_policy_tensors"):
+            delattr(sol_pe, "_policy_tensors")
+        pe_bsol = BehavioralGE4DSolution(
+            variant=f"{beh_bsol.variant}_pe_on_re_G",
+            theta_diag=th, m_cog=mc, sol=sol_pe,
+            freq_Q=re_bsol.freq_Q, mean_abs_dp_Q=re_bsol.mean_abs_dp_Q,
+            var_c_Q_x1e4=re_bsol.var_c_Q_x1e4, diag_j_lag=j_lag,
+        )
+    m_pe = _eval_macro(pe_bsol)
+
+    # Layer 2: Full GE convergence at FIXED RE psi_rev (separating GE G_surf feedback from psi recalibration)
+    ge_fixed_psi = solve_behavioral_ge_4d(
+        BehavioralGE4DParams(
+            variant=f"{beh_bsol.variant}_re_psi",
+            ge=p_re, theta_diag=th, m_cog=mc, diag_j_lag=j_lag,
+        ),
+        verbose=False,
+        G_init=beh_bsol.sol.G_surf,
+        V_init=beh_bsol.sol.V,
+    )
+    m_ge_fixed = _eval_macro(ge_fixed_psi)
+
+    # Layer 3: Full recalibrated behavioral GE
+    m_full = _eval_macro(beh_bsol)
+
+    return {
+        "variant": beh_bsol.variant,
+        "theta_diag": th,
+        "diag_j_lag": j_lag,
+        "m_cog": mc,
+        "channel_definitions": {
+            "micro_pe_channel": "Direct behavioral rule in GE clearing holding RE PLM G_surf and RE psi_rev fixed (NOT partial equilibrium; includes contemporaneous sm=0.70 clearing).",
+            "ge_G_feedback_channel": "PLM G_surf re-equilibration from G^{RE} to G^{Beh} holding RE psi_rev fixed.",
+            "psi_recalibration_channel": "Steady-state menu-cost recalibration from psi^{RE} to psi^{Beh} to match 8.70% monthly frequency.",
+        },
+        "L0_re_baseline": m_re,
+        "L1_pe_behavioral_on_re_G_and_psi": m_pe,
+        "L2_ge_behavioral_at_re_psi": m_ge_fixed,
+        "L3_ge_behavioral_recalibrated": m_full,
+        "deltas_mon_cum_36m": {
+            "total": m_full["mon_cum_36m"] - m_re["mon_cum_36m"],
+            "micro_pe_channel": m_pe["mon_cum_36m"] - m_re["mon_cum_36m"],
+            "ge_G_feedback_channel": m_ge_fixed["mon_cum_36m"] - m_pe["mon_cum_36m"],
+            "psi_recalibration_channel": m_full["mon_cum_36m"] - m_ge_fixed["mon_cum_36m"],
+        },
+        "deltas_disinf_sr_T60": {
+            "total": m_full["disinf_sr_T60"] - m_re["disinf_sr_T60"],
+            "micro_pe_channel": m_pe["disinf_sr_T60"] - m_re["disinf_sr_T60"],
+            "ge_G_feedback_channel": m_ge_fixed["disinf_sr_T60"] - m_pe["disinf_sr_T60"],
+            "psi_recalibration_channel": m_full["disinf_sr_T60"] - m_ge_fixed["disinf_sr_T60"],
+        },
     }
 
 
@@ -1451,12 +1816,20 @@ def _pe_2d_stationary_dist(
     rp_grid: np.ndarray,
     mu: float,
 ) -> np.ndarray:
-    """求解固定宏观稳态下的 2D (a, rp) 调价前平稳截面分布 M(a, rp)。"""
+    """求解固定宏观稳态下的 2D (a, rp) 调价前平稳截面分布 M(a, rp)。
+
+    使用显式标量三重循环替代 @nb.njit 内的 BLAS matmul，彻底规避 Numba 0.62.1 + NumPy 2.3.5
+    在 F-contiguous matmul 输出与循环复用下的静默内存布局缺陷。
+    """
     n_a, n_rp = F_base.shape
     M = np.full((n_a, n_rp), 1.0 / (n_a * n_rp), dtype=np.float64)
     PT = np.ascontiguousarray(Proba.T)
+    M_f = np.zeros((n_a, n_rp), dtype=np.float64)
+    M_new = np.zeros((n_a, n_rp), dtype=np.float64)
     for _ in range(800):
-        M_f = np.zeros((n_a, n_rp), dtype=np.float64)
+        for ia in range(n_a):
+            for irp in range(n_rp):
+                M_f[ia, irp] = 0.0
         for ia in range(n_a):
             for irp in range(n_rp):
                 q = M[ia, irp]
@@ -1464,14 +1837,32 @@ def _pe_2d_stationary_dist(
                     jp, wp = _bracket_nonuniform(F_base[ia, irp] - mu, rp_grid)
                     M_f[ia, jp] += q * (1.0 - wp)
                     M_f[ia, jp + 1] += q * wp
-        M_new = PT @ M_f
-        s = float(np.sum(M_new))
+        for ja in range(n_a):
+            for irp in range(n_rp):
+                acc = 0.0
+                for ia in range(n_a):
+                    acc += PT[ja, ia] * M_f[ia, irp]
+                M_new[ja, irp] = acc
+        s = 0.0
+        for ia in range(n_a):
+            for irp in range(n_rp):
+                s += M_new[ia, irp]
         if s > 0.0:
-            M_new /= s
-        if float(np.max(np.abs(M_new - M))) < 1e-11:
-            M = M_new
+            inv_s = 1.0 / s
+            for ia in range(n_a):
+                for irp in range(n_rp):
+                    M_new[ia, irp] *= inv_s
+        sup_d = 0.0
+        for ia in range(n_a):
+            for irp in range(n_rp):
+                d = abs(M_new[ia, irp] - M[ia, irp])
+                if d > sup_d:
+                    sup_d = d
+        for ia in range(n_a):
+            for irp in range(n_rp):
+                M[ia, irp] = M_new[ia, irp]
+        if sup_d < 1e-11:
             break
-        M = M_new
     return M
 
 
@@ -1492,10 +1883,21 @@ def _pe_2d_push_one_step(
                 jp, wp = _bracket_nonuniform(F_step[ia, irp] - mu, rp_grid)
                 M_f[ia, jp] += q * (1.0 - wp)
                 M_f[ia, jp + 1] += q * wp
-    M_new = np.ascontiguousarray(Proba.T) @ M_f
-    s = float(np.sum(M_new))
+    PT = np.ascontiguousarray(Proba.T)
+    M_new = np.zeros((n_a, n_rp), dtype=np.float64)
+    s = 0.0
+    for ja in range(n_a):
+        for irp in range(n_rp):
+            acc = 0.0
+            for ia in range(n_a):
+                acc += PT[ja, ia] * M_f[ia, irp]
+            M_new[ja, irp] = acc
+            s += acc
     if s > 0.0:
-        M_new /= s
+        inv_s = 1.0 / s
+        for ia in range(n_a):
+            for irp in range(n_rp):
+                M_new[ia, irp] *= inv_s
     return M_new
 
 
@@ -1507,20 +1909,15 @@ def run_preannounced_cost_c2_test(
     cost_wedge: float = 0.10,
     init_rps: Tuple[float, ...] = C2_INIT_RPS,
     action_mode: str = "discrete_11",
+    discount_post_ss: bool = False,
 ) -> dict:
-    """与主线 Module C2 同口径的提前宣布 3 个月后永久 +10% 成本冲击前瞻检验。
+    """与主线 Module C2 同口径的提前宣布 3 个月后永久 +10% 成本冲击前瞻检验（GE-v4 修正版）。
 
-    经济机制与 Gabaix (2020) 递归认知贴现精确对应：
+    GE-v4 理论一致性修正（discount_post_ss=False 为默认规范）：
     - t = 0, 1, 2 成本不变（tau = 0），t >= 3 永久上涨 +10%（tau = +0.10）；
-    - 在无事件稳态价值函数 V_base(a, rp) 基础上，对每一步延续价值偏离稳态的部分施加递归认知贴现：
-        V_perceived = V_base + m_cog * (V_next - V_base)
-      * 先在 tau = +0.10 下求解递归贴现后的永久高成本价值函数 V_post^cog；
-      * 再从 t = 3 逐步后向归纳 3 期（lead = 1, 2, 3），每期延续价值偏离均再乘以 m_cog（3 期累积权重 m_cog^3）；
-      * 当 m_cog = 1.0（RE 与固定稳态通胀下的 Model C-Diag）时严格退化为精确 3 期完全前瞻后向归纳。
-    - 同时输出：
-      1. 6 个探测初始价位 (-0.06, -0.04, -0.02, 0, +0.02, +0.04) 在 t=0 (lead=3) 的调价决策与有符号净收益；
-      2. t=0 (L3), t=1 (L2), t=2 (L1) 的不调价区间 [s_t, S_t] 与最优重置价 rp*_t（展示前沿上移与观望展宽）；
-      3. 稳态截面分布 M(a, rp) 在冲击实际落地前 3 个月 (t=0, 1, 2) 产生的累计超额前置通胀 (pp)。
+    - 当冲击在 t >= 3 实际落地后，企业对自身已实现的永久高成本采用精确稳态价值 V_post（不对其自身已落地的确定成本再施加宏观认知贴现）；
+    - 在提前宣布的 3 个月预告期内（t = 0, 1, 2），每一步对未来预告事件偏离稳态的价值差施加认知贴现 m_cog（3 期累积权重 m_cog^3）；
+    - 当 m_cog < 1 且 discount_post_ss=False 时，同步计算并附带 legacy_discounted_post_ss_cum_pp 以便与 GE-v3 透明对照。
     """
     ss = compute_steady_state(p)
     kal = solve_public_kalman(p)
@@ -1545,9 +1942,9 @@ def run_preannounced_cost_c2_test(
     rPi_zero = _rpi_for_wedge(0.0)
     rPi_post = _rpi_for_wedge(cost_wedge)
 
-    # 1. Stationary baselines (no-event & recursively cognitively discounted permanent +10% post-shock)
+    # 1. Stationary baselines (no-event & exact post-shock; optional legacy post-SS discounting for audit comparison)
     V_base, F_base, d_base = _solve_pe_2d_stationary(p, ss, a_grid, rp_grid, Proba, 0.0, discrete)
-    if abs(m_cog - 1.0) < 1e-12:
+    if (not discount_post_ss) or abs(m_cog - 1.0) < 1e-12:
         V_post, _, _ = _solve_pe_2d_stationary(p, ss, a_grid, rp_grid, Proba, cost_wedge, discrete)
     else:
         V_post = V_base.copy()
@@ -1616,8 +2013,35 @@ def run_preannounced_cost_c2_test(
         freq_path_pct.append(float(np.sum(M_cur * dt)) * 100.0)
         M_cur = _pe_2d_push_one_step(M_cur, Ft, Proba, rp_grid, p.mu)
 
+    legacy_cum_pp = None
+    if (not discount_post_ss) and abs(m_cog - 1.0) > 1e-12:
+        V_post_leg = V_base.copy()
+        tol = 1e-9 * ss.FlexSSY / (1.0 - p.beta)
+        for _ in range(1000):
+            V_perc_leg = V_base + m_cog * (V_post_leg - V_base)
+            V_n_leg, _, _ = _pe_2d_bellman_step(V_perc_leg, Proba, rp_grid, rPi_post, mcst, p.beta, p.mu, menu, discrete)
+            if float(np.max(np.abs(V_n_leg - V_post_leg))) < tol:
+                V_post_leg = V_n_leg
+                break
+            V_post_leg = V_n_leg
+        V_c_leg = V_post_leg
+        F_leg_map: Dict[int, np.ndarray] = {}
+        for lead in range(1, lead_months + 1):
+            V_c_leg, F_l_leg, _ = _pe_2d_bellman_step(
+                V_base + m_cog * (V_c_leg - V_base), Proba, rp_grid, rPi_zero, mcst, p.beta, p.mu, menu, discrete
+            )
+            F_leg_map[lead] = F_l_leg
+        M_leg = M_stat.copy()
+        leg_list = []
+        for lead in range(lead_months, 0, -1):
+            Ft_leg = F_leg_map[lead]
+            leg_list.append((float(np.sum(M_leg * (Ft_leg - rp_grid[None, :]))) - dp_base_mean) * 100.0)
+            M_leg = _pe_2d_push_one_step(M_leg, Ft_leg, Proba, rp_grid, p.mu)
+        legacy_cum_pp = float(np.sum(leg_list))
+
     return {
         "action_mode": action_mode,
+        "discount_post_ss": bool(discount_post_ss),
         "psi_rev": p.psi_rev,
         "theta_diag": theta_diag,
         "m_cog": m_cog,
@@ -1632,6 +2056,7 @@ def run_preannounced_cost_c2_test(
             "excess_infl_path_pp": excess_infl_path_pp,
             "cum_excess_infl_pp": float(np.sum(excess_infl_path_pp)),
             "freq_path_pct": freq_path_pct,
+            "legacy_discounted_post_ss_cum_pp": legacy_cum_pp,
         },
         "probe_6pt_no_event": {
             "adj_rate": float(np.mean([r["adjust"] for r in no_event_rows])),
@@ -1701,31 +2126,43 @@ def _eval_antithetic_steady_panel(
     base_seed: int,
 ) -> dict:
     """在多条正负对偶路径上运行精确市场出清面板并汇总无均值漂移稳态统计量。"""
-    c_chunks, pi_chunks, f12_chunks = [], [], []
+    c_chunks, pi_chunks, f12_pi_chunks, f12_dS_chunks = [], [], [], []
     freq_chunks, abs_dp_chunks, up_chunks, off_chunks = [], [], [], []
     for k, dS in enumerate(paths):
         sim = simulate_behavioral_clearing(bsol, dS, n_firms=n_firms, seed=base_seed + k)
         c_chunks.append(sim["c"][burn:])
         pi_chunks.append(sim["pi"][burn:])
-        f12_chunks.append(100.0 * sim["f12"][burn:])
+        f12_pi_chunks.append(100.0 * sim["f12_pi"][burn:])
+        f12_dS_chunks.append(100.0 * sim["f12_dS"][burn:])
         freq_chunks.append(sim["freq"][burn:])
         abs_dp_chunks.append(sim["mean_abs_dp"][burn:])
         up_chunks.append(sim["frac_up"][burn:])
         off_chunks.append(sim["off_menu_frac"][burn:])
     c_p = np.concatenate(c_chunks)
     pi_p = np.concatenate(pi_chunks)
-    f12 = np.concatenate(f12_chunks)
+    f12_pi = np.concatenate(f12_pi_chunks)
+    f12_dS = np.concatenate(f12_dS_chunks)
     freq_p = np.concatenate(freq_chunks)
     sol = bsol.sol
     return {
         "psi_rev": sol.params.psi_rev,
         "action_mode": sol.params.action_mode,
         "grid": [len(sol.z_grid), len(sol.rad_grid), len(sol.a_grid), len(sol.rp_grid)],
+        "ks_solver": sol.params.ks_solver,
         "ks_iters": sol.ks_iters,
         "weighted_g_err": sol.weighted_g_err,
         "max_g_err": sol.max_g_err,
         "bellman_residual": sol.bellman_residual,
         "solve_seconds": sol.solve_seconds,
+        "c_ss_det": sol.c_ss_det,
+        "z_hat_sd_ann_pct": sol.z_hat_sd_ann_pct,
+        "den_haan_pi_r2": sol.den_haan_pi_r2,
+        "den_haan_pi_rmse": sol.den_haan_pi_rmse,
+        "den_haan_pi_max_err": sol.den_haan_pi_max_err,
+        "den_haan_c_r2": sol.den_haan_c_r2,
+        "den_haan_c_max_err": sol.den_haan_c_max_err,
+        "ks_var_c_x1e4": sol.ks_var_c_x1e4,
+        "act_var_c_x1e4": sol.act_var_c_x1e4,
         "n_antithetic_paths": len(paths),
         "T_used": int(c_p.shape[0]),
         "f_a_monthly": float(np.mean(freq_p)),
@@ -1737,8 +2174,10 @@ def _eval_antithetic_steady_panel(
         "sd_c": float(np.std(c_p, ddof=1)),
         "pi_ann_mean_pct": float(np.mean(pi_p)) * 1200.0,
         "pi_monthly_sd_pct": float(np.std(pi_p, ddof=1)) * 100.0,
-        "exp_12m_mean_pct": float(np.mean(f12)),
-        "exp_12m_sd_pct": float(np.std(f12, ddof=1)),
+        "exp_12m_mean_pct": float(np.mean(f12_pi)),
+        "exp_12m_sd_pct": float(np.std(f12_pi, ddof=1)),
+        "exp_12m_dS_mean_pct": float(np.mean(f12_dS)),
+        "exp_12m_dS_sd_pct": float(np.std(f12_dS, ddof=1)),
         "freq_Q": bsol.freq_Q,
         "mean_abs_dp_Q": bsol.mean_abs_dp_Q,
         "var_c_Q_x1e4": bsol.var_c_Q_x1e4,
@@ -1752,40 +2191,64 @@ def _calibrate_behavioral_psi_rev(
     n_firms: int,
     target_freq: float = 0.087,
 ) -> Tuple[float, BehavioralGE4DSolution, List[dict]]:
-    """按正负对偶无漂移长样本面板的月调价频率高精度二分校准 psi_rev（目标 8.700% ± 0.005pp）。"""
-    lo, hi = 0.0195, 0.0230
+    """按零扩散 Young 精确遍历频率（带 G/V 热启动 + 保护割线二分）高精度校准 psi_rev（目标 8.700% ± 0.003pp）。"""
+    lo, hi = 0.0200, 0.0228
+    f_lo: Optional[float] = None
+    f_hi: Optional[float] = None
     hist = []
     best = None
+    G_warm = None
+    V_warm = None
+    use_young_freq = (bparams0.ge.ks_solver != "legacy_4d")
+
     for it in range(11):
-        mid = 0.5 * (lo + hi)
+        if f_lo is not None and f_hi is not None and abs(f_lo - f_hi) > 1e-9:
+            # Safeguarded secant inside [lo + 0.15*(hi-lo), hi - 0.15*(hi-lo)]
+            sec = lo + (target_freq - f_lo) * (hi - lo) / (f_hi - f_lo)
+            pad = 0.15 * (hi - lo)
+            mid = float(np.clip(sec, lo + pad, hi - pad))
+        else:
+            mid = 0.5 * (lo + hi)
         bp_mid = replace(bparams0, ge=replace(bparams0.ge, psi_rev=mid))
-        bsol = solve_behavioral_ge_4d(bp_mid, verbose=False)
-        f_vals = []
-        for k, dS in enumerate(cal_paths):
-            sim = simulate_behavioral_clearing(bsol, dS, n_firms=n_firms, seed=42 + k)
-            f_vals.append(float(np.mean(sim["freq"][burn:])))
-        f_sim = float(np.mean(f_vals))
+        bsol = solve_behavioral_ge_4d(bp_mid, verbose=False, G_init=G_warm, V_init=V_warm)
+        G_warm = bsol.sol.G_surf
+        V_warm = bsol.sol.V
+        if use_young_freq:
+            f_sim = float(bsol.sol.sim_freq)
+        else:
+            f_vals = []
+            for k, dS in enumerate(cal_paths):
+                sim = simulate_behavioral_clearing(bsol, dS, n_firms=n_firms, seed=42 + k)
+                f_vals.append(float(np.mean(sim["freq"][burn:])))
+            f_sim = float(np.mean(f_vals))
         hist.append({
             "psi_rev": mid,
             "freq_sim": f_sim,
             "freq_Q": bsol.freq_Q,
             "ks_iters": bsol.sol.ks_iters,
             "weighted_g_err": bsol.sol.weighted_g_err,
+            "den_haan_pi_r2": bsol.sol.den_haan_pi_r2,
         })
         print(
-            f"  [{bparams0.variant} cal {it+1:2d}] psi_rev={mid:.6f} -> freq_sim={f_sim*100:.4f}%, "
-            f"freq_Q={bsol.freq_Q*100:.3f}%, KS={bsol.sol.ks_iters}, "
-            f"w|G_err|={bsol.sol.weighted_g_err:.2e} ({bsol.sol.solve_seconds:.0f}s)",
+            f"  [{bparams0.variant} cal {it+1:2d}] psi_rev={mid:.6f} -> freq={f_sim*100:.4f}%, "
+            f"KS={bsol.sol.ks_iters}, DH_pi_R2={bsol.sol.den_haan_pi_r2:.5f}, "
+            f"1s_RMSE={bsol.sol.weighted_g_err:.2e} ({bsol.sol.solve_seconds:.0f}s)",
             flush=True,
         )
         if best is None or abs(f_sim - target_freq) < abs(best[2] - target_freq):
             best = (mid, bsol, f_sim)
-        if abs(f_sim - target_freq) < 5e-5:
+        if abs(f_sim - target_freq) < 3e-5:
             break
         if f_sim > target_freq:
             lo = mid
+            f_lo = f_sim
+            if f_hi is None and hi - lo < 6e-4:
+                hi += 0.0025
         else:
             hi = mid
+            f_hi = f_sim
+            if f_lo is None and hi - lo < 6e-4:
+                lo = max(0.015, lo - 0.0025)
     assert best is not None
     return best[0], best[1], hist
 
@@ -1834,28 +2297,77 @@ def _jsonable(x):
     return x
 
 
+def _summarize_mit_cost_result(mit_res: dict, tau_arr: np.ndarray, w_total: float, design: str, ks_h0: Optional[float] = None) -> dict:
+    pt = mit_res["log_P_excess"] / w_total
+    c_old = 100.0 * mit_res["c_vs_old_ss"]
+    c_gap = 100.0 * mit_res["c_nat_gap"]
+    pi_ann = 1200.0 * mit_res["pi"]
+    flex_drop_24m = float(np.sum(tau_arr[:24]) * 100.0 / 12.0)  # +20.00%·yr for oneshot +10%, +16.25%·yr for phased 4x2.5% qtr
+    tot_drop_24m = float(-np.sum(c_old[:24]) / 12.0)
+    nat_gap_24m = float(np.sum(c_gap[:24]) / 12.0)  # = flex_drop_24m - tot_drop_24m (nominal rigidity cushion when > 0)
+    pi_mu_ann = 1200.0 * float(mit_res.get("pi_ss", 0.0028))
+    ext_idx = int(np.argmax(np.abs(pi_ann[:12] - pi_mu_ann)))
+    out = {
+        "magnitude": float(w_total),
+        "design": design,
+        "mit_converged": bool(mit_res.get("converged", True)),
+        "mit_max_pi_err": float(mit_res["max_pi_err"]),
+        "mit_max_clear_res": float(mit_res.get("max_clear_res", 0.0)),
+        "impact_freq_pct": float(mit_res["freq"][0]) * 100.0,
+        "pass_through_h0": float(pt[0]),
+        "pass_through_h1": float(pt[1]),
+        "pass_through_h3": float(pt[3]),
+        "pass_through_h6": float(pt[6]),
+        "pass_through_h9": float(pt[9]),
+        "pass_through_h11": float(pt[11]),
+        "pass_through_h23": float(pt[23]),
+        "pass_through_mean_12m": float(np.mean(pt[:12])),
+        "pass_through_path": pt[:12].tolist(),
+        "pass_through_path_24m": pt[:24].tolist(),
+        "peak_pi_ann_pct": float(np.max(pi_ann[:12])),
+        "trough_pi_ann_pct": float(np.min(pi_ann[:12])),
+        "signed_extreme_pi_ann_pct": float(pi_ann[ext_idx]),
+        "cum_c_vs_old_ss_12m_pct_yr": float(-np.sum(c_old[:12]) / 12.0),
+        "cum_c_vs_old_ss_24m_pct_yr": tot_drop_24m,
+        "flex_price_natural_drop_24m_pct_yr": flex_drop_24m,
+        "nominal_rigidity_cushion_24m_pct_yr": nat_gap_24m,
+        "cum_abs_nat_gap_24m_pct_yr": float(np.sum(np.abs(c_gap[:24])) / 12.0),
+        "output_vs_old_ss_pct": c_old[:24].tolist(),
+        "output_gap_vs_new_natural_pct": c_gap[:24].tolist(),
+    }
+    if ks_h0 is not None:
+        out["ks_vs_mit_h0_pt_diff_pp"] = float((ks_h0 - float(pt[0])) * 100.0)
+    return out
+
+
 def run_full_behavioral_variant(
     variant: str,
     theta_diag: float,
     m_cog: float,
     policies_buf: dict,
+    diag_j_lag: int = 1,
+    ge_params_override: Optional[GE4DParams] = None,
+    return_solutions: bool = False,
 ) -> dict:
-    """运行单个行为一般均衡变体的全分辨率 4D 求解与全套宏观/微观实验。"""
+    """运行单个行为一般均衡变体的全分辨率 GE-v4 4D 求解与全套宏观/微观实验。"""
     t0 = time.perf_counter()
+    ge_base = ge_params_override if ge_params_override is not None else model_c_rho099_params()
     print(
-        f"\n================ Model C-{variant.upper()}: 4D 行为一般均衡 "
-        f"(rho_z=0.99, sm=0.70, theta_diag={theta_diag}, m_cog={m_cog:.6f}) ================",
+        f"\n================ Model C-{variant.upper()}: GE-v4 4D 行为一般均衡 "
+        f"(rho_z={ge_base.rho_z}, sm={ge_base.sm}, theta_diag={theta_diag}, J={diag_j_lag}, m_cog={m_cog:.6f}) ================",
         flush=True,
     )
     bp0 = BehavioralGE4DParams(
         variant=variant,
-        ge=model_c_rho099_params(),
+        ge=ge_base,
         theta_diag=theta_diag,
         m_cog=m_cog,
+        diag_j_lag=diag_j_lag,
     )
     res: dict = {
         "variant": variant,
         "theta_diag": theta_diag,
+        "diag_j_lag": diag_j_lag,
         "m_cog_monthly": m_cog,
         "m_cog_quarterly_equiv": m_cog ** 3,
     }
@@ -1866,9 +2378,11 @@ def run_full_behavioral_variant(
     p_cal = bsol_c.sol.params
     res["calibration"] = {"target_freq": 0.087, "tol": 5e-5, "psi_rev": psi_star, "history": cal_hist}
 
-    # Solve 11-point discrete menu at calibrated psi_rev
+    # Solve 11-point discrete menu at calibrated psi_rev (warm-started from continuous equilibrium)
     bp_disc = replace(bp0, ge=replace(p_cal, action_mode="discrete_11"))
-    bsol_d = solve_behavioral_ge_4d(bp_disc, verbose=False)
+    bsol_d = solve_behavioral_ge_4d(
+        bp_disc, verbose=False, G_init=bsol_c.sol.G_surf, V_init=bsol_c.sol.V
+    )
 
     res["kalman_public"] = {
         "K_S": bsol_c.sol.kalman.K_S,
@@ -1876,6 +2390,28 @@ def run_full_behavioral_variant(
         "rho_z": p_cal.rho_z,
         "sigma_u": p_cal.sigma_u,
         "sigma_eta": p_cal.sigma_eta,
+    }
+    res["den_haan_diagnostics"] = {
+        "continuous": {
+            "c_ss_det": bsol_c.sol.c_ss_det,
+            "z_hat_sd_ann_pct": bsol_c.sol.z_hat_sd_ann_pct,
+            "1step_pi_rmse_pct": bsol_c.sol.weighted_g_err * 100.0,
+            "1step_pi_max_err_pct": bsol_c.sol.max_g_err * 100.0,
+            "den_haan_pi_r2": bsol_c.sol.den_haan_pi_r2,
+            "den_haan_pi_rmse_pct": bsol_c.sol.den_haan_pi_rmse * 100.0,
+            "den_haan_pi_max_err_pct": bsol_c.sol.den_haan_pi_max_err * 100.0,
+            "den_haan_c_r2": bsol_c.sol.den_haan_c_r2,
+            "den_haan_c_max_err_pct": bsol_c.sol.den_haan_c_max_err * 100.0,
+            "act_var_c_x1e4": bsol_c.sol.act_var_c_x1e4,
+            "ks_var_c_x1e4": bsol_c.sol.ks_var_c_x1e4,
+        },
+        "discrete_11": {
+            "c_ss_det": bsol_d.sol.c_ss_det,
+            "den_haan_pi_r2": bsol_d.sol.den_haan_pi_r2,
+            "den_haan_c_r2": bsol_d.sol.den_haan_c_r2,
+            "act_var_c_x1e4": bsol_d.sol.act_var_c_x1e4,
+            "ks_var_c_x1e4": bsol_d.sol.ks_var_c_x1e4,
+        },
     }
 
     # 2. Long-sample antithetic steady state panel (4 pairs = 8 paths x 750 valid months = 6,000 months, exact 3.36% mean)
@@ -1886,7 +2422,8 @@ def run_full_behavioral_variant(
         f"  steady cont: freq={res['steady_continuous']['f_a_monthly']*100:.3f}%, "
         f"|dp|={res['steady_continuous']['mean_abs_dp']*100:.2f}%, "
         f"pi={res['steady_continuous']['pi_ann_mean_pct']:.3f}%, "
-        f"Var(C)={res['steady_continuous']['var_c_x1e4']:.4f}e-4",
+        f"Var(C)={res['steady_continuous']['var_c_x1e4']:.4f}e-4, "
+        f"DH_pi_R2={bsol_c.sol.den_haan_pi_r2:.5f}, DH_c_R2={bsol_c.sol.den_haan_c_r2:.5f}",
         flush=True,
     )
     print(
@@ -1897,15 +2434,20 @@ def run_full_behavioral_variant(
         flush=True,
     )
 
-    # 3. Monetary shock IRF (Fine-grid smooth Young H=72 + 20-seed CRN panel H=72, aligned horizons)
+    # 3. Monetary shock IRF (Transitory level eta_0 = +sigma_eta, H=180 + 20-seed CRN panel H=72)
     H = 72
-    ds_base = np.full(H, p_cal.mu)
-    ds_mon = ds_base.copy()
-    ds_mon[0] += p_cal.sigma_eta
-    yb = simulate_behavioral_young_path(bsol_c, ds_base, n_rp_hist=641)
-    ym = simulate_behavioral_young_path(bsol_c, ds_mon, n_rp_hist=641)
-    irf_c = 100.0 * (ym["c"] - yb["c"]) / p_cal.sigma_eta
-    irf_p = 100.0 * (ym["log_P"] - yb["log_P"]) / p_cal.sigma_eta
+    H_long = 180
+    ds_base_long = np.full(H_long, p_cal.mu)
+    ds_mon_long = ds_base_long.copy()
+    ds_mon_long[0] += p_cal.sigma_eta
+    yb_long = simulate_behavioral_young_path(bsol_c, ds_base_long, n_rp_hist=641)
+    ym_long = simulate_behavioral_young_path(bsol_c, ds_mon_long, n_rp_hist=641)
+    irf_c_long = 100.0 * (ym_long["c"] - yb_long["c"]) / p_cal.sigma_eta
+    irf_p_long = 100.0 * (ym_long["log_P"] - yb_long["log_P"]) / p_cal.sigma_eta
+    irf_c = irf_c_long[:H]
+    irf_p = irf_p_long[:H]
+    yb = {k: (v[:H] if isinstance(v, np.ndarray) else v) for k, v in yb_long.items()}
+    ds_base = ds_base_long[:H]
 
     pre, Hp, n_seeds = 150, 72, 20
     panel_irfs = []
@@ -1919,19 +2461,21 @@ def run_full_behavioral_variant(
     panel_irfs = np.asarray(panel_irfs)
     panel_mean = panel_irfs.mean(axis=0)
     res["monetary_irf"] = {
-        "method": "Fine-grid smooth Young (n_rp_hist=641, sub-cell boundary split) + 20-seed CRN panel (H=72)",
+        "method": "Fine-grid smooth Young (n_rp_hist=641, H=180) + 20-seed CRN panel (H=72)",
         "shock_size": p_cal.sigma_eta,
         "n_rp_hist": 641,
         "irf_c_pct": irf_c.tolist(),
         "irf_p_pct": irf_p.tolist(),
+        "irf_c_pct_180m": irf_c_long.tolist(),
         "cum_output_mult": float(np.sum(irf_c[:36]) / 100.0),
         "cum_output_mult_36m": float(np.sum(irf_c[:36]) / 100.0),
         "cum_output_mult_60m": float(np.sum(irf_c[:60]) / 100.0),
         "cum_output_mult_72m": float(np.sum(irf_c) / 100.0),
-        "cum_pos_mult": float(np.sum(irf_c[irf_c > 0.0]) / 100.0),
-        "cum_neg_mult": float(np.sum(irf_c[irf_c < 0.0]) / 100.0),
+        "cum_output_mult_180m": float(np.sum(irf_c_long) / 100.0),
+        "cum_pos_mult": float(np.sum(irf_c_long[irf_c_long > 0.0]) / 100.0),
+        "cum_neg_mult": float(np.sum(irf_c_long[irf_c_long < 0.0]) / 100.0),
         "half_life_months": _compute_half_life(irf_c),
-        "burn_c_drift": yb["burn_c_drift"],
+        "burn_c_drift": yb_long["burn_c_drift"],
         "panel_check": {
             "n_seeds": n_seeds,
             "n_firms": 4000,
@@ -1948,15 +2492,42 @@ def run_full_behavioral_variant(
         },
     }
     print(
-        f"  monetary IRF: Young 36m/60m/pos={res['monetary_irf']['cum_output_mult_36m']:.3f}/"
-        f"{res['monetary_irf']['cum_output_mult_60m']:.3f}/{res['monetary_irf']['cum_pos_mult']:.3f} "
-        f"(HL={res['monetary_irf']['half_life_months']:.2f}m, drift={yb['burn_c_drift']:.2e}), "
-        f"panel 36m/60m={res['monetary_irf']['panel_check']['cum_output_mult_36m_mean']:.3f}/"
-        f"{res['monetary_irf']['panel_check']['cum_output_mult_60m_mean']:.3f}",
+        f"  monetary IRF (eta_0): Young 36m/60m/180m={res['monetary_irf']['cum_output_mult_36m']:.3f}/"
+        f"{res['monetary_irf']['cum_output_mult_60m']:.3f}/{res['monetary_irf']['cum_output_mult_180m']:.3f} "
+        f"(pos={res['monetary_irf']['cum_pos_mult']:.3f}, neg={res['monetary_irf']['cum_neg_mult']:.3f}, "
+        f"HL={res['monetary_irf']['half_life_months']:.2f}m), "
+        f"panel 36m={res['monetary_irf']['panel_check']['cum_output_mult_36m_mean']:.3f}",
         flush=True,
     )
 
-    # 4. +8% persistent surge
+    # 3b. Persistent trend shock IRF (u_0 = +sigma_u => dS_h = mu + rho_z^h * sigma_u, H=180)
+    if p_cal.rho_z > 0.0 and p_cal.sigma_u > 0.0:
+        # Scale impulse by +0.01/12 (+1pp annualized initial trend shock) so units are directly readable (% output per +1pp ann trend shock)
+        u0_imp = 0.01 / 12.0
+        ds_trend = p_cal.mu + (p_cal.rho_z ** np.arange(H_long)) * u0_imp
+        yt_tr = simulate_behavioral_young_path(bsol_c, ds_trend, n_rp_hist=641)
+        dc_tr_pct = 100.0 * (yt_tr["c"] - yb_long["c"])
+        dpi_tr_ann = 1200.0 * (yt_tr["pi"] - yb_long["pi"])
+        df12_tr_pp = 100.0 * (yt_tr["f12_pi"] - yb_long["f12_pi"])
+        res["persistent_trend_irf"] = {
+            "shock_design": "Persistent trend innovation u_0 = +1.0pp/yr (decays as rho_z^h)",
+            "u0_ann_pp": 1.0,
+            "c_pct_72m": dc_tr_pct[:72].tolist(),
+            "pi_ann_pp_72m": dpi_tr_ann[:72].tolist(),
+            "f12_pi_pp_72m": df12_tr_pp[:72].tolist(),
+            "cum_output_pct_yr_36m": float(np.sum(dc_tr_pct[:36]) / 12.0),
+            "cum_output_pct_yr_60m": float(np.sum(dc_tr_pct[:60]) / 12.0),
+            "cum_output_pct_yr_180m": float(np.sum(dc_tr_pct) / 12.0),
+            "peak_c_pct": float(np.max(dc_tr_pct)),
+            "peak_c_month": int(np.argmax(dc_tr_pct)),
+            "pi_ann_h0_pp": float(dpi_tr_ann[0]),
+            "pi_ann_h12_pp": float(dpi_tr_ann[12]),
+            "pi_ann_h24_pp": float(dpi_tr_ann[24]),
+        }
+    else:
+        res["persistent_trend_irf"] = {"applicable": False}
+
+    # 4. +8% persistent surge (with both exact endogenous f12_pi and exogenous f12_dS)
     ds_surge = np.full(H, p_cal.mu + 0.08 / 12.0)
     ys = simulate_behavioral_young_path(bsol_c, ds_surge)
     res["realtime_8pct_surge"] = [
@@ -1965,7 +2536,8 @@ def run_full_behavioral_variant(
             "true_z_ann_pct": (p_cal.mu + 0.08 / 12.0) * 1200.0,
             "obj_z_hat_ann_pct": float(ys["z_hat"][h]) * 1200.0,
             "act_z_belief_ann_pct": float(ys["z_act"][h]) * 1200.0,
-            "exp_12m_pct": float(ys["f12"][h]) * 100.0,
+            "exp_12m_pct": float(ys["f12_pi"][h]) * 100.0,
+            "exp_12m_dS_pct": float(ys["f12_dS"][h]) * 100.0,
             "pi_ann_pct": float(ys["pi"][h]) * 1200.0,
             "freq_pct": float(ys["freq"][h]) * 100.0,
             "output_gap_pct": float(ys["c"][h] - yb["c"][h]) * 100.0,
@@ -1973,7 +2545,7 @@ def run_full_behavioral_variant(
         for h in range(24)
     ]
 
-    # 5. Common cost / tariff shocks
+    # 5. Common cost / tariff shocks: BOTH KS-surface simulation AND exact MIT-shock perfect-foresight paths
     shock_specs = {
         "cost_up_10pct": (0.10, "oneshot"),
         "cost_down_10pct": (-0.10, "oneshot"),
@@ -1996,9 +2568,9 @@ def run_full_behavioral_variant(
         cost_results[sname] = {
             "magnitude": mag,
             "design": (
-                "unanticipated one-time permanent wedge"
+                "KS-surface unanticipated one-time permanent primary-cost wedge"
                 if kind == "oneshot"
-                else "four sequential unanticipated +2.5% wedges (NOT pre-announced)"
+                else "KS-surface four sequential monthly unanticipated +2.5% wedges"
             ),
             "impact_freq_pct": float(yt["freq"][0]) * 100.0,
             "pass_through_h0": float(pt[0]),
@@ -2016,10 +2588,47 @@ def run_full_behavioral_variant(
         dn = cost_results[f"cost_down_{m_str}pct"]
         cost_results[f"asymmetry_{m_str}pct_h0_ratio"] = up["pass_through_h0"] / max(dn["pass_through_h0"], 1e-9)
     res["common_cost_tariffs"] = cost_results
+
+    # 5b. Exact MIT-shock transitions (zero G_surf extrapolation error, <1e-6 precision)
+    mit_results: dict = {}
+    mit_ss_cache = None
+    for sname, mag in (("cost_up_10pct", 0.10), ("cost_down_10pct", -0.10), ("cost_up_5pct", 0.05), ("cost_down_5pct", -0.05)):
+        tau_arr = np.full(H, mag, dtype=np.float64)
+        mr = solve_mit_cost_transition(p_cal, tau_arr, m_cog=m_cog, n_rp_hist=641, mit_ss=mit_ss_cache)
+        mit_ss_cache = mr["mit_ss"]
+        mit_results[sname] = _summarize_mit_cost_result(
+            mr, tau_arr, mag,
+            "Exact MIT unanticipated permanent primary-cost wedge (normalized Bellman V/C)",
+            ks_h0=cost_results[sname]["pass_through_h0"],
+        )
+    # Quarterly phased 4 x +2.5% (months 0, 3, 6, 9): BOTH unanticipated AND pre-announced at t=0
+    mr_ph_un = solve_mit_phased_unanticipated_cost(
+        p_cal, step_mag=0.025, n_steps=4, step_interval=3, H_total=H, m_cog=m_cog, n_rp_hist=641,
+    )
+    mit_results["phased_qtr_unanticipated_4x2.5pct"] = _summarize_mit_cost_result(
+        mr_ph_un, mr_ph_un["tau"], 0.10,
+        "Exact MIT four sequential unanticipated quarterly +2.5% wedges (months 0,3,6,9)",
+    )
+    tau_ph_pre = np.zeros(H, dtype=np.float64)
+    for q in range(4):
+        tau_ph_pre[q * 3 :] += 0.025
+    mr_ph_pre = solve_mit_cost_transition(p_cal, tau_ph_pre, m_cog=m_cog, n_rp_hist=641, mit_ss=mit_ss_cache)
+    mit_results["phased_qtr_preannounced_4x2.5pct"] = _summarize_mit_cost_result(
+        mr_ph_pre, tau_ph_pre, 0.10,
+        "Exact MIT pre-announced quarterly +2.5% tariff schedule announced at t=0 (months 0,3,6,9)",
+    )
+    for m_str in ("10", "5"):
+        up = mit_results[f"cost_up_{m_str}pct"]
+        dn = mit_results[f"cost_down_{m_str}pct"]
+        mit_results[f"asymmetry_{m_str}pct_h0_ratio"] = up["pass_through_h0"] / max(dn["pass_through_h0"], 1e-9)
+    res["mit_exact_cost_tariffs"] = mit_results
     print(
-        f"  cost pass-through h0: +10%={cost_results['cost_up_10pct']['pass_through_h0']*100:.1f}%, "
-        f"-10%={cost_results['cost_down_10pct']['pass_through_h0']*100:.1f}% "
-        f"(asym={cost_results['asymmetry_10pct_h0_ratio']:.2f}x)",
+        f"  MIT cost h0: +10%={mit_results['cost_up_10pct']['pass_through_h0']*100:.2f}% "
+        f"(KS diff={mit_results['cost_up_10pct']['ks_vs_mit_h0_pt_diff_pp']:+.2f}pp), "
+        f"-10%={mit_results['cost_down_10pct']['pass_through_h0']*100:.2f}% "
+        f"(asym={mit_results['asymmetry_10pct_h0_ratio']:.2f}x) | "
+        f"Phased cushion(un/pre)={mit_results['phased_qtr_unanticipated_4x2.5pct']['nominal_rigidity_cushion_24m_pct_yr']:.3f}/"
+        f"{mit_results['phased_qtr_preannounced_4x2.5pct']['nominal_rigidity_cushion_24m_pct_yr']:.3f}",
         flush=True,
     )
 
@@ -2057,7 +2666,19 @@ def run_full_behavioral_variant(
         flush=True,
     )
 
-    # 7. Expectation regressions (aligned M=400 finite-sample & T=4800 large-sample with Model D RE)
+    # 7. Endogenous GE CG (2015) orthogonality regression & Werning (2022) expectation pass-through
+    res["endogenous_ge_cg_regression"] = run_endogenous_ge_cg_regression(bsol_c)
+    res["werning_passthrough"] = compute_werning_passthrough(bsol_c.sol, dz_ann_pp=1.0, m_cog=m_cog)
+    eg_q = res["endogenous_ge_cg_regression"]["k3_quarterly"]
+    wp = res["werning_passthrough"]
+    print(
+        f"  Endog GE CG(k=3): beta_exact={eg_q['beta_ge_exact_pooled']:+.3f} (SE {eg_q['beta_ge_exact_path_se']:.3f}), "
+        f"orthog_c={eg_q['orthog_err_on_c_slope_pooled']:+.3f}, naive_dS={eg_q['beta_naive_dS_proxy_pooled']:+.3f} | "
+        f"Werning PE/GE={wp.get('werning_pe_passthrough_ann', float('nan')):.3f}/{wp.get('werning_ge_passthrough_ann', float('nan')):.3f}",
+        flush=True,
+    )
+
+    # 8. Expectation regressions (Model D private-signal & public-only)
     res["expectation_regressions"] = {
         "model_d_default_rho090": run_behavioral_expectation_regressions(
             p_info=InfoMicroParams(),
@@ -2069,6 +2690,7 @@ def run_full_behavioral_variant(
             T=240,
             burn=60,
             seed=2026,
+            diag_j_lag=diag_j_lag,
         ),
         "model_d_large_sample_T4800": run_behavioral_expectation_regressions(
             p_info=InfoMicroParams(),
@@ -2080,6 +2702,7 @@ def run_full_behavioral_variant(
             T=4800,
             burn=60,
             seed=2027,
+            diag_j_lag=diag_j_lag,
         ),
         "model_d_rho099_matched": run_behavioral_expectation_regressions(
             p_info=InfoMicroParams(
@@ -2097,6 +2720,7 @@ def run_full_behavioral_variant(
             T=240,
             burn=60,
             seed=2026,
+            diag_j_lag=diag_j_lag,
         ),
         "model_c_public_only_rho099_T2400": run_behavioral_expectation_regressions(
             theta_diag=theta_diag,
@@ -2106,23 +2730,34 @@ def run_full_behavioral_variant(
             T=2400,
             burn=200,
             seed=2026,
+            diag_j_lag=diag_j_lag,
         ),
     }
 
-    # 8. C1 extrapolation & C2 3-month pre-announced +10% cost shock test
-    res["c1_extrapolation"] = run_c1_extrapolation_check(p_cal, bsol_c.sol.kalman, theta_diag=theta_diag, m_cog=m_cog)
+    # 9. C1 extrapolation & C2 3-month pre-announced +10% cost shock test (GE-v4 clean horizon-only discounting)
+    if p_cal.rho_z > 0.0 and p_cal.sigma_u > 0.0:
+        res["c1_extrapolation"] = run_c1_extrapolation_check(
+            p_cal, bsol_c.sol.kalman, theta_diag=theta_diag, m_cog=m_cog, diag_j_lag=diag_j_lag
+        )
+    else:
+        res["c1_extrapolation"] = {
+            "applicable": False,
+            "note": "Single-z model (rho_z=0, K_S=0) has zero trend belief revision.",
+            "mean_beh_over_re_revision_ratio": None,
+        }
     res["preannounced_c2_test"] = {
         "calibrated_psi_discrete_11": run_preannounced_cost_c2_test(
-            p_cal, theta_diag=theta_diag, m_cog=m_cog, action_mode="discrete_11"
+            p_cal, theta_diag=theta_diag, m_cog=m_cog, action_mode="discrete_11", discount_post_ss=False
         ),
         "calibrated_psi_continuous": run_preannounced_cost_c2_test(
-            p_cal, theta_diag=theta_diag, m_cog=m_cog, action_mode="continuous"
+            p_cal, theta_diag=theta_diag, m_cog=m_cog, action_mode="continuous", discount_post_ss=False
         ),
         "common_re_psi_discrete_11": run_preannounced_cost_c2_test(
             model_c_rho099_params(psi_rev=MODEL_C_RHO099_RE_PSI_REV),
             theta_diag=theta_diag,
             m_cog=m_cog,
             action_mode="discrete_11",
+            discount_post_ss=False,
         ),
     }
 
@@ -2139,6 +2774,12 @@ def run_full_behavioral_variant(
     policies_buf[f"{pre}_d_pol"] = bsol_c.sol.d_pol
     policies_buf[f"{pre}_EV"] = bsol_c.sol.EV
     policies_buf[f"{pre}_disc_EV"] = bsol_d.sol.EV
+    if bsol_c.sol.F12_pi_surf is not None:
+        policies_buf[f"{pre}_F12_pi_surf"] = bsol_c.sol.F12_pi_surf
+    if bsol_c.sol.M_erg_hist is not None:
+        policies_buf[f"{pre}_M_erg_hist"] = bsol_c.sol.M_erg_hist
+    if return_solutions:
+        return res, bsol_c, bsol_d
     return res
 
 
@@ -2192,10 +2833,13 @@ def write_behavioral_markdown_report(summary: dict, report_path: pathlib.Path) -
     _row("稳态产出方差 $V(C)\\times 10^4$ (11 档)", lambda t, o: f"{o['steady_discrete_11']['var_c_x1e4']:.4f}")
     _row("货币冲击累计产出乘数 (Young)", lambda t, o: f"{o['monetary_irf']['cum_output_mult']:.3f}")
     _row("货币冲击累计产出乘数 (20 种子均值)", lambda t, o: f"{o['monetary_irf']['panel_check']['cum_output_mult_mean']:.3f}")
-    _row("+10% 共同成本首月传导", lambda t, o: f"{o['common_cost_tariffs']['cost_up_10pct']['pass_through_h0']*100:.1f}%")
-    _row("-10% 共同成本首月传导", lambda t, o: f"{o['common_cost_tariffs']['cost_down_10pct']['pass_through_h0']*100:.1f}%")
-    _row("±10% 传导非对称比值 (涨/跌)", lambda t, o: f"{o['common_cost_tariffs']['asymmetry_10pct_h0_ratio']:.2f}x")
-    _row("+5% / -5% 传导非对称比值", lambda t, o: f"{o['common_cost_tariffs']['asymmetry_5pct_h0_ratio']:.2f}x")
+    def _cost_blk(o: dict) -> dict:
+        return o.get("mit_exact_cost_tariffs") or o["common_cost_tariffs"]
+
+    _row("+10% 共同成本首月传导 (精确 MIT)", lambda t, o: f"{_cost_blk(o)['cost_up_10pct']['pass_through_h0']*100:.1f}%")
+    _row("-10% 共同成本首月传导 (精确 MIT)", lambda t, o: f"{_cost_blk(o)['cost_down_10pct']['pass_through_h0']*100:.1f}%")
+    _row("±10% 传导非对称比值 (涨/跌, 精确 MIT)", lambda t, o: f"{_cost_blk(o)['asymmetry_10pct_h0_ratio']:.2f}x")
+    _row("+5% / -5% 传导非对称比值 (精确 MIT)", lambda t, o: f"{_cost_blk(o)['asymmetry_5pct_h0_ratio']:.2f}x")
     _row("6pp 反通胀牺牲率 (T=60)", lambda t, o: f"{o['disinflation_6pp']['sacrifice_ratio_by_truncation']['T60']:.3f}")
     _row("6pp 反通胀牺牲率 (T=24 / T=36)", lambda t, o: f"{o['disinflation_6pp']['sacrifice_ratio_by_truncation']['T24']:.3f} / {o['disinflation_6pp']['sacrifice_ratio_by_truncation']['T36']:.3f}")
 
@@ -2442,6 +3086,7 @@ def run_dry_run_tests(
             "solve_seconds": bsol.sol.solve_seconds,
         }
         assert np.isfinite(bsol.sol.weighted_g_err) and bsol.sol.weighted_g_err < 0.01
+        assert bsol.freq_Q > 0.01 and bsol.freq_Q < 0.30, f"Abnormal freq_Q={bsol.freq_Q}"
         assert np.isfinite(irf_c0)
         print(
             f"  {name:11s} | KS={bsol.sol.ks_iters:2d}, w|G_err|={bsol.sol.weighted_g_err:.2e}, "
@@ -2450,12 +3095,15 @@ def run_dry_run_tests(
             flush=True,
         )
 
-    # Extra check: small-grid RE clearing matches ge_4d_persistent_solver.simulate_ge_4d_clearing exactly
+    # Extra check: small-grid RE clearing matches ge_4d_persistent_solver.simulate_ge_4d_clearing
+    # Note: GE-v4 initializes log_S at c_ss_det in simulate_behavioral_clearing; compare with identical start when c_ss_det=nan
     bsol_re_small = solve_behavioral_ge_4d(
         BehavioralGE4DParams(variant="re", ge=p_small, theta_diag=0.0, m_cog=1.0), verbose=False
     )
-    sim_beh_re = simulate_behavioral_clearing(bsol_re_small, dS_smoke, n_firms=200, seed=11)
-    sim_orig_re = simulate_ge_4d_clearing(bsol_re_small.sol, dS_smoke, n_firms=200, seed=11)
+    sol_re_cmp = replace(bsol_re_small.sol, c_ss_det=float("nan"))
+    bsol_re_cmp = replace(bsol_re_small, sol=sol_re_cmp)
+    sim_beh_re = simulate_behavioral_clearing(bsol_re_cmp, dS_smoke, n_firms=200, seed=11)
+    sim_orig_re = simulate_ge_4d_clearing(sol_re_cmp, dS_smoke, n_firms=200, seed=11)
     sim_pi_err = float(np.max(np.abs(sim_beh_re["pi"] - sim_orig_re["pi"])))
     sim_c_err = float(np.max(np.abs(sim_beh_re["c"] - sim_orig_re["c"])))
     assert sim_pi_err < 1e-12 and sim_c_err < 1e-12
@@ -2496,6 +3144,7 @@ def main() -> None:
     parser.add_argument("--mode", choices=["dry-run", "full"], default="dry-run")
     parser.add_argument("--variant", choices=["re", "diag", "cog", "diag_cog", "both", "all"], default="both")
     parser.add_argument("--theta-diag", type=float, default=DEFAULT_THETA_DIAG, help="Diagnosticity parameter (default: 0.5)")
+    parser.add_argument("--diag-j-lag", type=int, default=1, help="Diagnostic reference lag J (1=monthly, 3=quarterly)")
     parser.add_argument(
         "--m-cog",
         type=float,
@@ -2553,7 +3202,7 @@ def main() -> None:
         run_list.append(("diag_cog", args.theta_diag, m_cog_monthly))
 
     for vname, th, mc in run_list:
-        vres = run_full_behavioral_variant(vname, theta_diag=th, m_cog=mc, policies_buf=policies_buf)
+        vres = run_full_behavioral_variant(vname, theta_diag=th, m_cog=mc, policies_buf=policies_buf, diag_j_lag=args.diag_j_lag)
         summary.setdefault("variants", {})[vname] = _jsonable(vres)
         summary["meta"]["updated_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
         summary["meta"]["total_seconds"] = time.perf_counter() - t_all

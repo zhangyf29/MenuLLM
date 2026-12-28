@@ -1,18 +1,17 @@
 """
 MenuLLM — 口语化「下属向老板月度汇报 + 自由美元报价」统一提示词库 (prompts_natural.py)
 ====================================================================================
-严格遵循「结构经济模型 -> 人类决策自然语言提示词转换协议 (SNPP 7 条规则)」：
-  R1. 信息完全等价无损（100% 保留 Nakamura & Steinsson 2010, s_m=0.70 + Model C rho099 环境 E），
-      跨模型逐字一致，零按模型特调；
-  R2. 剥离求解器要素（无效应/效用函数、无主观折现率 beta、无 33.3% 静态 FOC、无卡尔曼后验/信噪比）；
-  R3. 角色原生信息流（System Prompt = 老板长期经营底账；User Prompt = 财务与销售团队月度简报，
-      时间用 "Last month / 6 months ago" 替代 "Month t-6"；自由美元报价替代 11 档百分比菜单）；
-  R4. 非线性函数查表化（7 档精确价量对照表替代抽象弹性公式）；
-  R5. 随机过程去计量化（经验分位数替代 AR(1) / shock / persistent / 0.99 / ±0.032pp）；
-  R6. 零学术标签与零预计算暗号（无 menu cost / price erosion / tariff war / 单月最优基准价）；
-  R7. 内建自动化合规断言与无损 CoT 思维链模式审计函数。
+严格遵循 SPP（Structured Prompting Protocol，4 条核心编写原则 + 2 项执行与稳健性审计）：
+  P1. 信息等价（Information Equivalence）：100% 保留 Nakamura & Steinsson (2010, s_m=0.70)
+      + 持久趋势一般均衡环境 E，跨模型逐字一致，零按模型特调；
+  P2. 去求解器与零暗示（Solver-Free Neutrality）：剥离效用函数、折现率 beta、33.3% 静态 FOC、
+      卡尔曼后验、学术标签与预计算基准价；
+  P3. 原生商业语域（Native Framing）：下属月度汇报 + 经验分位数 + 精确价量表；
+  P4. 连续动作空间（Continuous Actions）：自由连续美元报价替代粗离散菜单。
+  审计 A：跨厂思考预算对齐；审计 B：非整百名义标度检验与 CoT 模式审计。
 
-完全独立于原版 prompts.py，不修改任何共享旧文件。
+向后兼容早期归档脚本（默认 DEFAULT_MENU_COST_USD=2117.0、7 档价量表），
+正式跨家族赛道一实验请显式传入 FORMAL_MENU_COST_USD=2133.0 与 demand_table_tiers=9。
 """
 
 from __future__ import annotations
@@ -24,6 +23,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 from prompts import FirmFinancialSnapshot, normalize_inflation_bins
 
 DEFAULT_MENU_COST_USD = 2117.0
+FORMAL_MENU_COST_USD = 2133.0  # GE-v4 re_rho099 精确校准 psi_rev = 0.02132645 * $100,000
 
 # 严禁出现在 System Prompt 中的数学建模/计量经济学黑话（R2/R5/R6 自动守卫）
 BANNED_SOLVER_TERMS: Tuple[str, ...] = (
@@ -48,7 +48,7 @@ BANNED_SOLVER_TERMS: Tuple[str, ...] = (
     "—",
 )
 
-# 默认 7 档精确价量表（Q = 1000 * (P/100)^-4，整五美元刻度）
+# 默认 7 档精确价量表（Q = 1000 * (P/100)^-4，整五美元刻度；向后兼容早期先导脚本）
 DEFAULT_DEMAND_TABLE_LINES: Tuple[str, ...] = (
     "- $85 (15% under competitors): about 1,920 units",
     "- $90 (10% under competitors): about 1,520 units",
@@ -57,6 +57,19 @@ DEFAULT_DEMAND_TABLE_LINES: Tuple[str, ...] = (
     "- $105 (5% over competitors): about 820 units",
     "- $110 (10% over competitors): about 680 units",
     "- $115 (15% over competitors): about 570 units",
+)
+
+# 正式 9 档精确价量表（$80 至 $120，完整覆盖 14 档网格 [-18%, +21%]，Q = 1000 * (P/100)^-4 四舍五入至十位）
+DEMAND_TABLE_9_LINES: Tuple[str, ...] = (
+    "- $80 (20% under competitors): about 2,440 units",
+    "- $85 (15% under competitors): about 1,920 units",
+    "- $90 (10% under competitors): about 1,520 units",
+    "- $95 (5% under competitors): about 1,230 units",
+    "- $100 (right at market average): about 1,000 units",
+    "- $105 (5% over competitors): about 820 units",
+    "- $110 (10% over competitors): about 680 units",
+    "- $115 (15% over competitors): about 570 units",
+    "- $120 (20% over competitors): about 480 units",
 )
 
 # 稳健性检验用非整五美元刻度价量表（验证并非仅靠 $5 整表刻度导致取整）
@@ -70,11 +83,26 @@ ALT_DEMAND_TABLE_LINES: Tuple[str, ...] = (
     "- $114 (14% over competitors): about 590 units",
 )
 
+ALT_DEMAND_TABLE_9_LINES: Tuple[str, ...] = (
+    "- $81 (19% under competitors): about 2,320 units",
+    "- $86 (14% under competitors): about 1,830 units",
+    "- $91 (9% under competitors): about 1,460 units",
+    "- $96 (4% under competitors): about 1,180 units",
+    "- $100 (right at market average): about 1,000 units",
+    "- $104 (4% over competitors): about 855 units",
+    "- $109 (9% over competitors): about 710 units",
+    "- $114 (14% over competitors): about 590 units",
+    "- $119 (19% over competitors): about 500 units",
+)
+
 
 def assert_snpp_compliant(text: str) -> None:
     low = text.lower()
     for term in BANNED_SOLVER_TERMS:
-        assert term not in low, f"SNPP violation: banned term {term!r} found in prompt!"
+        assert term not in low, f"SPP violation: banned term {term!r} found in prompt!"
+
+
+assert_spp_compliant = assert_snpp_compliant
 
 
 def build_natural_system_prompt(
@@ -83,14 +111,17 @@ def build_natural_system_prompt(
     manager_type: str = "regular",
     alt_demand_table: bool = False,
     gricean_clean: bool = True,
+    demand_table_tiers: int = 7,
 ) -> str:
-    """构造 SNPP 合规口语化「下属向老板汇报 + 自由美元报价」System Prompt。
+    """构造 SPP 合规口语化「下属向老板汇报 + 自由美元报价」System Prompt。
 
     Args:
-        menu_cost_usd: 一次性调价落地成本（默认 $2,117）
+        menu_cost_usd: 一次性调价落地成本（正式版传入 FORMAL_MENU_COST_USD=2133.0）
         mode: "fixed_expectation" | "full" | "model_d" | "followup"
         manager_type: "regular" | "proactive"
         alt_demand_table: 是否使用非整五美元刻度的价量表（用于焦点吸附稳健性检验）
+        gricean_clean: 是否保持无格赖斯聚光灯干扰标题（默认 True）
+        demand_table_tiers: 价量表档数，7（旧版兼容）或 9（正式 9 档 $80-$120）
     """
     owner_phrase = (
         "a typical US business owner and general manager"
@@ -112,7 +143,13 @@ def build_natural_system_prompt(
             "would do.\n\n"
         )
 
-    demand_table = "\n".join(ALT_DEMAND_TABLE_LINES if alt_demand_table else DEFAULT_DEMAND_TABLE_LINES)
+    if demand_table_tiers == 9:
+        table_lines = ALT_DEMAND_TABLE_9_LINES if alt_demand_table else DEMAND_TABLE_9_LINES
+    elif demand_table_tiers == 7:
+        table_lines = ALT_DEMAND_TABLE_LINES if alt_demand_table else DEFAULT_DEMAND_TABLE_LINES
+    else:
+        raise ValueError(f"Unsupported demand_table_tiers: {demand_table_tiers} (expected 7 or 9)")
+    demand_table = "\n".join(table_lines)
 
     if mode == "model_d":
         inflation_section = """# General price trends and our industry cost gauge
@@ -238,6 +275,7 @@ def build_natural_user_prompt(
     snap: FirmFinancialSnapshot,
     mode: str = "fixed_expectation",
     extra_cost_note: str = "",
+    include_current_status_line: bool = False,
 ) -> str:
     """构造下属（财务与销售团队）给老板的月度定价简报 User Prompt（自由美元报价）。"""
     p_cur = snap.current_price_usd
@@ -291,7 +329,18 @@ def build_natural_user_prompt(
         )
     else:
         if abs(a_cost_pct) < 0.5:
-            cost_line = f"- Our unit cost came in at ${mc_cur:.2f} this month, right in line with our usual $75.00."
+            if abs(mc_cur - 75.0) < 0.30:
+                cost_line = f"- Our unit cost came in at ${mc_cur:.2f} this month, right in line with our usual $75.00."
+            elif mc_cur > 75.0:
+                cost_line = (
+                    f"- Our unit cost came in at ${mc_cur:.2f} this month (up from our usual $75.00, "
+                    f"reflecting stronger market-wide payroll pressure while our own shop efficiency is normal)."
+                )
+            else:
+                cost_line = (
+                    f"- Our unit cost came in at ${mc_cur:.2f} this month (down from our usual $75.00, "
+                    f"reflecting softer market-wide payroll pressure while our own shop efficiency is normal)."
+                )
         elif a_cost_pct < 0:
             cost_line = (
                 f"- Our unit cost came in at ${mc_cur:.2f} this month, about {abs(a_cost_pct):.1f}% below "
@@ -301,6 +350,24 @@ def build_natural_user_prompt(
             cost_line = (
                 f"- Our unit cost came in at ${mc_cur:.2f} this month, about {a_cost_pct:.1f}% above "
                 f"our usual $75.00 due to our own recent cost spike."
+            )
+
+    status_line = ""
+    if include_current_status_line:
+        _, units_cur, _, profit_cur = snap.static_month_metrics(0.0)
+        units_r = int(round(units_cur))
+        profit_r = int(round(profit_cur))
+        if profit_r >= 0:
+            status_line = (
+                f"\n- At our current ${p_cur:.2f} price and ${mc_cur:.2f} unit cost, sales projects about "
+                f"{units_r:,d} units this month, leaving roughly ${profit_r:,d} in monthly operating profit "
+                f"before any price-change fee."
+            )
+        else:
+            status_line = (
+                f"\n- At our current ${p_cur:.2f} price and ${mc_cur:.2f} unit cost, sales projects about "
+                f"{units_r:,d} units this month, leaving a monthly operating loss of roughly -${abs(profit_r):,d} "
+                f"before any price-change fee."
             )
 
     upcoming = "None." if snap.upcoming_event.strip().lower() in ("none", "none.") else snap.upcoming_event
@@ -345,7 +412,7 @@ def build_natural_user_prompt(
 Here is where we stand heading into this month:
 {price_line}
 {demand_line}
-{cost_line}
+{cost_line}{status_line}
 - Holding our price at ${p_cur:.2f} costs $0. Changing to any new price costs the usual ${snap.menu_cost_usd:,.0f} to roll out this month.{heads_up}
 
 {macro_block}
@@ -353,7 +420,7 @@ Here is where we stand heading into this month:
 Upcoming developments on our radar: {upcoming}
 
 {ask_block}"""
-    assert "—" not in out
+    assert_spp_compliant(out)
     return out
 
 

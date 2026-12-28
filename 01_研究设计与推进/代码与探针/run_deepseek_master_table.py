@@ -345,11 +345,12 @@ def _summarize_cost_path(
     sim_shock: Dict[str, np.ndarray],
     sim_base: Dict[str, np.ndarray],
     w_total: float,
+    tau_arr: Optional[np.ndarray] = None,
 ) -> Dict[str, Any]:
     pt = (sim_shock["log_P"] - sim_base["log_P"]) / w_total
     c_gap = 100.0 * (sim_shock["c"] - sim_base["c"])
     pi_ann = 1200.0 * sim_shock["pi"]
-    return {
+    out: Dict[str, Any] = {
         "pt_h0_pct": round(float(pt[0]) * 100.0, 2),
         "pt_h3_pct": round(float(pt[3]) * 100.0, 2),
         "pt_h6_pct": round(float(pt[6]) * 100.0, 2),
@@ -362,6 +363,15 @@ def _summarize_cost_path(
         "peak_c_drop_pp": round(float(np.min(c_gap[:24])), 4),
         "peak_pi_ann_pct": round(float(np.max(pi_ann[:12])), 3),
     }
+    if tau_arr is not None:
+        nat_gap = c_gap + 100.0 * tau_arr
+        flex_drop_24m = float(np.sum(tau_arr[:24]) * 100.0 / 12.0)
+        cushion_24m = float(np.sum(nat_gap[:24]) / 12.0)
+        out["flex_price_natural_drop_24m_pct_yr"] = round(flex_drop_24m, 4)
+        out["nominal_rigidity_cushion_24m_pct_yr"] = round(cushion_24m, 4)
+        out["cum_nat_gap_12m_pct_yr"] = round(float(np.sum(nat_gap[:12]) / 12.0), 4)
+        out["cum_nat_gap_24m_pct_yr"] = round(cushion_24m, 4)
+    return out
 
 
 def _eval_policy_counterfactuals_on_2d(
@@ -395,7 +405,7 @@ def _eval_policy_counterfactuals_on_2d(
         ys = simulate_young_2d_grid_path(
             policy, ds_base, common_cost_path=tau, n_burn=150, n_rp_hist=n_rp_hist, ref_G_surf=ref_G
         )
-        cost_res[label] = _summarize_cost_path(ys, yb, w_tot)
+        cost_res[label] = _summarize_cost_path(ys, yb, w_tot, tau_arr=tau)
 
     u10 = cost_res["oneshot_+10%"]["pt_h0_pct"]
     d10 = cost_res["oneshot_-10%"]["pt_h0_pct"]
@@ -463,7 +473,7 @@ def run_pure_theory_policy(n_rp_hist: int = 641) -> Dict[str, Any]:
         ):
             w_tot = 0.10 if "+" in label else -0.10
             ys = simulate_behavioral_young_path(bsol, ds_base, common_cost_path=tau, n_rp_hist=n_rp_hist)
-            cost_res[label] = _summarize_cost_path(ys, yb, w_tot)
+            cost_res[label] = _summarize_cost_path(ys, yb, w_tot, tau_arr=tau)
 
         u10 = cost_res["oneshot_+10%"]["pt_h0_pct"]
         d10 = cost_res["oneshot_-10%"]["pt_h0_pct"]

@@ -1,0 +1,90 @@
+{
+  "meta": {
+    "experiment": "Track 1 Step 6A Option A — Version B locked (M2 70x2 + M3 87)",
+    "menu_cost_usd": 2133.0,
+    "demand_table_tiers": 9,
+    "include_current_status_line": true,
+    "reps": 3,
+    "timestamp": "2026-12-28 00:25:11"
+  },
+  "models": {
+    "deepseek-v4-pro": {
+      "thinking_level": "LOW",
+      "regular_ok": "210/210",
+      "proactive_ok": "210/210",
+      "c2_ok": "36/36",
+      "c1_cb_ok": "51/51",
+      "stats_regular": {
+        "cache_hits": 24,
+        "api_calls": 186,
+        "errors": 0,
+        "prompt_tokens": 309348,
+        "cached_tokens": 227328,
+        "output_tokens": 326803,
+        "thoughts_tokens": 322760,
+        "est_cost_usd": 0.706196
+      },
+      "stats_proactive": {
+        "cache_hits": 0,
+        "api_calls": 210,
+        "errors": 0,
+        "prompt_tokens": 361086,
+        "cached_tokens": 193920,
+        "output_tokens": 705690,
+        "thoughts_tokens": 701199,
+        "est_cost_usd": 1.511865
+      },
+      "stats_mod3": {
+        "cache_hits": 0,
+        "api_calls": 87,
+        "errors": 0,
+        "prompt_tokens": 163368,
+        "cached_tokens": 67200,
+        "output_tokens": 137480,
+        "thoughts_tokens": 133107,
+        "est_cost_usd": 0.337159
+      },
+      "incremental_est_cost_usd": 2.5552,
+      "elapsed_seconds": 553.3
+    },
+    "gemini-4-carbon": {
+      "thinking_level": "MEDIUM",
+      "regular_ok": "210/210",
+      "proactive_ok": "205/210",
+      "c2_ok": "36/36",
+      "c1_cb_ok": "51/51",
+      "stats_regular": {
+        "cache_hits": 24,
+        "api_calls": 186,
+        "errors": 0,
+        "prompt_tokens": 353022,
+        "cached_tokens": 0,
+        "output_tokens": 4583,
+        "thoughts_tokens": 160468,
+        "est_cost_usd": 2.356554
+      },
+      "stats_proactive": {
+        "cache_hits": 0,
+        "api_calls": 210,
+        "errors": 5,
+        "prompt_tokens": 410370,
+        "cached_tokens": 0,
+        "output_tokens": 4984,
+        "thoughts_tokens": 440175,
+        "est_cost_usd": 5.27233
+      },
+      "stats_mod3": {
+        "cache_hits": 0,
+        "api_calls": 87,
+        "errors": 0,
+        "prompt_tokens": 185262,
+        "cached_tokens": 0,
+        "output_tokens": 5058,
+        "thoughts_tokens": 53361,
+        "est_cost_usd": 0.954714
+      },
+      "incremental_est_cost_usd": 8.5836,
+      "elapsed_seconds": 2098.8
+    }
+  }
+}

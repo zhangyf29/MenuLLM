@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MenuLLM · 项目总目录与导航索引</title>
+<style>
+:root {
+  --bg: #f6f4ef;
+  --surface: #ffffff;
+  --surface-soft: #faf8f4;
+  --surface-tint: #f2eee6;
+  --ink: #1b2230;
+  --ink-body: #2c3545;
+  --ink-muted: #5e687a;
+  --line: #e3ddd1;
+  --line-strong: #cfc7b8;
+  --crimson: #9b3428;
+  --crimson-soft: #f9ecea;
+  --navy: #1f4e79;
+  --navy-soft: #ebf2f8;
+  --teal: #1c6b5e;
+  --teal-soft: #e7f4f1;
+  --amber: #965d14;
+  --amber-soft: #fbf4e6;
+  --purple: #644196;
+  --purple-soft: #f2eef9;
+  --shadow: 0 10px 30px rgba(24, 34, 48, 0.06);
+  --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Segoe UI", system-ui, sans-serif;
+  --serif: "Georgia", "Cambria", "Songti SC", "STSong", serif;
+  --mono: "Cascadia Code", "Consolas", "SFMono-Regular", monospace;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink-body);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 36px 28px 64px;
+}
+
+.hero {
+  background: linear-gradient(135deg, #17202d 0%, #243750 58%, #3a272a 100%);
+  color: #f4f1ea;
+  border-radius: 18px;
+  padding: 36px 40px 34px;
+  box-shadow: 0 16px 38px rgba(23, 32, 45, 0.16);
+  margin-bottom: 28px;
+}
+.kicker {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  color: #f3c1a8;
+  background: rgba(255,255,255,0.09);
+  padding: 4px 12px;
+  border-radius: 99px;
+  margin-bottom: 14px;
+}
+.hero h1 {
+  margin: 0 0 6px;
+  font-size: 29px;
+  line-height: 1.3;
+  color: #ffffff;
+}
+.hero-en {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 16px;
+  color: #c9d5e6;
+  margin-bottom: 16px;
+}
+.hero-desc {
+  margin: 0 0 24px;
+  max-width: 860px;
+  font-size: 14.6px;
+  color: #e4eaf2;
+}
+
+.primary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--crimson);
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 15px;
+  padding: 12px 22px;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(155, 52, 40, 0.35);
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+.btn-primary:hover {
+  background: #b23c2f;
+  transform: translateY(-1px);
+}
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.22);
+  color: #f4f1ea;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 13.6px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  transition: background 0.14s ease;
+}
+.btn-secondary:hover {
+  background: rgba(255,255,255,0.18);
+}
+
+.chapter-pills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+.cpill {
+  display: block;
+  text-decoration: none;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 9px;
+  padding: 8px 11px;
+  color: #edf1f7;
+  font-size: 12.6px;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.cpill:hover {
+  background: rgba(255,255,255,0.15);
+  border-color: rgba(243,193,168,0.65);
+}
+.cpill span {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #f3c1a8;
+  margin-right: 6px;
+}
+
+.section-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 28px 0 14px;
+  padding-left: 12px;
+  border-left: 4px solid var(--crimson);
+}
+
+.dir-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.dir-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 22px 24px;
+  box-shadow: var(--shadow);
+}
+.dir-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 11px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.dir-name {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 99px;
+}
+.t-crimson { background: var(--crimson-soft); color: var(--crimson); }
+.t-navy { background: var(--navy-soft); color: var(--navy); }
+.t-teal { background: var(--teal-soft); color: var(--teal); }
+.t-purple { background: var(--purple-soft); color: var(--purple); }
+.t-amber { background: var(--amber-soft); color: var(--amber); }
+
+.file-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.file-list li {
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 13.8px;
+}
+.file-list li:last-child { border-bottom: none; }
+.file-list a {
+  color: var(--navy);
+  font-weight: 600;
+  text-decoration: none;
+}
+.file-list a:hover {
+  color: var(--crimson);
+  text-decoration: underline;
+}
+.f-note {
+  display: block;
+  font-size: 12.6px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.status-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px 24px;
+  box-shadow: var(--shadow);
+  margin-top: 18px;
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.6px;
+}
+th, td {
+  text-align: left;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  background: var(--surface-tint);
+  color: var(--ink);
+  font-weight: 700;
+}
+tr:last-child td { border-bottom: none; }
+
+footer {
+  margin-top: 28px;
+  padding: 16px 22px;
+  background: var(--surface-tint);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 12.8px;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 860px) {
+  .chapter-pills, .dir-grid { grid-template-columns: 1fr; }
+  .hero { padding: 26px 22px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="kicker">MENULLM · WORKSPACE INDEX · 2026-12-28</div>
+    <h1>企业通胀预期与状态依赖定价（项目总目录）</h1>
+    <div class="hero-en">Menu Costs, Inflation Expectations, and AI Price-Setters</div>
+    <p class="hero-desc">
+      本页为工作区根目录导航索引。全部研究理论、Nakamura &amp; Steinsson (2010) 逐行推导、GE-v4 四套纯理论一般均衡基准及赛道一扩展、SPP v4.1 提示协议与 96 次 A/B 验收、以及 DeepSeek 与 Gemini 双家族赛道一实测对比，已统一收束至下方唯一主页面。
+    </p>
+    <div class="primary-bar">
+      <a class="btn-primary" href="01_研究设计与推进/1.论文框架与结果.html">打开唯一主页面：1. 论文框架与结果 →</a>
+      <a class="btn-secondary" href="01_研究设计与推进/1.论文框架与结果.html#ch2">直达 NS (2010) 精讲</a>
+      <a class="btn-secondary" href="01_研究设计与推进/1.论文框架与结果.html#ch4-pure-compare">纯理论全景对比（不含 LLM）</a>
+      <a class="btn-secondary" href="01_研究设计与推进/1.论文框架与结果.html#ch7-act">直达双家族赛道一实测</a>
+      <a class="btn-secondary" href="01_研究设计与推进/1.论文框架与结果.html#ch8">直达推进路线</a>
+    </div>
+    <div class="chapter-pills">
+      <a class="cpill" href="01_研究设计与推进/1.论文框架与结果.html#ch1"><span>01</span>货币政策与企业定价</a>
+      <a class="cpill" href="01_研究设计与推进/1.论文框架与结果.html#ch2"><span>02</span>NS (2010) 基准与推导</a>
+      <a class="cpill" href="01_研究设计与推进/1.论文框架与结果.html#ch3"><span>03</span>不足与三条文献拓展</a>
+      <a class="cpill" href="01_研究设计与推进/1.论文框架与结果.html#ch4"><span>04</span>本文 GE-v4 一般均衡</a>
+      <a class="cpill" href="01_研究设计与推进/1.论文框架与结果.html#ch5"><span>05</span>LLM 替代贝尔曼架构</a>
+      <a class="cpill" href="01_研究设计与推进/1.论文框架与结果.html#ch6"><span>06</span>SPP 提示协议与消融</a>
+      <a class="cpill" href="01_研究设计与推进/1.论文框架与结果.html#ch7"><span>07</span>双家族赛道一实测</a>
+      <a class="cpill" href="01_研究设计与推进/1.论文框架与结果.html#ch8"><span>08</span>全流程确认与下一步</a>
+    </div>
+  </header>
+
+  <h2 class="section-title">工作区核心目录导航</h2>
+  <div class="dir-grid">
+    <div class="dir-card">
+      <div class="dir-head">
+        <span class="dir-name">01_研究设计与推进/</span>
+        <span class="tag t-crimson">核心研究主线</span>
+      </div>
+      <ul class="file-list">
+        <li>
+          <a href="01_研究设计与推进/1.论文框架与结果.html">1.论文框架与结果.html</a>
+          <span class="f-note">全项目唯一长期维护主页面（八章完整精讲、MathML 公式、SPP 同色对照与结果汇总）。</span>
+        </li>
+        <li>
+          <a href="01_研究设计与推进/02_一般均衡数学模型与校准规范.md">02_一般均衡数学模型与校准规范.md</a>
+          <span class="f-note">纯文本数学方程与参数校准底稿，供代码与求解器对照。</span>
+        </li>
+        <li>
+          <a href="01_研究设计与推进/03_任务清单与推进路线.md">03_任务清单与推进路线.md</a>
+          <span class="f-note">简洁阶段进度表与下一阶段执行清单。</span>
+        </li>
+        <li>
+          <a href="01_研究设计与推进/MenuLLM_口语化汇报体提示词_中英文对照.txt">MenuLLM_口语化汇报体提示词_中英文对照.txt</a>
+          <span class="f-note">SPP 结构化提示协议与中英文逐字商业简报提示词定稿。</span>
+        </li>
+        <li>
+          <strong>子目录：</strong><code>代码与探针/</code>（Python/Numba 求解器与 SPP 脚本）、<code>实验输出/</code>（GE-v4 封版 JSON/NPZ/高清图）、<code>99_探索性实验与归档/</code>（SPP 全栈缓存、拓展与历史快照）。
+        </li>
+      </ul>
+    </div>
+
+    <div class="dir-card">
+      <div class="dir-head">
+        <span class="dir-name">04_论文初稿与写作/</span>
+        <span class="tag t-purple">英文初稿 · 22,374 词</span>
+      </div>
+      <ul class="file-list">
+        <li>
+          <a href="04_论文初稿与写作/MenuLLM_Working_Paper_Draft.md">MenuLLM_Working_Paper_Draft.md</a>
+          <span class="f-note">10 轮迭代汇编英文工作论文初稿（Sec 0–7 + 附录 A–B + 77 条规范文献）。</span>
+        </li>
+        <li>
+          <a href="04_论文初稿与写作/00_写作计划与10轮迭代日志.md">00_写作计划与10轮迭代日志.md</a>
+          <span class="f-note">英文稿件写作红线、审稿修改与 10 轮质检记录。</span>
+        </li>
+        <li>
+          <a href="04_论文初稿与写作/01_文献阅读与综述矩阵.md">01_文献阅读与综述矩阵.md</a> &amp; <a href="04_论文初稿与写作/02_论文完整大纲与NS2010衔接架构.md">02_论文完整大纲与NS2010衔接架构.md</a>
+          <span class="f-note">39 篇核心文献原文核验矩阵与 NS (2010) 衔接架构说明。</span>
+        </li>
+        <li>
+          <a href="04_论文初稿与写作/references.bib">references.bib</a> &amp; <code>manuscript/</code>（9 个独立英文分节原稿）
+          <span class="f-note">77 条 100% 双向闭合 BibTeX 库，预留 Table 9 跨模型家族正式结果空栏。</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="dir-card">
+      <div class="dir-head">
+        <span class="dir-name">02_参考文献/</span>
+        <span class="tag t-navy">文献库（Git 排除）</span>
+      </div>
+      <ul class="file-list">
+        <li>
+          <a href="02_参考文献/02_菜单成本与通胀预期/Nakamura_Steinsson_2010_精读报告.html">Nakamura_Steinsson_2010_精读报告.html</a>
+          <span class="f-note">NS (2010) 独立单篇精读与 3 个互动小玩具（注：文末第 8 节为早期 3D 笔记，衔接关系以主页面为准）。</span>
+        </li>
+        <li>
+          <a href="02_参考文献/01_方法论与核心参考/Structural_Macroeconomics_with_AI_Agents_精读报告.html">Structural_Macroeconomics_with_AI_Agents_精读报告.html</a>
+          <span class="f-note">Coppola &amp; Schaab (2026) 结构替换方法论精读报告。</span>
+        </li>
+        <li>
+          <a href="02_参考文献/02_菜单成本与通胀预期/菜单成本与通胀预期_核心文献梳理.md">菜单成本与通胀预期_核心文献梳理.md</a>
+          <span class="f-note">8 篇核心菜单成本与通胀预期文献梳理（对应 Zotero 专题 K5EIRMH8）。</span>
+        </li>
+        <li>
+          <strong>四类子库：</strong><code>01_方法论与核心参考/</code>、<code>02_菜单成本与通胀预期/</code>、<code>03_前期备选文献/</code>、<code>04_LLM经济主体文献/</code>。
+        </li>
+      </ul>
+    </div>
+
+    <div class="dir-card">
+      <div class="dir-head">
+        <span class="dir-name">根目录配置与历史归档</span>
+        <span class="tag t-teal">规则与决策记忆</span>
+      </div>
+      <ul class="file-list">
+        <li>
+          <a href="项目记忆.md">项目记忆.md</a>
+          <span class="f-note">选题决策演进、工程共识与全过程关键变更日志。</span>
+        </li>
+        <li>
+          <a href="AGENTS.md">AGENTS.md</a> &amp; <a href="README.md">README.md</a>
+          <span class="f-note">工作区协作规范、长期维护规则与仓库快速运行说明。</span>
+        </li>
+        <li>
+          <a href="01_研究设计与推进/99_探索性实验与归档/README.md">99_探索性实验与归档/README.md</a>
+          <span class="f-note">5 个封存槽位索引（$8,200 探索、央行沟通拓展、SPP 全栈与 CoT 消融、历史报告与 GE-v3 备份、Gemini 旧版小测）。</span>
+        </li>
+        <li>
+          <code>03_前期选题探索归档/</code>
+          <span class="f-note">已暂缓的早期备选方案（Jones &amp; Tonetti 2020、Morris–Shin 选美博弈等）。</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 class="section-title">当前推进状态一览</h2>
+  <div class="status-panel">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:22%;">阶段</th>
+          <th style="width:16%;">状态</th>
+          <th>核心进展与下一步重点</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. NS (2010) 复现</strong></td>
+          <td><span class="tag t-teal">已封版 PASS</span></td>
+          <td>MATLAB R2024a vs Python 8 组四位小数对齐（14 部门 s<sub>m</sub>=0.70 为 0.6854）；三处官方代码隐患审计与 800 点细网格收拢 78%。</td>
+        </tr>
+        <tr>
+          <td><strong>2. GE-v4 四套纯理论基准</strong></td>
+          <td><span class="tag t-teal">已封版 PASS</span></td>
+          <td>广州 PC 四轮苛刻审计 + 独立盲审 + 超细网格与 20,000 企业面板核验通过；确立四套标准基准（RE / CD / DE / DE+CD）与精确序列空间 MIT 政策反事实。</td>
+        </tr>
+        <tr>
+          <td><strong>3. SPP v4.1 协议与双家族小样本（步 6A）</strong></td>
+          <td><span class="tag t-teal">已完成 PASS</span></td>
+          <td>96 次 A/B 验收锁定版本 B（$2,133 + 9 档表 + 现状毛利行），在赛道一精确子集完成 DeepSeek（507/507，$2.56）与 Gemini 纯 Batch 半价（502/507，$8.58）对比：两家均精准对齐 8.70%，同步突破峰度（2.40/1.63）、CIR36（4.12/7.03）、±10% 成本非对称（1.83×/2.52×）、高通胀频率跃升（2.36×/1.77×）与 C1 切换，C2 抢跑化解（0.88/0.00pp），鹰派沟通降牺牲率 -53%/-26%。</td>
+        </tr>
+        <tr>
+          <td><strong>4. 英文工作论文初稿</strong></td>
+          <td><span class="tag t-purple">初稿完成</span></td>
+          <td>22,374 词 10 轮迭代完成，77 条参考文献 100% 闭合，待步骤 6B 定稿后同步更新 Table 9 与正文高清图。</td>
+        </tr>
+        <tr>
+          <td><strong>5. 网格加密补齐与附录（步 6B）</strong></td>
+          <td><span class="tag t-amber">待按预算拍板</span></td>
+          <td>100% 复用已有 1,009 条缓存，按需中密度或全量补齐 6% 通胀档与 3% 细缺口（或接入第三模型家族），赛道二（微观私人信号考场）后置为稳健性附录。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer>
+    <strong>MenuLLM 仓库索引</strong>（纯离线 HTML，无需网络即可在浏览器打开）。仓库地址：<code>https://github.com/zhangyf29/MenuLLM.git</code>；文档维护规范：所有新增研究进展与模拟结果统一更新至 <code>01_研究设计与推进/1.论文框架与结果.html</code>。
+  </footer>
+</div>
+</body>
+</html>

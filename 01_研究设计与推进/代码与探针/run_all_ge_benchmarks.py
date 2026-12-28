@@ -33,11 +33,15 @@ import numpy as np
 from ge_4d_persistent_solver import (
     GE4DParams,
     GE4DSolution,
+    compute_werning_passthrough,
     forecast_12m_growth,
+    forecast_12m_inflation_ge,
     run_dry_unit_tests as dry_test_4d,
     simulate_ge_4d_clearing,
     simulate_ge_4d_young_path,
     solve_ge_4d,
+    solve_mit_cost_transition,
+    solve_mit_phased_unanticipated_cost,
 )
 from info_micro_solver import (
     InfoMicroParams,
@@ -89,7 +93,7 @@ def _load_existing_summary() -> dict:
 
 def _save_summary(data: dict) -> None:
     data.setdefault("meta", {})["updated_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
-    data["meta"]["version"] = "GE-v2"
+    data["meta"]["version"] = "GE-v4"
     SUMMARY_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
@@ -203,6 +207,17 @@ def _draw_macro_path(p: GE4DParams, T: int, seed: int) -> np.ndarray:
 
 
 def _q_stats(sol: GE4DSolution) -> dict:
+    if math.isfinite(sol.sim_freq) and math.isfinite(sol.act_var_c_x1e4):
+        return {
+            "freq_Q": float(sol.sim_freq),
+            "mean_abs_dp_Q": float(sol.sim_abs_dp),
+            "var_c_Q_x1e4": float(sol.act_var_c_x1e4),
+            "ks_var_c_x1e4": float(sol.ks_var_c_x1e4),
+            "den_haan_pi_r2": float(sol.den_haan_pi_r2),
+            "den_haan_c_r2": float(sol.den_haan_c_r2),
+            "c_ss_det": float(sol.c_ss_det),
+            "z_hat_sd_ann_pct": float(sol.z_hat_sd_ann_pct),
+        }
     Q = sol.Q_dist
     q_c = Q.sum(axis=(0, 2, 3))
     e_c = float(np.sum(q_c * sol.rad_grid))
@@ -275,25 +290,28 @@ def _calibrate_ge4d_psi_rev(p0: GE4DParams, cal_paths: list, burn: int, n_firms:
 
 
 def _panel_stats_antithetic(sol: GE4DSolution, paths: list, burn: int, n_firms: int, base_seed: int) -> dict:
-    c_chunks, pi_chunks, f12_chunks = [], [], []
+    c_chunks, pi_chunks, f12_pi_chunks, f12_dS_chunks = [], [], [], []
     freq_chunks, abs_dp_chunks, up_chunks, off_chunks = [], [], [], []
     for k, dS in enumerate(paths):
         sim = simulate_ge_4d_clearing(sol, dS, n_firms=n_firms, seed=base_seed + k)
         c_chunks.append(sim["c"][burn:])
         pi_chunks.append(sim["pi"][burn:])
-        f12_chunks.append(100.0 * forecast_12m_growth(sim["z_hat"][burn:], sol.params))
+        f12_pi_chunks.append(100.0 * forecast_12m_inflation_ge(sim["z_hat"][burn:], sim["c"][burn:], sol))
+        f12_dS_chunks.append(100.0 * forecast_12m_growth(sim["z_hat"][burn:], sol.params))
         freq_chunks.append(sim["freq"][burn:])
         abs_dp_chunks.append(sim["mean_abs_dp"][burn:])
         up_chunks.append(sim["frac_up"][burn:])
         off_chunks.append(sim["off_menu_frac"][burn:])
     c_p = np.concatenate(c_chunks)
     pi_p = np.concatenate(pi_chunks)
-    f12 = np.concatenate(f12_chunks)
+    f12_pi = np.concatenate(f12_pi_chunks)
+    f12_dS = np.concatenate(f12_dS_chunks)
     freq_p = np.concatenate(freq_chunks)
     out = {
         "psi_rev": sol.params.psi_rev,
         "action_mode": sol.params.action_mode,
         "grid": [len(sol.z_grid), len(sol.rad_grid), len(sol.a_grid), len(sol.rp_grid)],
+        "ks_solver": sol.params.ks_solver,
         "ks_iters": sol.ks_iters,
         "weighted_g_err": sol.weighted_g_err,
         "max_g_err": sol.max_g_err,
@@ -310,8 +328,10 @@ def _panel_stats_antithetic(sol: GE4DSolution, paths: list, burn: int, n_firms: 
         "sd_c": float(np.std(c_p, ddof=1)),
         "pi_ann_mean_pct": float(np.mean(pi_p)) * 1200.0,
         "pi_monthly_sd_pct": float(np.std(pi_p, ddof=1)) * 100.0,
-        "exp_12m_mean_pct": float(np.mean(f12)),
-        "exp_12m_sd_pct": float(np.std(f12, ddof=1)),
+        "exp_12m_mean_pct": float(np.mean(f12_pi)),
+        "exp_12m_sd_pct": float(np.std(f12_pi, ddof=1)),
+        "exp_12m_dS_mean_pct": float(np.mean(f12_dS)),
+        "exp_12m_dS_sd_pct": float(np.std(f12_dS, ddof=1)),
     }
     out.update(_q_stats(sol))
     return out
@@ -357,10 +377,22 @@ def run_model_c(summary: dict, policies_buf: dict, variant: str) -> None:
     # 0. 嵌套退化检验：rho_z = sigma_u = 0、sigma_eta=0.0065、psi_rev 取 Track B 单部门中位 sm=0.7 等价值
     psi_nest = float(make_track_b_spec("one_sector_median_sm07").psi_rev_override[0])
     sol_nest = solve_ge_4d(replace(p0, rho_z=0.0, sigma_u=0.0, sigma_eta=0.0065, psi_rev=psi_nest, n_z=1), verbose=False)
+    ds_nb = np.full(72, p0.mu)
+    ds_nm = ds_nb.copy()
+    ds_nm[0] += 0.0065
+    ynb = simulate_ge_4d_young_path(sol_nest, ds_nb, n_rp_hist=641)
+    ynm = simulate_ge_4d_young_path(sol_nest, ds_nm, n_rp_hist=641)
+    irf_nest = 100.0 * (ynm["c"] - ynb["c"]) / 0.0065
     res["nesting_check_vs_model_a_track_b"] = {
         "psi_rev": psi_nest,
         **_q_stats(sol_nest),
-        "model_a_track_b_reference": {"freq": 0.0874878, "var_c_Q_x1e4": 0.6032240, "note": "MATLAB R2024a / Python strict"},
+        "cum_output_mult_36m": float(np.sum(irf_nest[:36]) / 100.0),
+        "half_life_months": _compute_half_life(irf_nest),
+        "model_a_track_b_reference": {
+            "freq": 0.0874878,
+            "var_c_Q_x1e4": 0.6032240,
+            "note": "MATLAB R2024a / Python strict",
+        },
     }
     print(f"  nesting check: {res['nesting_check_vs_model_a_track_b']}", flush=True)
 
@@ -488,8 +520,8 @@ def run_model_c(summary: dict, policies_buf: dict, variant: str) -> None:
         pt = dP / mag
         cost_results[sname] = {
             "magnitude": mag,
-            "design": "unanticipated one-time permanent wedge" if kind == "oneshot"
-            else "four sequential unanticipated +2.5% wedges (NOT pre-announced)",
+            "design": "unanticipated one-time permanent wedge (KS G_surf approximation)" if kind == "oneshot"
+            else "four sequential monthly unanticipated +2.5% wedges at t=0,1,2,3 (KS approximation; see GE-v4 MIT quarterly phased solver)",
             "impact_freq_pct": float(yt["freq"][0]) * 100.0,
             "pass_through_h0": float(pt[0]), "pass_through_h1": float(pt[1]),
             "pass_through_h3": float(pt[3]), "pass_through_h6": float(pt[6]),
@@ -582,7 +614,7 @@ def run_model_d(summary: dict) -> None:
 
 def write_markdown_report(summary: dict) -> None:
     lines = [
-        "# MenuLLM 一般均衡与微观信息 RE 基准定量报告（GE-v2）",
+        "# MenuLLM 一般均衡与微观信息 RE 基准定量报告（GE-v4）",
         "",
         f"> 更新时间：{summary.get('meta', {}).get('updated_at', '')}",
         "> 数据源：[ge_benchmark_summary.json](ge_benchmark_summary.json)",
@@ -614,7 +646,8 @@ def write_markdown_report(summary: dict) -> None:
             continue
         mc = summary[key]
         sc, sd = mc["steady_continuous"], mc["steady_discrete_11"]
-        ct = mc["common_cost_tariffs"]
+        ct = mc.get("mit_exact_cost_tariffs") or mc["common_cost_tariffs"]
+        ct_tag = "精确 MIT" if "mit_exact_cost_tariffs" in mc else "KS 近似"
         dis = mc["disinflation_6pp"]
         lines += [
             f"## 二、Model C [{variant}]：4 维持久趋势单部门一般均衡（$\\rho_z={mc['kalman_public']['rho_z']}$）",
@@ -623,7 +656,7 @@ def write_markdown_report(summary: dict) -> None:
             f"- 稳态（面板 {sc['T_used']} 期）：连续 月频 {sc['f_a_monthly']*100:.2f}%、幅度 {sc['mean_abs_dp']*100:.2f}%、$V(C)$ {sc['var_c_x1e4']:.3f}；"
             f"11 档离散 月频 {sd['f_a_monthly']*100:.2f}%、幅度 {sd['mean_abs_dp']*100:.2f}%、$V(C)$ {sd['var_c_x1e4']:.3f}、非法价位 {sd['off_menu_frac']*100:.3f}%。",
             f"- 货币冲击累计产出乘数（无噪口径）{mc['monetary_irf']['cum_output_mult']:.3f}（20 种子面板均值 {mc['monetary_irf']['panel_check']['cum_output_mult_mean']:.3f}）。",
-            f"- 首月成本传导：+10% {ct['cost_up_10pct']['pass_through_h0']*100:.1f}%，-10% {ct['cost_down_10pct']['pass_through_h0']*100:.1f}%（比值 {ct['asymmetry_10pct_h0_ratio']:.2f}）；"
+            f"- 首月成本传导（{ct_tag}）：+10% {ct['cost_up_10pct']['pass_through_h0']*100:.1f}%，-10% {ct['cost_down_10pct']['pass_through_h0']*100:.1f}%（比值 {ct['asymmetry_10pct_h0_ratio']:.2f}）；"
             f"+5% {ct['cost_up_5pct']['pass_through_h0']*100:.1f}%，-5% {ct['cost_down_5pct']['pass_through_h0']*100:.1f}%（比值 {ct['asymmetry_5pct_h0_ratio']:.2f}）。",
             f"- 6pp 反通胀牺牲率（T=24/36/60）：{dis['sacrifice_ratio_by_truncation']['T24']:.3f} / {dis['sacrifice_ratio_by_truncation']['T36']:.3f} / {dis['sacrifice_ratio_by_truncation']['T60']:.3f}；"
             f"回落前产出缺口 {dis['pre_switch_output_gap_pct']:.3f}%，信念 {dis['pre_switch_z_hat_ann_pct']:.2f}% vs 真实 {dis['pre_switch_true_trend_ann_pct']:.2f}%。",

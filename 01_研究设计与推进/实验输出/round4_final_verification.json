@@ -1,0 +1,37 @@
+{
+  "round": 4,
+  "timestamp": "2026-12-23 08:15:57",
+  "invariants": {
+    "all_round1_gates_passed": true,
+    "all_8_variants_present": true,
+    "all_young_freq_within_8.70_pm_0.01pp": true,
+    "all_panel_freq_within_8.70_pm_0.10pp": true,
+    "all_den_haan_pi_r2_gt_099": true,
+    "all_den_haan_c_r2_gt_099": true,
+    "all_mit_converged_1e-6": true,
+    "deflation_trough_reported_accurately": true,
+    "re_endog_cg_orthogonal_and_tstat_lt_2.2": true,
+    "diag_J3_overreacts_endog_cg": true,
+    "cog_underreacts_endog_cg": true,
+    "werning_fixed_c_and_fixed_s_present": true,
+    "markov_rs_freq_calibrated_8.70": true,
+    "c2_cog_strictly_below_re": true,
+    "preannounced_phased_cushion_lt_unanticipated": true,
+    "grid_refine_re_varc_diff_lt_2.5pct": true,
+    "grid_refine_re_irf36_diff_lt_005": true,
+    "grid_refine_cog_varc_diff_lt_2.5pct": true,
+    "grid_refine_cog_irf36_diff_lt_005": true,
+    "large_panel_20k_corr_c_gt_0995": true
+  },
+  "all_invariants_passed": true,
+  "downstream_imports": {
+    "ge_4d_persistent_solver": "OK",
+    "behavioral_ge_solver": "OK",
+    "run_all_ge_benchmarks": "OK",
+    "sim_harness": "OK",
+    "eval_re_discrete_menu_curve": "OK",
+    "eval_re_freq_matched_natfree": "OK"
+  },
+  "all_imports_passed": true,
+  "elapsed_seconds": 0.1896671000868082
+}
