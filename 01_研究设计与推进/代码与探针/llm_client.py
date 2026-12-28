@@ -357,7 +357,7 @@ class CachedGeminiClient:
                 else f"{self.base_url}/chat/completions"
             )
             tl_up = (req.thinking_level or "LOW").upper()
-            ds_max_tok = 131072 if tl_up == "MAX" else (65536 if tl_up in ("MEDIUM", "HIGH") else 16384)
+            ds_max_tok = 131072 if tl_up == "MAX" else (65536 if tl_up in ("MEDIUM", "HIGH") else 32768)
             body: Dict[str, Any] = {
                 "model": self.model,
                 "messages": [

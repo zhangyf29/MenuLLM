@@ -1552,17 +1552,25 @@ def main() -> None:
     final = {
         "meta": {
             "experiment": "Track 1 Unified GE Evaluation — Pure Theory (1-Sec & Matched 2-Sec) vs Cross-Family LLMs (SPP v4.1 Version B)",
-            "evaluator_version": "v4.4-final",
+            "evaluator_version": "v4.5-plan2-final",
             "expectation_layers": "Layer 1 Frozen f12 | Layer 2 RE-Kalman (primary) | Layer 3 Mean-Preserving Realized-Pi Consecutive-Run C1 (run_thresh_m=0.12pp/mo)",
             "beta_c_mode": args.beta_c_mode,
             "tier_override": args.tier_override,
             "detected_tiers": detected_tiers,
+            "grid_cells_mid": 172,
+            "mod3_reps": 5,
             "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         },
         "pure_theory_benchmarks": pure_benchmarks,
         "llm_models": llm_out,
     }
     out_path = OUT_DIR / args.out_name
+    # Preserve separately computed cross-family ensemble, reset_slope robustness, and audit summary blocks
+    if out_path.exists():
+        prev_doc = json.loads(out_path.read_text(encoding="utf-8"))
+        for keep_key in ("cross_family_ensemble", "robustness_reset_slope", "audit_verification_summary"):
+            if keep_key in prev_doc:
+                final[keep_key] = prev_doc[keep_key]
     out_path.write_text(json.dumps(final, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nSaved full Track 1 GE comparison -> {out_path}", flush=True)
 

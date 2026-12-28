@@ -428,6 +428,7 @@ def build_natural_model_d_user_prompt(
     pi_win_pct: Sequence[float],
     s_win_pct: Sequence[float],
     menu_cost_usd: float = DEFAULT_MENU_COST_USD,
+    include_current_status_line: bool = False,
 ) -> str:
     """构造 Model D 12 个月双信号面板的下属月度简报（最新一期为 This month）。"""
     n = len(pi_win_pct)
@@ -440,16 +441,23 @@ def build_natural_model_d_user_prompt(
             f"our private industry cost gauge {s_win_pct[j]:+.2f}% (annual pace {s_win_pct[j]*12:+.1f}%)"
         )
     hist_block = "\n".join(lines)
-    return f"""Monthly pricing brief from finance and sales:
+    status_line = (
+        "\n- At our current $100.00 price and $75.00 unit cost, sales projects about "
+        "1,000 units this month, leaving roughly $25,000 in monthly operating profit "
+        "before any price-change fee."
+        if include_current_status_line
+        else ""
+    )
+    template = f"""Monthly pricing brief from finance and sales:
 
 Here is where we stand heading into this month:
 - Our current list price is $100.00, right in line with the $100.00 market average (+0.0%).
 - Overall customer traffic and spending across the market look right around normal (+0.0%).
-- Our unit cost came in at $75.00 this month, right in line with our usual $75.00.
+- Our unit cost came in at $75.00 this month, right in line with our usual $75.00.{status_line}
 - Holding our price at $100.00 costs $0. Changing to any new price costs the usual ${menu_cost_usd:,.0f} to roll out this month.
 
 Latest 12 months of market prices and our private industry gauge (oldest to most recent):
-{hist_block}
+{{HIST_BLOCK}}
 
 Upcoming developments on our radar: None.
 
@@ -459,6 +467,8 @@ Before we lock in this month's price list, we need three calls from you:
 3. Whether we hold at $100.00 or set a new dollar price this month.
 
 Reply with ONLY the JSON object."""
+    assert_spp_compliant(template)
+    return template.replace("{HIST_BLOCK}", hist_block)
 
 
 def build_natural_long24_user_prompt(

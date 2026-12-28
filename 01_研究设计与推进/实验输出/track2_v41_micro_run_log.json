@@ -1,0 +1,49 @@
+{
+  "meta": {
+    "experiment": "Track 2 SPP v4.1 Version B — Model D (32Q x 8f = 256) + CGK RCT (72) = 328/model",
+    "menu_cost_usd": 2133.0,
+    "demand_table_tiers": 9,
+    "include_current_status_line": true,
+    "reconstructed_from_lossless_caches": true,
+    "timestamp": "2026-12-28 23:38:39",
+    "grand_total_track2_cost_usd": 5.8185
+  },
+  "models": {
+    "deepseek-v4-pro": {
+      "model": "deepseek-v4-pro",
+      "thinking_level": "LOW",
+      "md_ok": "256/256",
+      "cgk_ok": "72/72",
+      "total_valid_records": 328,
+      "cache_stats": {
+        "n_records_raw": 328,
+        "n_ok_dedup": 328,
+        "n_batch_api": 0,
+        "prompt_tokens": 772384,
+        "output_tokens": 663560,
+        "thoughts_tokens": 635578,
+        "cached_tokens": 490368,
+        "reconstructed_cost_usd": 1.5108
+      },
+      "reconstructed_cost_usd": 1.5108
+    },
+    "gemini-4-carbon": {
+      "model": "gemini-4-carbon",
+      "thinking_level": "MEDIUM",
+      "md_ok": "256/256",
+      "cgk_ok": "72/72",
+      "total_valid_records": 328,
+      "cache_stats": {
+        "n_records_raw": 328,
+        "n_ok_dedup": 328,
+        "n_batch_api": 328,
+        "prompt_tokens": 869064,
+        "output_tokens": 32644,
+        "thoughts_tokens": 226514,
+        "cached_tokens": 11567,
+        "reconstructed_cost_usd": 4.3077
+      },
+      "reconstructed_cost_usd": 4.3077
+    }
+  }
+}

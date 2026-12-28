@@ -120,7 +120,7 @@ def plot_fig4(data: dict) -> None:
         ax.text(
             0.5 * (x1 + x3) + offs[0],
             yw + offs[1],
-            f"{lbl}\n({x1:.2f}→{x3:.2f}, W={yw:.2f})",
+            f"{lbl}\n({_r2(x1):.2f}→{_r2(x3):.2f}, W={_r2(yw):.2f})",
             fontsize=8.2,
             color=col,
             fontweight="bold",
@@ -378,9 +378,9 @@ def plot_fig5(data: dict, v4: dict) -> None:
     e_sr_drop = 100.0 * e_did["delta_sr60_hawk_minus_silent"] / e_cb["silent"]["sr60_vs_lo"]
     box_txt = (
         "6pp 反通胀 GE 净收益 (鹰派 vs 无声 DiD):\n"
-        f"• Gemini: +{gm_cb['hawkish_minus_silent_diff']['cum_output_gain_60m_pp_yrs']:.2f} pp·yr (SR60 {gm_sr_drop:+.1f}%)\n"
-        f"• DeepSeek: +{ds_cb['hawkish_minus_silent_diff']['cum_output_gain_60m_pp_yrs']:.2f} pp·yr (SR60 {ds_sr_drop:+.1f}%)\n"
-        f"• 50/50 集成: +{e_did['cum_output_gain_60m_pp_yrs']:.2f} pp·yr (SR60 {e_sr_drop:+.1f}%)"
+        f"• Gemini: +{_r2(gm_cb['hawkish_minus_silent_diff']['cum_output_gain_60m_pp_yrs']):.2f} pp·yr (SR60 {gm_sr_drop:+.1f}%)\n"
+        f"• DeepSeek: +{_r2(ds_cb['hawkish_minus_silent_diff']['cum_output_gain_60m_pp_yrs']):.2f} pp·yr (SR60 {ds_sr_drop:+.1f}%)\n"
+        f"• 50/50 集成: +{_r2(e_did['cum_output_gain_60m_pp_yrs']):.2f} pp·yr (SR60 {e_sr_drop:+.1f}%)"
     )
     ax.text(
         6.15,
