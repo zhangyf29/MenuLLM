@@ -12,11 +12,13 @@ MenuLLM — 统一 LLM API 客户端与本地 JSONL 断点缓存层
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import os
 import pathlib
 import re
 import socket
+import ssl
 import threading
 import time
 import urllib.error
@@ -134,12 +136,15 @@ class CachedGeminiClient:
         self.timeout = max(timeout, 480) if self.provider == "deepseek" else max(timeout, 180)
         self.max_retries = max_retries
 
-        if self.proxy_url:
-            self.opener = urllib.request.build_opener(
+        self._direct_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        self._proxy_opener = (
+            urllib.request.build_opener(
                 urllib.request.ProxyHandler({"http": self.proxy_url, "https": self.proxy_url})
             )
-        else:
-            self.opener = urllib.request.build_opener()
+            if self.proxy_url
+            else None
+        )
+        self.opener = self._proxy_opener or self._direct_opener
 
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
         safe_name = re.sub(r"[^a-zA-Z0-9._-]+", "_", cache_name or self.model)
@@ -291,6 +296,12 @@ class CachedGeminiClient:
             data,
         )
 
+    @staticmethod
+    def _is_pre_send_connect_error(exc: Exception) -> bool:
+        """True only when failure clearly occurred before sending HTTP bytes (DNS / TCP connect / TLS handshake)."""
+        reason = getattr(exc, "reason", exc)
+        return isinstance(reason, (ssl.SSLError, ConnectionRefusedError, socket.gaierror))
+
     def _http_json_with_retry(
         self,
         url: str,
@@ -298,23 +309,40 @@ class CachedGeminiClient:
         data: Optional[bytes] = None,
         timeout: int = 180,
         retries: int = 5,
+        allow_post_send_retry: bool = True,
     ) -> Dict[str, Any]:
         last_exc: Optional[Exception] = None
+        with self._lock:
+            active_opener = self.opener
+        retry_http_codes = (429, 500, 502, 503, 504) if allow_post_send_retry else (429, 503)
         for attempt in range(retries):
             # Build a fresh Request each attempt: urllib ProxyHandler mutates Request.type/host in-place on first open()
             http_req = urllib.request.Request(url, data=data, headers=dict(headers))
             try:
-                with self.opener.open(http_req, timeout=timeout) as resp:
-                    return json.loads(resp.read().decode("utf-8"))
+                with active_opener.open(http_req, timeout=timeout) as resp:
+                    out = json.loads(resp.read().decode("utf-8"))
+                with self._lock:
+                    if active_opener is not self.opener:
+                        self.opener = active_opener
+                return out
             except urllib.error.HTTPError as e:
                 body_snip = e.read().decode("utf-8", errors="replace")[:320]
-                if e.code in (429, 500, 502, 503, 504) and attempt + 1 < retries:
+                if e.code in retry_http_codes and attempt + 1 < retries:
                     time.sleep((2.0 ** attempt) + (1.5 if e.code == 429 else 0.5))
                     last_exc = RuntimeError(f"HTTP {e.code}: {body_snip}")
                     continue
                 raise RuntimeError(f"HTTP {e.code}: {body_snip}") from e
             except Exception as e:
                 last_exc = e
+                if (not allow_post_send_retry) and (not self._is_pre_send_connect_error(e)):
+                    raise
+                # On transport/TLS errors (e.g. local proxy SSLEOFError when TUN mode is active), alternate proxy <-> direct
+                if self._proxy_opener is not None and attempt + 1 < retries:
+                    active_opener = (
+                        self._direct_opener
+                        if active_opener is self._proxy_opener
+                        else self._proxy_opener
+                    )
                 if attempt + 1 < retries:
                     time.sleep(min(20.0, 1.5 * (2.0 ** attempt)))
                     continue
@@ -592,6 +620,7 @@ class CachedGeminiClient:
             data=json.dumps(payload).encode("utf-8"),
             timeout=max(self.timeout, 180),
             retries=5,
+            allow_post_send_retry=False,
         )
         batch_name = str(op.get("name", ""))
         if not batch_name:
@@ -807,7 +836,17 @@ class CachedGeminiClient:
             ) -> None:
                 t0 = time.perf_counter()
                 while True:
-                    op = self.poll_batch_api(b_name)
+                    try:
+                        op = self.poll_batch_api(b_name)
+                    except (urllib.error.URLError, http.client.HTTPException, json.JSONDecodeError, OSError, TimeoutError) as poll_exc:
+                        if time.perf_counter() - t0 > max_wait_s:
+                            raise TimeoutError(f"Batch job {b_name} poll failed after {max_wait_s:.0f}s: {poll_exc}") from poll_exc
+                        print(
+                            f"  [BatchAPI {tag}] transient poll error ({type(poll_exc).__name__}), retrying in {poll_interval_s:.0f}s...",
+                            flush=True,
+                        )
+                        time.sleep(poll_interval_s)
+                        continue
                     done = bool(op.get("done", False))
                     meta = op.get("metadata") or {}
                     state = str(meta.get("state") or op.get("state") or "UNKNOWN")

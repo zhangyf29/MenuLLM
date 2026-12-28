@@ -65,6 +65,7 @@ All dollar figures are in today's 2024 dollars, measured against what competitor
 In a typical month, we sell about 1,000 units at $100.00 each ($100,000 in monthly sales), at a unit cost of $75.00, leaving $25,000 in monthly operating profit.
 
 Our customers compare prices closely and switch between us and competitors when we are cheaper or pricier than the $100.00 market average. Based on what sales sees in a normal month, our monthly volume at different price points runs roughly as follows:
+- $80 (20% under competitors): about 2,440 units
 - $85 (15% under competitors): about 1,920 units
 - $90 (10% under competitors): about 1,520 units
 - $95 (5% under competitors): about 1,230 units
@@ -72,6 +73,7 @@ Our customers compare prices closely and switch between us and competitors when 
 - $105 (5% over competitors): about 820 units
 - $110 (10% over competitors): about 680 units
 - $115 (15% over competitors): about 570 units
+- $120 (20% over competitors): about 480 units
 
 Our volume also moves up and down with how busy the overall market is. If overall customer spending across the market is 2% busier than normal, we sell about 2% more units at whatever price we set; if it is 2% slower, we sell about 2% fewer.
 
@@ -87,7 +89,7 @@ In normal times, it costs us $75.00 to make and deliver each unit. Two things mo
 
 Unless you sign off on a price change, our list price stays at the same dollar figure from month to month.
 - Holding our current price costs $0.
-- Changing our price by any amount (up or down, small or large) carries a one-time rollout cost of $2,117 that month to reprint catalogs, update billing and sales quotes, notify accounts, and cover management time.
+- Changing our price by any amount (up or down, small or large) carries a one-time rollout cost of $2,133 that month to reprint catalogs, update billing and sales quotes, notify accounts, and cover management time.
 - Because competitors' prices tend to creep up with general inflation, leaving our dollar price untouched gradually puts us below the market. For example, if market prices climb 0.3% in a month and we hold at $100.00, we start the next month effectively 0.3% cheaper than competitors.
 
 # General price trends in the market
@@ -103,13 +105,13 @@ We plan to run this business for the long haul, and you review our pricing every
 
 Each month, you decide whether to hold our current dollar price or set a new dollar price for the month.
 - Holding our current price ("adjust_price": 0) keeps the exact same list price and costs $0.
-- Changing our price ("adjust_price": 1) lets you set any new dollar price you think makes sense, and incurs the one-time $2,117 rollout cost this month.
+- Changing our price ("adjust_price": 1) lets you set any new dollar price you think makes sense, and incurs the one-time $2,133 rollout cost this month.
 ```
 
 ### B.2 User Prompt Examples (Mode A Conditional Pricing and Mode B Joint Forecast-Pricing)
 
 ```text
-[Mode A: Conditional Pricing Brief — Neutral Inline Outlook, Zero Spotlight Header]
+[Mode A: Conditional Pricing Brief (SPP v4.1 Version B, Neutral Inline Outlook, Zero Spotlight Header)]
 
 Monthly pricing brief from finance and sales:
 
@@ -117,7 +119,8 @@ Here is where we stand heading into this month:
 - Our current list price is $95.12. Competitors are averaging $100.00, so we are sitting about 4.9% under the market.
 - Overall customer traffic and spending across the market look right around normal (+0.0%).
 - Our unit cost came in at $75.00 this month, right in line with our usual $75.00.
-- Holding our price at $95.12 costs $0. Changing to any new price costs the usual $2,117 to roll out this month.
+- At our current $95.12 list price, sales projects roughly 1,221 units this month, leaving about $24,567 in monthly gross operating profit before any rollout cost.
+- Holding our price at $95.12 costs $0. Changing to any new price costs the usual $2,133 to roll out this month.
 
 Inflation outlook to plan on for this decision: Assume overall market prices will rise by 10.0% over the next 12 months (about 0.83% a month).
 
@@ -135,7 +138,8 @@ Here is where we stand heading into this month:
 - Our current list price is $100.00, right in line with the $100.00 market average (+0.0%).
 - Overall customer traffic and spending across the market look right around normal (+0.0%).
 - Our unit cost came in at $75.00 this month, right in line with our usual $75.00.
-- Holding our price at $100.00 costs $0. Changing to any new price costs the usual $2,117 to roll out this month.
+- At our current $100.00 list price, sales projects roughly 1,000 units this month, leaving about $25,000 in monthly gross operating profit before any rollout cost.
+- Holding our price at $100.00 costs $0. Changing to any new price costs the usual $2,133 to roll out this month.
 
 Latest monthly market numbers (oldest to most recent):
   - 6 months ago: market prices +0.28% (annual pace +3.4%)

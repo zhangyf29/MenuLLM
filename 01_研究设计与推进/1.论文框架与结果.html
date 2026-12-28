@@ -1714,7 +1714,7 @@ th.col-target {
 
     <div class="sidebar-meta">
       <div><strong>工作论文暂定名</strong><br/><em>Menu Costs, Inflation Expectations, and AI Price-Setters</em></div>
-      <div style="margin-top:8px;">文档定位：全项目唯一核心学习与总控单页（2026-12-28 更新：赛道一为主轴，接入 DeepSeek &amp; Gemini 步骤 6A 双家族实测），纯离线原生 MathML 渲染。</div>
+      <div style="margin-top:8px;">文档定位：全项目唯一核心学习与总控单页（2026-12-28 封版更新：赛道一为主轴，完成 DeepSeek &amp; Gemini 对称 <code>mid/mid</code> 164 格与 50/50 跨家族集成实测、多子代理终审与正文双联图），纯离线原生 MathML 渲染。</div>
     </div>
   </aside>
 
@@ -4293,11 +4293,11 @@ th.col-target {
     </div>
   </details>
 
-  <!-- 7.3 Track 1 Cross-Family Empirical Comparison (SPP v4.1 Version B, Step 6A Option A) -->
+  <!-- 7.3 Track 1 Cross-Family Empirical Comparison (SPP v4.1 Version B, Symmetric mid/mid + 50/50 Ensemble) -->
   <div class="prose-col" id="ch7-act">
-    <h3>7.3 赛道一跨模型家族实证对比（SPP v4.1 版本 B · DeepSeek &amp; Gemini 步骤 6A 方案 A 实测）</h3>
+    <h3>7.3 赛道一跨模型家族对称实证对比（SPP v4.1 版本 B · <code>mid/mid</code> 164 格与 50/50 跨家族集成）</h3>
     <p>
-      本节严格聚焦论文绝对主战场——<strong>赛道一（四维一般均衡宏观定价模型，无私人信息，零赛道二调用）</strong>。在逐字完全一致的终稿提示词 <strong>SPP v4.1 版本 B</strong>（精确改价成本 $2,133、9 档 $80–$120 价量表、纯现状销量毛利行、全点固定 <code>reps=3</code>）下，我们在全量正式网格（<code>280 + 32 = 312</code> 格）的精确子集（<code>54</code> 格 3D 骨架 + <code>16</code> 格 <code>2×2 ±6%</code> 景气度 × 双类经理 + 模块三 C1/C2/央行沟通 87 次 = 507 次/模型，缓存 100% 复用于后续加密）上同步完成 <strong>DeepSeek-V4-Pro (<code>LOW</code>，非高峰 5 折实付 $2.56，507/507 合法)</strong> 与 <strong>Gemini-4-Carbon (<code>MEDIUM</code>，100% 纯官方 Batch 5 折实付 $8.58，502/507 合法、70 格全覆盖零空缺)</strong> 的对称测绘，并采用平稳遍历初始化的统一双群体 CES 一般均衡引擎求解。全部数值核对自 <code>track1_v41_step6a_ge_comparison.json</code> 与 <code>pure_theory_track1_extensions_v4.json</code>。
+      本节严格聚焦论文绝对主战场——<strong>赛道一（四维一般均衡宏观定价模型，无私人信息，零赛道二调用）</strong>。在逐字完全一致的终稿提示词 <strong>SPP v4.1 版本 B</strong>（精确改价成本 $2,133、9 档 $80–$120 价量表、纯现状销量毛利行、全点固定 <code>reps=3</code>）下，我们在对称中密度正式网格 <strong><code>mid</code>（<code>132</code> 格 3D 网格：4 档通胀 <code>0/3/6/10%</code> × 3 档生产率 × 11 档 3% 细步长缺口 + <code>32</code> 格 <code>2×2 ±6%</code> 景气度探针 = 164 格 × 双类经理 × 3 次重复 + 模块三 C1/C2/央行沟通 87 次 = 1,071 次/模型）</strong> 上完成 <strong>DeepSeek-V4-Pro (<code>LOW</code>，1,069/1,071 合法，全阶段 5 折实付 $5.57)</strong> 与 <strong>Gemini-4-Carbon (<code>MEDIUM</code>，<code>maxOutputTokens=32768</code> 零截断，1,071/1,071 全量合法，100% 纯官方 Batch 5 折实付 $19.04)</strong> 的完全对称测绘（累计 2,140 条无损记录，全口径含 M1B 复用仅 $24.96），并在同一 <code>v4.4-final</code> 平稳遍历 CES 一般均衡引擎上同步给出 <strong>50% DeepSeek + 50% Gemini 四群体等权跨家族集成（Cross-Family GE Ensemble）</strong>。全部数值经三位独立子代理（数据稳健性、数值完整性、宏观审稿）交叉验算，精确溯源至 <code>track1_v41_clean_comparison.json</code>。
     </p>
   </div>
 
@@ -4305,14 +4305,14 @@ th.col-target {
     <table>
       <thead>
         <tr>
-          <th style="min-width:195px;">赛道一核心检验维度（零动态调参）</th>
+          <th style="min-width:205px;">赛道一核心检验维度（零动态调参）</th>
           <th class="num">RE<br/><span style="font-weight:400;font-size:11px;">理性主基准</span></th>
           <th class="num">CD<br/><span style="font-weight:400;font-size:11px;">m<sub>q</sub>=0.85</span></th>
           <th class="num">DE<br/><span style="font-weight:400;font-size:11px;">θ=0.5, J=1</span></th>
           <th class="num">DE+CD<br/><span style="font-weight:400;font-size:11px;">0.5+0.85</span></th>
-          <th class="num" style="background:#eef5f2;"><strong>DeepSeek LLM</strong><br/><span style="font-weight:400;font-size:11px;">v4-pro LOW (步 6A)</span></th>
-          <th class="num" style="background:#edf2fa;"><strong>Gemini LLM</strong><br/><span style="font-weight:400;font-size:11px;">4-carbon MED (步 6A)</span></th>
-          <th class="center">第三家族<br/><span style="font-weight:400;font-size:11px;">(GPT/Claude 预留)</span></th>
+          <th class="num" style="background:#eef5f2;"><strong>DeepSeek LLM</strong><br/><span style="font-weight:400;font-size:11px;">v4-pro LOW (mid/mid)</span></th>
+          <th class="num" style="background:#edf2fa;"><strong>Gemini LLM</strong><br/><span style="font-weight:400;font-size:11px;">4-carbon MED (mid/mid)</span></th>
+          <th class="num" style="background:#f3eef9;"><strong>50/50 跨家族集成</strong><br/><span style="font-weight:400;font-size:11px;">4 群体等权 CES</span></th>
         </tr>
       </thead>
       <tbody>
@@ -4323,135 +4323,155 @@ th.col-target {
           <td class="num">8.68%</td>
           <td class="num">8.67%</td>
           <td class="num">8.67%</td>
-          <td class="num" style="background:#f6fbf9;"><strong>8.67%</strong><br/><span style="font-size:11px;color:#5e687a;">λ=0.293 (4.0%/19.9%)</span></td>
-          <td class="num" style="background:#f4f7fc;"><strong>8.69%</strong><br/><span style="font-size:11px;color:#5e687a;">λ=0.184 (6.2%/19.8%)</span></td>
-          <td class="tbd-cell">— 待录 —</td>
+          <td class="num" style="background:#f6fbf9;"><strong>8.70%</strong><br/><span style="font-size:11px;color:#5e687a;">λ=0.393 (3.9%/16.2%)</span></td>
+          <td class="num" style="background:#f4f7fc;"><strong>8.70%</strong><br/><span style="font-size:11px;color:#5e687a;">λ=0.284 (5.2%/17.6%)</span></td>
+          <td class="num" style="background:#f8f5fc;"><strong>8.72%</strong><br/><span style="font-size:11px;color:#5e687a;">零重校漂移 +0.015pp</span></td>
         </tr>
         <tr>
-          <td><strong>平均绝对调幅 |Δp| / 涨价占比</strong><br/><span style="font-size:11.5px;color:#5e687a;">实证 ~8.5% / 65%–70%</span></td>
+          <td><strong>平均绝对调幅 |Δp| / 涨价占比</strong><br/><span style="font-size:11.5px;color:#5e687a;">美国实证 ~8.5% / 65%–70%</span></td>
           <td class="num">8.78% / 67.6%</td>
           <td class="num">8.74% / 67.9%</td>
           <td class="num">8.78% / 67.6%</td>
           <td class="num">8.74% / 67.9%</td>
-          <td class="num" style="background:#f6fbf9;"><strong>7.91%</strong> / 68.0%</td>
-          <td class="num" style="background:#f4f7fc;"><strong>8.15%</strong> / 64.5%</td>
-          <td class="tbd-cell">— 待录 —</td>
+          <td class="num" style="background:#f6fbf9;"><strong>8.60%</strong> / 64.9%</td>
+          <td class="num" style="background:#f4f7fc;"><strong>8.43%</strong> / 66.2%</td>
+          <td class="num" style="background:#f8f5fc;"><strong>8.48%</strong> / 65.8%</td>
         </tr>
         <tr>
-          <td><strong>微观调价峰度（Kurtosis）</strong><br/><span style="font-size:11.5px;color:#5e687a;">Cavallo et al. (2024) 实证 2.3</span></td>
-          <td class="num">1.31</td>
-          <td class="num">1.31</td>
-          <td class="num">1.31</td>
-          <td class="num">1.31</td>
-          <td class="num" style="background:#f6fbf9;"><strong style="color:#1c6b5e;">2.40 ✓</strong></td>
-          <td class="num" style="background:#f4f7fc;"><strong style="color:#1c6b5e;">1.63 ✓</strong></td>
-          <td class="tbd-cell">— 待录 —</td>
+          <td><strong>微观调价峰度（Kurtosis）</strong><br/><span style="font-size:11.5px;color:#5e687a;">Cavallo et al. (2024) 实证 2.30；括号为匹配 2 部门 RE 与混合贡献</span></td>
+          <td class="num">1.198<br/><span style="font-size:11px;color:#5e687a;">(同引擎 1.151)</span></td>
+          <td class="num">1.200</td>
+          <td class="num">1.197</td>
+          <td class="num">1.201</td>
+          <td class="num" style="background:#f6fbf9;"><strong style="color:#1c6b5e;">2.078 ✓</strong><br/><span style="font-size:11px;color:#1c6b5e;">2SecRE 1.376 · 75.7% 行为</span></td>
+          <td class="num" style="background:#f4f7fc;"><strong>1.360</strong><br/><span style="font-size:11px;color:#965d14;">2SecRE 1.305 · 73.7% 混合</span></td>
+          <td class="num" style="background:#f8f5fc;"><strong style="color:#644196;">1.799 ✓</strong><br/><span style="font-size:11px;color:#644196;">跨厂商平滑效应</span></td>
+        </tr>
+        <tr>
+          <td><strong>实体景气度斜率 <code>reset_beta_c</code>（普 / 前）</strong><br/><span style="font-size:11.5px;color:#5e687a;">理论弹性 1−s<sub>m</sub>=0.30（主引擎用 0.30，稳健性另测实测值）</span></td>
+          <td class="num">0.300</td>
+          <td class="num">0.300</td>
+          <td class="num">0.300</td>
+          <td class="num">0.300</td>
+          <td class="num" style="background:#f6fbf9;">0.168 / 0.224<br/><span style="font-size:11px;color:#5e687a;">(raw 0.232 / 0.151)</span></td>
+          <td class="num" style="background:#f4f7fc;"><strong style="color:#1c6b5e;">0.261 / 0.247</strong><br/><span style="font-size:11px;color:#5e687a;">(raw 0.208 / 0.422)</span></td>
+          <td class="num" style="background:#f8f5fc;">0.215 / 0.236<br/><span style="font-size:11px;color:#5e687a;">(主引擎固定 0.30)</span></td>
         </tr>
 
-        <tr class="group-row"><td colspan="8">二、宏观货币政策非中性、扩缩不对称与大小冲击非线性（样本外）</td></tr>
+        <tr class="group-row"><td colspan="8">二、三层预期分解货币非中性（L1 冻结 → L2 RE-Kalman → L3 自身 C1 阈值）与大小冲击非线性</td></tr>
         <tr>
-          <td><strong>+0.6% 货币冲击 36 月 CIR（半衰期）</strong><br/><span style="font-size:11.5px;color:#5e687a;">附稳态产出方差 V(C)×10<sup>4</sup></span></td>
-          <td class="num">1.454 (2.51m)<br/><span style="font-size:11px;color:#5e687a;">V(C)=0.583</span></td>
-          <td class="num">2.083 (2.76m)<br/><span style="font-size:11px;color:#5e687a;">V(C)=0.725</span></td>
-          <td class="num">1.425 (2.50m)<br/><span style="font-size:11px;color:#5e687a;">V(C)=0.561</span></td>
-          <td class="num">2.059 (2.76m)<br/><span style="font-size:11px;color:#5e687a;">V(C)=0.704</span></td>
-          <td class="num" style="background:#f6fbf9;"><strong style="color:#1c6b5e;">4.124 (5.03m)</strong><br/><span style="font-size:11px;color:#1c6b5e;">2.84× RE · V(C)=3.83</span></td>
-          <td class="num" style="background:#f4f7fc;"><strong style="color:#1c6b5e;">7.032 (6.52m)</strong><br/><span style="font-size:11px;color:#1c6b5e;">4.84× RE · V(C)=6.59</span></td>
-          <td class="tbd-cell">— 待录 —</td>
+          <td><strong>L1 冻结预期 +0.6% CIR36（纯静态 Ss 刚性）</strong><br/><span style="font-size:11.5px;color:#5e687a;">剥离预期反馈，括号为匹配 2 部门 RE (b=0.30 / 0.45)</span></td>
+          <td class="num">1.454<br/><span style="font-size:11px;color:#5e687a;">(HL 2.51m)</span></td>
+          <td class="num">2.083<br/><span style="font-size:11px;color:#5e687a;">(HL 2.76m)</span></td>
+          <td class="num">1.425<br/><span style="font-size:11px;color:#5e687a;">(HL 2.50m)</span></td>
+          <td class="num">2.059<br/><span style="font-size:11px;color:#5e687a;">(HL 2.76m)</span></td>
+          <td class="num" style="background:#f6fbf9;"><strong>+4.094</strong> (4.46m)<br/><span style="font-size:11px;color:#5e687a;">2SecRE 4.12 / 2.57</span></td>
+          <td class="num" style="background:#f4f7fc;"><strong style="color:#1c6b5e;">+7.848</strong> (6.38m)<br/><span style="font-size:11px;color:#1c6b5e;">2SecRE 3.51 / 2.21</span></td>
+          <td class="num" style="background:#f8f5fc;"><strong style="color:#644196;">+5.992</strong> (5.29m)<br/><span style="font-size:11px;color:#644196;">静态黏性显著高于 RE</span></td>
         </tr>
         <tr>
-          <td><strong>货币紧缩 vs 扩张不对称（±1% CIR36 比）</strong><br/><span style="font-size:11.5px;color:#5e687a;">负向紧缩 ÷ 正向扩张（检验推绳子刚性）</span></td>
-          <td class="num">1.15×<br/><span style="font-size:11px;color:#5e687a;">(1.56 / 1.36)</span></td>
-          <td class="num">1.16×<br/><span style="font-size:11px;color:#5e687a;">(2.31 / 2.00)</span></td>
-          <td class="num">1.16×<br/><span style="font-size:11px;color:#5e687a;">(1.55 / 1.33)</span></td>
-          <td class="num">1.17×<br/><span style="font-size:11px;color:#5e687a;">(2.30 / 1.97)</span></td>
-          <td class="num" style="background:#f6fbf9;">1.13×<br/><span style="font-size:11px;color:#5e687a;">(4.64 / 4.11)</span></td>
-          <td class="num" style="background:#f4f7fc;"><strong>1.21×</strong><br/><span style="font-size:11px;color:#5e687a;">(8.26 / 6.83)</span></td>
-          <td class="tbd-cell">— 待录 —</td>
+          <td><strong>L2 嫁接 RE-Kalman +0.6% CIR36（预期过冲）</strong><br/><span style="font-size:11.5px;color:#5e687a;">附 L2 稳态产出方差 V(C)×10<sup>4</sup></span></td>
+          <td class="num">1.454<br/><span style="font-size:11px;color:#5e687a;">V(C)=0.583</span></td>
+          <td class="num">2.083<br/><span style="font-size:11px;color:#5e687a;">V(C)=0.725</span></td>
+          <td class="num">1.425<br/><span style="font-size:11px;color:#5e687a;">V(C)=0.561</span></td>
+          <td class="num">2.059<br/><span style="font-size:11px;color:#5e687a;">V(C)=0.704</span></td>
+          <td class="num" style="background:#f6fbf9;"><span style="color:#9b3428;"><strong>−3.315</strong> (2.29m)</span><br/><span style="font-size:11px;color:#5e687a;">V(C)=2.150 · 预期过冲</span></td>
+          <td class="num" style="background:#f4f7fc;"><strong>+0.693</strong> (3.31m)<br/><span style="font-size:11px;color:#5e687a;">V(C)=1.430 · 强压低</span></td>
+          <td class="num" style="background:#f8f5fc;"><strong>−1.314</strong> (2.74m)<br/><span style="font-size:11px;color:#5e687a;">V(C)=1.094</span></td>
         </tr>
         <tr>
-          <td><strong>小/大冲击非线性（+0.5% → +5% 首月物价传导）</strong><br/><span style="font-size:11.5px;color:#5e687a;">大冲击下价格传导率显著上升</span></td>
+          <td><strong>L3 自身 C1 阈值预期 +0.6% CIR36（主耦合机制）</strong><br/><span style="font-size:11.5px;color:#5e687a;">小冲击过滤恢复正非中性；括号为 +5% 大冲击去锚 CIR36</span></td>
+          <td class="num">1.454<br/><span style="font-size:11px;color:#5e687a;">(无切换)</span></td>
+          <td class="num">2.083<br/><span style="font-size:11px;color:#5e687a;">(无切换)</span></td>
+          <td class="num">1.425<br/><span style="font-size:11px;color:#5e687a;">(线性递减)</span></td>
+          <td class="num">2.059<br/><span style="font-size:11px;color:#5e687a;">(线性递减)</span></td>
+          <td class="num" style="background:#f6fbf9;"><strong style="color:#1c6b5e;">+3.391</strong> (4.15m)<br/><span style="font-size:11px;color:#5e687a;">+5% 降至 +0.363 · 0%撞顶</span></td>
+          <td class="num" style="background:#f4f7fc;"><strong>+1.427</strong> (3.52m)<br/><span style="font-size:11px;color:#5e687a;">+5% 跌至 −11.158 · 0%撞顶</span></td>
+          <td class="num" style="background:#f8f5fc;"><strong style="color:#644196;">+2.301 ✓</strong> (3.81m)<br/><span style="font-size:11px;color:#644196;">+5% 跌至 −5.005</span></td>
+        </tr>
+        <tr>
+          <td><strong>小/大冲击非线性（+0.5% → +5% 首月物价传导）</strong><br/><span style="font-size:11.5px;color:#5e687a;">大冲击下首月价格传导率跳升（L2 / L1 冻结）</span></td>
           <td class="num">23.9% → 31.6%</td>
           <td class="num">22.1% → 29.0%</td>
           <td class="num">25.1% → 33.4%</td>
           <td class="num">23.1% → 30.7%</td>
-          <td class="num" style="background:#f6fbf9;"><strong>13.8% → 17.8%</strong></td>
-          <td class="num" style="background:#f4f7fc;"><strong>13.4% → 18.5%</strong></td>
-          <td class="tbd-cell">— 待录 —</td>
+          <td class="num" style="background:#f6fbf9;"><strong>25.6% → 37.5%</strong><br/><span style="font-size:11px;color:#5e687a;">(L1 15.6→20.6%)</span></td>
+          <td class="num" style="background:#f4f7fc;"><strong>20.7% → 33.8%</strong><br/><span style="font-size:11px;color:#5e687a;">(L1 13.9→17.2%)</span></td>
+          <td class="num" style="background:#f8f5fc;"><strong>23.1% → 35.7%</strong><br/><span style="font-size:11px;color:#5e687a;">(L1 14.8→18.8%)</span></td>
         </tr>
 
-        <tr class="group-row"><td colspan="8">三、高通胀非线性、预期传导与共同成本涨快跌慢（样本外）</td></tr>
+        <tr class="group-row"><td colspan="8">三、高通胀非线性、超单位 Werning 预期传导与共同成本不对称（样本外）</td></tr>
         <tr>
-          <td><strong>高通胀 10%/年 月调价频率跃升倍数</strong><br/><span style="font-size:11.5px;color:#5e687a;">2022 实证 2.26×（1.9 → 4.3 次/年）</span></td>
+          <td><strong>高通胀 10%/年 月调价频率跃升倍数</strong><br/><span style="font-size:11.5px;color:#5e687a;">2022 实证 2.26×；括号为固定 f<sub>12</sub> 纯几何对照</span></td>
           <td class="num">1.34×<br/><span style="font-size:11px;color:#5e687a;">(8.08→10.81%)</span></td>
           <td class="num">1.34×<br/><span style="font-size:11px;color:#5e687a;">(8.10→10.88%)</span></td>
           <td class="num">1.34×<br/><span style="font-size:11px;color:#5e687a;">(8.07→10.81%)</span></td>
           <td class="num">1.34×<br/><span style="font-size:11px;color:#5e687a;">(8.09→10.87%)</span></td>
-          <td class="num" style="background:#f6fbf9;"><strong style="color:#1c6b5e;">2.36× ✓</strong><br/><span style="font-size:11px;color:#1c6b5e;">(7.06→16.68%)</span></td>
-          <td class="num" style="background:#f4f7fc;"><strong style="color:#1c6b5e;">1.77× ✓</strong><br/><span style="font-size:11px;color:#1c6b5e;">(6.24→11.07%)</span></td>
-          <td class="tbd-cell">— 待录 —</td>
+          <td class="num" style="background:#f6fbf9;"><strong style="color:#1c6b5e;">1.90× ✓</strong><br/><span style="font-size:11px;color:#1c6b5e;">(固定 f<sub>12</sub> 2.09×)</span></td>
+          <td class="num" style="background:#f4f7fc;"><strong style="color:#1c6b5e;">1.57× ✓</strong><br/><span style="font-size:11px;color:#1c6b5e;">(固定 f<sub>12</sub> 1.58×)</span></td>
+          <td class="num" style="background:#f8f5fc;"><strong style="color:#644196;">1.74× ✓</strong><br/><span style="font-size:11px;color:#644196;">(固定 f<sub>12</sub> 1.85×)</span></td>
         </tr>
         <tr>
           <td><strong>高通胀 10% 菲利普斯曲线首月变陡（+1%）</strong><br/><span style="font-size:11.5px;color:#5e687a;">高通胀 vs 低通胀首月物价传导率比</span></td>
-          <td class="num">1.16×<br/><span style="font-size:11px;color:#5e687a;">(24.2→28.0%)</span></td>
-          <td class="num">1.21×<br/><span style="font-size:11px;color:#5e687a;">(22.4→27.1%)</span></td>
-          <td class="num">1.14×<br/><span style="font-size:11px;color:#5e687a;">(25.5→28.9%)</span></td>
-          <td class="num">1.20×<br/><span style="font-size:11px;color:#5e687a;">(23.4→28.0%)</span></td>
-          <td class="num" style="background:#f6fbf9;">1.05×<br/><span style="font-size:11px;color:#5e687a;">(14.2→14.9%)</span></td>
-          <td class="num" style="background:#f4f7fc;"><strong style="color:#1c6b5e;">1.54× ✓</strong><br/><span style="font-size:11px;color:#1c6b5e;">(13.6→21.0%)</span></td>
-          <td class="tbd-cell">— 待录 —</td>
+          <td class="num">1.16×</td>
+          <td class="num">1.21×</td>
+          <td class="num">1.14×</td>
+          <td class="num">1.20×</td>
+          <td class="num" style="background:#f6fbf9;"><strong style="color:#1c6b5e;">1.29× ✓</strong><br/><span style="font-size:11px;color:#1c6b5e;">(26.4→34.0% · 固定 1.35×)</span></td>
+          <td class="num" style="background:#f4f7fc;"><strong style="color:#1c6b5e;">1.47× ✓</strong><br/><span style="font-size:11px;color:#1c6b5e;">(21.8→32.1% · 固定 1.57×)</span></td>
+          <td class="num" style="background:#f8f5fc;"><strong style="color:#644196;">1.37× ✓</strong><br/><span style="font-size:11px;color:#644196;">(固定 f<sub>12</sub> 1.45×)</span></td>
         </tr>
         <tr>
-          <td><strong>Werning 预期向当期通胀传递（固定 S）</strong><br/><span style="font-size:11.5px;color:#5e687a;">外生 Δf<sub>12</sub>=+1pp 引致的当期年化通胀变动</span></td>
-          <td class="num">0.645</td>
-          <td class="num">0.801</td>
-          <td class="num">0.645</td>
-          <td class="num">0.801</td>
-          <td class="num" style="background:#f6fbf9;"><span style="color:#9b3428;">1.547 △</span><br/><span style="font-size:11px;color:#9b3428;">(缺 6% 档斜率偏陡)</span></td>
-          <td class="num" style="background:#f4f7fc;"><strong style="color:#1c6b5e;">0.689 ✓</strong></td>
-          <td class="tbd-cell">— 待录 —</td>
+          <td><strong>Werning 预期向当期通胀传导（S<sub>m0</sub> / 12m / C<sub>m0</sub>）</strong><br/><span style="font-size:11.5px;color:#5e687a;">补齐 6% 档后两大家族一致呈现超单位预期传导</span></td>
+          <td class="num">0.645 / — / 0.793</td>
+          <td class="num">0.801 / — / 0.969</td>
+          <td class="num">0.645 / — / 0.793</td>
+          <td class="num">0.801 / — / 0.970</td>
+          <td class="num" style="background:#f6fbf9;"><strong style="color:#1c6b5e;">2.316 / 0.882 / 2.806</strong></td>
+          <td class="num" style="background:#f4f7fc;"><strong style="color:#1c6b5e;">1.717 / 0.798 / 2.034</strong></td>
+          <td class="num" style="background:#f8f5fc;"><strong style="color:#644196;">2.019 / 0.839 / 2.416</strong></td>
         </tr>
         <tr>
-          <td><strong>共同成本「涨快跌慢」±5% / ±10% 非对称</strong><br/><span style="font-size:11.5px;color:#5e687a;">精确 (1−s<sub>m</sub>)=0.30 首月传导比（实证 2–3×）</span></td>
-          <td class="num">1.14× / 1.34×</td>
-          <td class="num">1.16× / 1.40×</td>
-          <td class="num">1.14× / 1.35×</td>
-          <td class="num">1.16× / 1.40×</td>
-          <td class="num" style="background:#f6fbf9;"><strong style="color:#1c6b5e;">1.40× / 1.83× ✓</strong></td>
-          <td class="num" style="background:#f4f7fc;"><strong style="color:#1c6b5e;">1.53× / 2.52× ✓</strong><br/><span style="font-size:11px;color:#1c6b5e;">(38.1% vs 15.1%)</span></td>
-          <td class="tbd-cell">— 待录 —</td>
+          <td><strong>共同成本「涨快跌慢」±5% / ±10% 非对称</strong><br/><span style="font-size:11.5px;color:#5e687a;">同口径非 MIT 首月比（括号为精确 MIT；h239 长期均收敛至 99.8%–100.1%）</span></td>
+          <td class="num">1.13× / 1.27×<br/><span style="font-size:11px;color:#5e687a;">(MIT 1.14 / 1.34×)</span></td>
+          <td class="num">1.15× / 1.28×<br/><span style="font-size:11px;color:#5e687a;">(MIT 1.16 / 1.40×)</span></td>
+          <td class="num">1.13× / 1.26×<br/><span style="font-size:11px;color:#5e687a;">(MIT 1.14 / 1.34×)</span></td>
+          <td class="num">1.15× / 1.28×<br/><span style="font-size:11px;color:#5e687a;">(MIT 1.16 / 1.40×)</span></td>
+          <td class="num" style="background:#f6fbf9;"><strong style="color:#1c6b5e;">1.46× / 2.04× ✓</strong><br/><span style="font-size:11px;color:#5e687a;">(32.6% vs 16.0%)</span></td>
+          <td class="num" style="background:#f4f7fc;"><strong>1.20× / 1.37×</strong><br/><span style="font-size:11px;color:#965d14;">(26.4% vs 19.4% · 温和)</span></td>
+          <td class="num" style="background:#f8f5fc;"><strong style="color:#644196;">1.33× / 1.69× ✓</strong><br/><span style="font-size:11px;color:#644196;">(29.4% vs 17.5%)</span></td>
         </tr>
 
-        <tr class="group-row"><td colspan="8">四、注意力切换、硬预告与央行自然语言口头沟通（大模型独有阵地）</td></tr>
+        <tr class="group-row"><td colspan="8">四、阈值注意力切换、成本硬预告与央行自然语言沟通（大模型独有阵地）</td></tr>
         <tr>
-          <td><strong>C1 注意力非线性切换（1 月 → 连涨 3 月）</strong><br/><span style="font-size:11.5px;color:#5e687a;">预期修正相对 RE 倍数（小噪声克制 → 大连冲跃升）</span></td>
+          <td><strong>C1 注意力非线性切换（1 月 → 连涨 3 月）</strong><br/><span style="font-size:11.5px;color:#5e687a;">预期修正相对 RE 倍数（小噪声过滤 → 连续趋势跃升）</span></td>
           <td class="num">1.00 → 1.00</td>
           <td class="num">0.72 → 0.72</td>
           <td class="num" style="color:#9b3428;">1.50 → 1.16</td>
           <td class="num" style="color:#9b3428;">1.08 → 0.84</td>
-          <td class="num" style="background:#f6fbf9;"><strong style="color:#1c6b5e;">0.09 → 1.89 ✓</strong><br/><span style="font-size:11px;color:#5e687a;">(连跌 0.12)</span></td>
-          <td class="num" style="background:#f4f7fc;"><strong style="color:#1c6b5e;">0.90 → 4.29 ✓</strong><br/><span style="font-size:11px;color:#5e687a;">(连跌 1.56)</span></td>
-          <td class="tbd-cell">— 待录 —</td>
+          <td class="num" style="background:#f6fbf9;"><strong style="color:#1c6b5e;">0.09 → 1.89 ✓</strong><br/><span style="font-size:11px;color:#5e687a;">(20.2× · 连跌 0.12)</span></td>
+          <td class="num" style="background:#f4f7fc;"><strong style="color:#1c6b5e;">0.90 → 4.29 ✓</strong><br/><span style="font-size:11px;color:#5e687a;">(4.8× · 连跌 1.56)</span></td>
+          <td class="num" style="background:#f8f5fc;"><strong style="color:#644196;">0.49 → 3.09 ✓</strong><br/><span style="font-size:11px;color:#644196;">(6.2× · 连跌 0.84)</span></td>
         </tr>
         <tr>
-          <td><strong>C2 提前 3 月宣布 +10% 成本内部抢跑</strong><br/><span style="font-size:11.5px;color:#5e687a;">不动带内 3 缺口提前 3/2/1 月累计前置涨价</span></td>
-          <td class="num">+1.546 pp</td>
-          <td class="num">+1.266 pp</td>
-          <td class="num">+1.551 pp</td>
-          <td class="num">+1.268 pp</td>
+          <td><strong>C2 提前 3 月宣布 +10% 成本内部抢跑</strong><br/><span style="font-size:11.5px;color:#5e687a;">不动带内 3 缺口提前 3/2/1 月累计前置涨价（纯理论截面 +1.27–1.55pp）</span></td>
+          <td class="num">0.0% 内部<br/><span style="font-size:11px;color:#5e687a;">(截面 +1.55pp)</span></td>
+          <td class="num">0.0% 内部<br/><span style="font-size:11px;color:#5e687a;">(截面 +1.27pp)</span></td>
+          <td class="num">0.0% 内部<br/><span style="font-size:11px;color:#5e687a;">(截面 +1.55pp)</span></td>
+          <td class="num">0.0% 内部<br/><span style="font-size:11px;color:#5e687a;">(截面 +1.27pp)</span></td>
           <td class="num" style="background:#f6fbf9;"><strong style="color:#1c6b5e;">+0.875 pp ✓</strong><br/><span style="font-size:11px;color:#5e687a;">(仅 L1 轻度启动)</span></td>
-          <td class="num" style="background:#f4f7fc;"><strong style="color:#1c6b5e;">0.000 pp ✓</strong><br/><span style="font-size:11px;color:#5e687a;">(彻底消除抢跑)</span></td>
-          <td class="tbd-cell">— 待录 —</td>
+          <td class="num" style="background:#f4f7fc;"><strong style="color:#1c6b5e;">0.000 pp ✓</strong><br/><span style="font-size:11px;color:#5e687a;">(内部彻底零抢跑)</span></td>
+          <td class="num" style="background:#f8f5fc;"><strong style="color:#644196;">+0.438 pp ✓</strong><br/><span style="font-size:11px;color:#644196;">远低于 RE +1.55pp</span></td>
         </tr>
         <tr>
-          <td><strong>央行口头沟通 m0 预期瞬时降幅与 SR60</strong><br/><span style="font-size:11.5px;color:#5e687a;">鹰派明确承诺 vs 无声紧缩（附模糊表态对比）</span></td>
+          <td><strong>央行自然语言沟通 m0 降幅与 60 月 DiD 收益</strong><br/><span style="font-size:11.5px;color:#5e687a;">鹰派明确承诺 vs 无声紧缩（6pp 反通胀；模糊表态几乎重合无声）</span></td>
           <td class="num" style="color:#8a94a6;">数学无解</td>
           <td class="num" style="color:#8a94a6;">数学无解</td>
           <td class="num" style="color:#8a94a6;">数学无解</td>
           <td class="num" style="color:#8a94a6;">数学无解</td>
-          <td class="num" style="background:#f6fbf9;"><strong style="color:#1c6b5e;">-1.33 pp</strong><br/><span style="font-size:11px;color:#1c6b5e;">SR60 -53% (模糊 +0.10)</span></td>
-          <td class="num" style="background:#f4f7fc;"><strong style="color:#1c6b5e;">-3.33 pp</strong><br/><span style="font-size:11px;color:#1c6b5e;">SR60 -26% (模糊 -0.03)</span></td>
-          <td class="tbd-cell">— 待录 —</td>
+          <td class="num" style="background:#f6fbf9;"><strong style="color:#1c6b5e;">−1.33 pp · +0.48 pp·yr</strong><br/><span style="font-size:11px;color:#1c6b5e;">SR60 −38.2% (模糊 +0.10)</span></td>
+          <td class="num" style="background:#f4f7fc;"><strong style="color:#1c6b5e;">−3.33 pp · +0.99 pp·yr</strong><br/><span style="font-size:11px;color:#1c6b5e;">SR60 −22.8% (模糊 −0.03)</span></td>
+          <td class="num" style="background:#f8f5fc;"><strong style="color:#644196;">−2.33 pp · +0.68 pp·yr</strong><br/><span style="font-size:11px;color:#644196;">SR60 −25.8% (模糊 +0.03)</span></td>
         </tr>
       </tbody>
     </table>
@@ -4459,35 +4479,39 @@ th.col-target {
 
   <div class="grid-2">
     <div class="callout callout-teal" style="margin:0;">
-      <div class="callout-title">步骤 6A 双家族实测确立的四大跨模型共识</div>
+      <div class="callout-title">对称 <code>mid/mid</code> 确立的四大跨模型结构共性（机制层）</div>
       <div>
-        <strong>① 五面纯理论硬墙双双突破：</strong>仅凭唯一静态频率权重 λ，DeepSeek 与 Gemini 同步在微观峰度（2.40 / 1.63 vs 1.31）、货币非中性 36 月乘数（4.12 / 7.03 vs RE 1.45）、±10% 共同成本涨快跌慢（1.83× / 2.52× vs 1.40×）、高通胀频率跃升（2.36× / 1.77× vs 1.34×）与 C1 状态依赖注意力切换上全面胜出四套纯理论基准。<br/>
-        <strong>② C2 过度抢跑边界彻底化解：</strong>在版本 B 统一口径下，Gemini 内部抢跑归零（0.00 pp），DeepSeek 亦收敛至 +0.88 pp（均低于 RE 的 +1.55 pp），证伪了前期单模型过度抢跑担忧。<br/>
-        <strong>③ 央行自然语言沟通规律高度一致：</strong>在相同 9.4% 高通胀历史下，明确鹰派承诺在宣布当月即把两家通胀预期压低 -1.33 pp 与 -3.33 pp，并将 6pp 反通胀牺牲率 SR60 分别降低 53% 与 26%；而模糊渐进表态在两家模型上均几乎与无声紧缩无异。<br/>
-        <strong>④ 零做题家泄题与清晰景气度响应：</strong>合计 1,009 条有效记录中 Gemini 0 次、DeepSeek 仅 1 次提及 Bellman；升级后的 ±6% 景气度探针在 Gemini 前瞻型上直接测出 <code>raw_beta_c = 0.458</code>（繁荣减衰退均调幅 +4.13%）。
+        <strong>① 高预期敏感度 × 阈值注意力切换驱动状态依赖非中性：</strong>补齐 6% 通胀档与 3% 细缺口后，DeepSeek 与 Gemini 一致呈现出超单位 Werning 预期传导（<code>2.32</code> 与 <code>1.72</code>，50/50 集成 <code>2.02</code>，远超纯理论 <code>0.65–0.80</code>）叠加 C1 阈值注意力切换（<code>0.09→1.89</code> 与 <code>0.90→4.29</code>，反转 DE 随连涨递减缺陷）。三层预期分解清晰揭示：常规小冲击在自身 C1 注意力惰性过滤下保持正非中性（L3 <code>+3.39</code> / <code>+1.43</code> / 集成 <code>+2.30</code>），一旦嫁接线性 RE-Kalman（L2）或遭遇 <code>+5%</code> 大冲击（L3 降至 <code>+0.36</code> / <code>−11.16</code> / 集成 <code>−5.01</code>），超单位预期传导即刻触发去锚与非中性坍缩。<br/>
+        <strong>② 高通胀非线性双指标齐破纯理论硬顶：</strong>10% 持久高通胀下，两大家族与 50/50 集成的调价频率跃升倍数（<code>1.90×</code> / <code>1.57×</code> / <code>1.74×</code>）与菲利普斯曲线首月变陡倍数（<code>1.29×</code> / <code>1.47×</code> / <code>1.37×</code>）全部稳定超越四套纯理论上限（<code>1.34×</code> / <code>1.14×–1.21×</code>），且两家均在零动态调参下自然命中美国 <code>~8.5%</code> 平均调幅（<code>8.60%</code> / <code>8.43%</code>）。<br/>
+        <strong>③ C2 过度抢跑边界彻底化解：</strong>统一至版本 B 后，不动带内提前 3 月累计前置涨价在 DeepSeek 降至 <code>+0.88 pp</code>、在 Gemini 彻底归零（<code>0.00 pp</code>），集成仅 <code>+0.44 pp</code>，均显著低于 RE（<code>+1.55 pp</code>）。<br/>
+        <strong>④ 央行自然语言沟通提供显著反通胀红利：</strong>同等 9.36% 高通胀历史下，明确鹰派承诺在宣布当月即压低预期 <code>−1.33 pp</code> / <code>−3.33 pp</code>（集成 <code>−2.33 pp</code>），在 6pp 反通胀中净增 60 月累计产出 <code>+0.48</code> / <code>+0.99</code> / <code>+0.68 pp·yr</code>（<code>SR60</code> 分别降 <code>38.2%</code> 与 <code>22.8%</code>），而模糊渐进表态几乎与无声紧缩无异。
       </div>
     </div>
 
     <div class="callout callout-amber" style="margin:0;">
-      <div class="callout-title">小样本骨架（70 / 312 格）的两处诚实边界与全量加密意义</div>
+      <div class="callout-title">诚实披露：真实跨家族分化与零 API 稳健性边界（形态层）</div>
       <div>
-        <strong>① 粗步长插值导致的局部斜率边界：</strong>步骤 6A 仅抽样 3 档通胀（0%/3%/10%，跳过 6%）与 6 档 6% 步长缺口，致使 DeepSeek 前瞻型在 3%→10% 上插值斜率偏陡（Werning 传递 1.547，而 Gemini 为稳健的 0.689），DeepSeek 在 4 档粗景气度下 <code>raw_beta_c</code> 偏小（0.052/0.021，托底物理值 0.30）；Gemini 则在极端 -5% 紧缩时受 6 档粗上界插值影响首月降价偏快。<br/>
-        <strong>② 100% 缓存复用零返工路径：</strong>上述 70 格全部是正式 164 格（中密度 `mid`）与 312 格的精确子集，后续只需按预算补齐 6% 通胀档、3% 细缺口与全量 32 格景气度（Gemini `MEDIUM` 须用 <code>maxOutputTokens=32768</code> 防止边界思考截断且零缓存失效），即可在零重复消耗下平滑升级至对称跨家族主表。
+        <strong>① 微观峰度与成本不对称存在真实模型族分化：</strong>DeepSeek 呈现更强类内行为平滑（峰度 <code>2.078</code>，仅 <code>24.3%</code> 来自两群体混合、<code>75.7%</code> 来自类内平滑；<code>±10%</code> 成本非对称 <code>2.04×</code>），而 Gemini 更接近锐利前瞻型 Ss 企业（峰度 <code>1.360</code>，其中 <code>73.7%</code> 来自匹配 2 部门结构混合 <code>1.305</code>；<code>±10%</code> 成本非对称回落至温和的 <code>1.37×</code>，与纯理论 CES 曲率接近）。两家等权 50/50 集成（峰度 <code>1.799</code>、成本非对称 <code>1.69×</code>）客观居中并大幅降低稳态产出波动（<code>V(C)=1.094</code>），呼应 Nagel (2026) 关于避免单模型偏差的方法论主张。<br/>
+        <strong>② 匹配 2 部门 RE 参照线与长尾回声说明：</strong>L3 小冲击 <code>CIR36</code>（DS <code>3.39</code>、GM <code>1.43</code>、集成 <code>2.30</code>）超越 1 部门 RE/CD，但仍低于同引擎 <code>b=0.30</code> 匹配 2 部门 RE（<code>4.12</code> / <code>3.51</code>），故论文核心贡献落脚在“状态依赖去锚 × 高通胀变陡 × 自然语言沟通”而非线性小冲击放大。DeepSeek <code>−10%</code> 成本传导在 <code>h71</code> 为 <code>94.97%</code> 系宽不作为区阻尼回声所致，追踪至 <code>h239</code> 全部序列均精确收敛至 <code>99.79%–100.05%</code>。<br/>
+        <strong>③ 零 API 稳健性审计全过：</strong>将 <code>beta_c</code> 由理论 <code>0.30</code> 改设为各模型实测 <code>reset_slope</code>（DS <code>0.168/0.224</code>、GM <code>0.261/0.247</code>）后，全部跨家族排序 100% 保持（<code>L3 CIR36</code> 升至 <code>5.33</code> / <code>1.81</code>，CB DiD 升至 <code>+0.69</code> / <code>+1.17 pp·yr</code>）；Gemini 留一重采样（LOO）细胞一致率达 <code>92.1%</code>（常规）与 <code>95.7%</code>（前瞻），<code>reset_beta_c</code> 极差不超过 <code>0.012</code>。DeepSeek 前瞻组 <code>490/492</code> 缺失 2 条 rep 经极端插补证实对全部 PAV 阈值零影响。
       </div>
     </div>
   </div>
 
-  <div class="empty-chart-grid">
-    <div class="empty-chart-box">
-      <div class="empty-chart-title">图 7-1 预留位：六方 +1% / ±1% 货币冲击动态脉冲响应与高通胀斜率对比图</div>
-      <div class="empty-chart-desc">待步骤 6B 网格加密定稿后，直接由 <code>track1_v41_step6a_ge_comparison.json</code> 升级版绘制 RE / CD / DE / DE+CD vs DeepSeek / Gemini / 第三家族的 0–36 个月真实产出路径。</div>
-      <span class="empty-tag">READY AFTER STEP 6B · SLOT A</span>
-    </div>
-    <div class="empty-chart-box">
-      <div class="empty-chart-title">图 7-2 预留位：±10% 共同成本传导与央行三类自然语言沟通反通胀对比图</div>
-      <div class="empty-chart-desc">待步骤 6B 定稿后，绘制正负共同成本“火箭与羽毛”传导曲线及无声紧缩 / 鹰派承诺 / 模糊表态三组 6pp 反通胀产出缺口轨迹。</div>
-      <span class="empty-tag">READY AFTER STEP 6B · SLOT B</span>
-    </div>
+  <div class="prose-col" style="margin-top:24px;">
+    <figure style="margin:0 0 22px 0;background:#fff;border:1px solid #e3ddd1;border-radius:12px;padding:14px 16px;box-shadow:0 6px 18px rgba(24,34,48,0.05);">
+      <img src="实验输出/fig4_track1_llm_mechanism_and_macro.png" alt="图 7-1：跨家族核心机制、三层预期分解与高通胀非线性" style="width:100%;height:auto;display:block;border-radius:6px;" />
+      <figcaption style="margin-top:10px;font-size:13px;color:#4a5568;line-height:1.6;">
+        <strong>图 7-1（对称 <code>mid/mid</code> 机制与宏观动态）：</strong>Panel A 展示 C1 单月→3 连涨预期斜率切换向量与 Werning 当期传导，DeepSeek、Gemini 与 50/50 跨家族集成齐聚右上角“超单位传导 × 正向切换”区，与左下角线性纯理论区鲜明隔离；Panel B 展示 <code>+0.6%</code> 冲击的 L1→L2→L3 三层预期分解及 <code>+5%</code> 大冲击下的 L3 去锚坍缩；Panel C 展示 10% 持久高通胀下调价频率跃升与菲利普斯曲线首月变陡双双突破四套纯理论硬顶。
+      </figcaption>
+    </figure>
+
+    <figure style="margin:0 0 8px 0;background:#fff;border:1px solid #e3ddd1;border-radius:12px;padding:14px 16px;box-shadow:0 6px 18px rgba(24,34,48,0.05);">
+      <img src="实验输出/fig5_track1_llm_kurtosis_cost_cb.png" alt="图 7-2：微观峰度构成拆解、±10% 共同成本传导与央行自然语言反通胀" style="width:100%;height:auto;display:block;border-radius:6px;" />
+      <figcaption style="margin-top:10px;font-size:13px;color:#4a5568;line-height:1.6;">
+        <strong>图 7-2（微观形态分化、成本不对称与央行自然语言沟通）：</strong>Panel A 将微观调价峰度拆解为 1 部门 RE 基座、匹配 2 部门结构混合与类内行为平滑，直白呈现 DeepSeek（75.7% 行为）与 Gemini（73.7% 混合）的真实家族差异；Panel B 对比 <code>±10%</code> 共同成本在 <code>h=0, 3, 11</code> 月的涨价（实线）与降价（虚线）传导，标明 <code>h239</code> 全系列收敛至长期中性；Panel C 展示 6pp 反通胀下无声紧缩、模糊渐进（与无声几乎重合）与鹰派明确承诺的预期轨迹及 60 月 GE DiD 净产出红利。
+      </figcaption>
+    </figure>
   </div>
 </section>
 
@@ -4540,10 +4564,10 @@ th.col-target {
 
     <div class="wf-card">
       <div class="wf-head">
-        <span class="wf-title">步骤 5 · 英文工作论文主体初稿（10 轮迭代）</span>
-        <span class="status-pill st-draft">初稿已成（22,374 词）</span>
+        <span class="wf-title">步骤 5 · 英文工作论文主体稿（已同步跨家族主表）</span>
+        <span class="status-pill st-done">已同步（23,305 词）</span>
       </div>
-      <p>完成 Sec 0–7 与附录 A–B 英文初稿及 77 条 100% 双向闭合参考文献，通过公式/数据/去 AI 味自动化质检；Sec 6 已规范呈现 GE-v4 理论基准、SPP 消融与 DeepSeek 先导证据，为跨模型家族主表（Table 9）预留空栏。</p>
+      <p>完成 Sec 0–7 与附录 A–B 英文工作论文及 77 条 100% 双向闭合参考文献，通过公式/数据/去 AI 味自动化质检；摘要、引言、Sec 6（Table 8 对称 <code>mid/mid</code> + 50/50 集成主表）、结论与附录 B（SPP v4.1 版本 B）已全部同步定稿，零 <code>[Pending]</code> 与零 em-dash。</p>
       <div class="wf-meta">核心产物：04_论文初稿与写作/MenuLLM_Working_Paper_Draft.md / references.bib</div>
     </div>
 
@@ -4558,25 +4582,25 @@ th.col-target {
 
     <div class="wf-card">
       <div class="wf-head">
-        <span class="wf-title">步骤 6B · 网格加密补齐、第三家族与赛道二附录</span>
-        <span class="status-pill st-next">待按预算择机推进</span>
+        <span class="wf-title">步骤 6B · 对称中密度 <code>mid/mid</code>、50/50 集成与终审封版</span>
+        <span class="status-pill st-done">已封版 PASS</span>
       </div>
-      <p>100% 复用步骤 6A 已有 1,009 条缓存，统一对齐中密度 164 格正式网格（补齐 6% 通胀档、3% 细缺口与全量 32 格景气度；Gemini <code>MEDIUM</code> 设 <code>maxOutputTokens=32768</code> 消除边界格信息性截断并分阶段提交），同步评估双家族 <code>mod3 reps=5</code> 与第三模型家族（GPT / Claude）；待赛道一对称封版并绘图后，再按需将赛道二（微观私人信号考场）作为稳健性附录补测并同步更新英文稿 Table 9。</p>
-      <div class="wf-meta">待确认项：网格加密档位（中密度 vs 全量 312 格）、是否接入第三模型家族、英文稿与图表封版时机</div>
+      <p>100% 复用步骤 6A 缓存，在对称 164 格（<code>4 f12 × 3 a × 11 gap + 32 beta_c</code>）上完成 DeepSeek（<code>982/984</code>，增量 $3.02）与 Gemini（<code>maxOutputTokens=32768</code> 零截断，<code>984/984</code>，纯 Batch 5 折增量 $10.46）全量补齐，并零 API 计算 50/50 四群体 CES 跨家族集成、<code>reset_slope</code> 敏感性与 LOO 稳定度，经 6 轮前置 + 4 位终审子代理交叉验算，完成正文双三联图（图 7-1 / 图 7-2）与英文工作论文 Table 8 同步。</p>
+      <div class="wf-meta">核心产物：track1_v41_clean_comparison.json / fig4_track1_llm_mechanism_and_macro.png / fig5_track1_llm_kurtosis_cost_cb.png</div>
     </div>
   </div>
 
   <div class="callout callout-navy">
-    <div class="callout-title">当前推进节奏小结（2026-12-28）</div>
+    <div class="callout-title">当前推进节奏小结（2026-12-28 终版封板）</div>
     <div>
-      <strong>已完成闭环：</strong>第 2–4 章纯理论底座与两项赛道一扩展（GE-v4）已封版；第 6 章 SPP v4.1 协议经 96 次双家族 A/B 验收锁定版本 B；第 7.3 节 DeepSeek 与 Gemini 双家族赛道一小样本对比已完整跑通并验明五面硬墙突破与央行沟通效应。<br/>
-      <strong>下一阶段抉择：</strong>按需在 100% 复用缓存前提下决定网格加密粒度（中密度低成本加密或全量 312 格），随后生成正文高清图（图 7-1 / 图 7-2）并同步更新英文工作论文初稿与 Table 9。
+      <strong>已完成全主线闭环：</strong>第 2–4 章纯理论底座与赛道一扩展（GE-v4）已封版；第 6 章 SPP v4.1 协议经 96 次双家族 A/B 验收锁定版本 B；第 7.3 节 DeepSeek &amp; Gemini 对称 <code>mid/mid</code>（2,140 条无损记录，全口径 $24.96）及 50/50 跨家族集成已全面封版，通过三位独立子代理终审，并产出高清正文图 7-1 / 图 7-2 与同步更新英文工作论文。<br/>
+      <strong>后续可选拓展（非主线阻塞项）：</strong>按投稿阶段需要，可低成本补充第三模型家族（GPT / Claude）、双家族 <code>mod3 reps=5</code> 加密，或按需启用赛道二（微观私人信号考场）作为稳健性附录。
     </div>
   </div>
 </section>
 
 <footer class="page-footer">
-  <strong>文档说明（MenuLLM · 唯一总控与学习手册）</strong>：本页面于 2026-12-28 同步更新，是全项目唯一保留的综合展示与学习单页。涵盖 NS (2010) 逐行推导与四方复现、三条核心文献拓展、GE-v4 四套纯理论一般均衡基准及赛道一扩展、LLM 受控结构替换、SPP v4.1 结构化提示协议与 96 次 A/B 验收、早期先导归档、DeepSeek &amp; Gemini 双家族赛道一实测对比及推进路线。全部数学公式采用原生 MathML 渲染，纯离线可用。
+  <strong>文档说明（MenuLLM · 唯一总控与学习手册）</strong>：本页面于 2026-12-28 终版更新，是全项目唯一保留的综合展示与学习单页。涵盖 NS (2010) 逐行推导与四方复现、三条核心文献拓展、GE-v4 四套纯理论一般均衡基准及赛道一扩展、LLM 受控结构替换、SPP v4.1 结构化提示协议与 96 次 A/B 验收、早期先导归档、DeepSeek &amp; Gemini 对称 <code>mid/mid</code> 164 格与 50/50 跨家族集成实测对比（含图 7-1 / 图 7-2）及推进路线。全部数学公式采用原生 MathML 渲染，纯离线可用。
 </footer>
 
   </main>
