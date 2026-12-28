@@ -61,11 +61,20 @@ FORMAL_BETAC_F12_2 = np.array([3.0, 10.0], dtype=np.float64)
 FORMAL_BETAC_DC_2 = np.array([-0.06, 0.06], dtype=np.float64)
 FORMAL_BETAC_GAP_8 = np.array([-0.15, -0.09, -0.06, -0.03, 0.03, 0.06, 0.09, 0.15], dtype=np.float64)
 
-# 步骤 6A 模块 2 缩略骨架（100% 为上述正式网格的严格子集）
+# 步骤 6A 模块 2 缩略骨架（70 格 = 54 + 16，100% 严格子集）
 SKEL_F12_3 = np.array([0.0, 3.0, 10.0], dtype=np.float64)
 SKEL_A_3 = np.array([-0.12, 0.00, 0.12], dtype=np.float64)
 SKEL_GAP_6 = np.array([-0.15, -0.09, -0.03, 0.03, 0.09, 0.15], dtype=np.float64)
 SKEL_BETAC_GAP_4 = np.array([-0.09, -0.03, 0.03, 0.09], dtype=np.float64)
+
+# 步骤 6B 精准中密度网格（164 格 = 132 + 32：补齐 6% 通胀档、3% 细缺口与全量 32 格景气度，严格嵌套 SKEL ⊂ MID ⊂ FULL）
+MID_F12_4 = FORMAL_F12_4
+MID_A_3 = SKEL_A_3
+MID_GAP_11 = np.array(
+    [-0.15, -0.12, -0.09, -0.06, -0.03, 0.00, 0.03, 0.06, 0.09, 0.12, 0.15],
+    dtype=np.float64,
+)
+MID_BETAC_GAP_8 = FORMAL_BETAC_GAP_8
 
 # 模块 3 C2 硬预告核心点（4 缺口 x 3 提前期 x 3 reps = 36）
 C2_CORE_GAPS = np.array([-0.09, -0.03, 0.00, 0.03], dtype=np.float64)
@@ -96,34 +105,50 @@ MODULE1_CELLS: Tuple[GridCell, ...] = (
 )
 
 
-def build_module2_skeleton_cells() -> List[GridCell]:
-    """构造步骤 6A 模块二全部 70 格（54 格 3D 骨架 + 16 格 2x2 ±6% 景气度），ID 与模块一严格一致确保 100% 复用。"""
+def get_grid_axes(tier: str) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    if tier == "skel":
+        return SKEL_F12_3, SKEL_A_3, SKEL_GAP_6, SKEL_BETAC_GAP_4
+    if tier == "mid":
+        return MID_F12_4, MID_A_3, MID_GAP_11, MID_BETAC_GAP_8
+    if tier == "full":
+        return FORMAL_F12_4, FORMAL_A_5, FORMAL_GAP_14, FORMAL_BETAC_GAP_8
+    raise ValueError(f"Unknown grid tier: {tier} (expected skel | mid | full)")
+
+
+def build_grid_cells_for_tier(tier: str = "skel") -> List[GridCell]:
+    """构造指定密度层级（skel=70 / mid=164 / full=312）的全部网格点，确保 SKEL ⊂ MID ⊂ FULL 缓存 100% 复用。"""
+    f12_arr, a_arr, gap_arr, bc_gap_arr = get_grid_axes(tier)
     cells: List[GridCell] = []
-    for f12 in SKEL_F12_3:
-        for a_val in SKEL_A_3:
-            for g_val in SKEL_GAP_6:
+    for f12 in f12_arr:
+        for a_val in a_arr:
+            for g_val in gap_arr:
                 cid = f"T1_G3_f{float(f12):.1f}_a{float(a_val):+.2f}_g{float(g_val):+.2f}"
                 cells.append(
                     GridCell(
                         cid, "grid3d", float(f12), float(a_val), float(g_val), 0.0,
-                        f"3D骨架 f={f12:.0f}% a={a_val:+.2f} g={g_val:+.2f}",
+                        f"3D({tier}) f={f12:.0f}% a={a_val:+.2f} g={g_val:+.2f}",
                     )
                 )
     for f12 in FORMAL_BETAC_F12_2:
         for dc in FORMAL_BETAC_DC_2:
-            for g_val in SKEL_BETAC_GAP_4:
+            for g_val in bc_gap_arr:
                 cid = f"T1_BC_f{float(f12):.1f}_dc{float(dc):+.2f}_g{float(g_val):+.2f}"
                 cells.append(
                     GridCell(
                         cid, "betac2x2", float(f12), 0.0, float(g_val), float(dc),
-                        f"景气度 f={f12:.0f}% dc={dc:+.2f} g={g_val:+.2f}",
+                        f"景气度({tier}) f={f12:.0f}% dc={dc:+.2f} g={g_val:+.2f}",
                     )
                 )
-    assert len(cells) == 70
-    m2_ids = {c.cell_id for c in cells}
+    expected = {"skel": 70, "mid": 164, "full": 312}[tier]
+    assert len(cells) == expected, f"Expected {expected} cells for tier={tier}, got {len(cells)}"
+    ids = {c.cell_id for c in cells}
     for m1 in MODULE1_CELLS:
-        assert m1.cell_id in m2_ids, f"Module 1 cell {m1.cell_id} missing from Module 2!"
+        assert m1.cell_id in ids, f"Module 1 cell {m1.cell_id} missing from tier={tier}!"
     return cells
+
+
+def build_module2_skeleton_cells() -> List[GridCell]:
+    return build_grid_cells_for_tier("skel")
 
 
 def _assert_module1_strict_subset() -> None:
@@ -377,19 +402,22 @@ def _execute_request_pack(
     label: str,
     workers: int = 60,
     use_gemini_batch: bool = True,
+    chunk_size: int = 250,
 ) -> List[Dict[str, Any]]:
     reqs = [r for r, _ in items]
     vals = [v for _, v in items]
 
     if client.provider == "gemini" and use_gemini_batch:
+        vals_by_key = {client._make_key(reqs[i]): vals[i] for i in range(len(reqs))}
         recs = client.run_batch_api(
             reqs,
             validator=generic_batch_validator,
             display_name=label,
             poll_interval_s=12.0,
             max_wait_s=3600.0,
-            chunk_size=250,
+            chunk_size=chunk_size,
             max_backfill_direct=0,  # 严格纯 5 折半价，禁止偷偷原价直连
+            validators_by_key=vals_by_key,
         )
         bad = 0
         for i, rec in enumerate(recs):
@@ -483,6 +511,7 @@ def _run_model_arm(
     workers: int = 48,
     use_gemini_batch: bool = True,
     manager_type: str = "regular",
+    chunk_size: int = 250,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any], Dict[str, FirmFinancialSnapshot]]:
     safe_model = model.replace("/", "_")
     cache_name = f"track1_v41_{arm_tag}_grid_{safe_model}_{thinking_level.lower()}_{manager_type}"
@@ -494,6 +523,7 @@ def _run_model_arm(
         client, items, validate_free_fixed_generic,
         label=f"t1_{arm_tag}_{manager_type}_{safe_model}",
         workers=workers, use_gemini_batch=use_gemini_batch,
+        chunk_size=chunk_size,
     )
     return recs, dict(client.stats), snaps
 
@@ -801,10 +831,134 @@ def run_module1_ab(models: Sequence[str], reps: int = 3, workers: int = 48) -> N
     out_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def run_dry_run_6b(models: Sequence[str], tier: str = "mid", reps: int = 3) -> None:
+    cells = build_grid_cells_for_tier(tier)
+    p_ref = model_c_rho099_params(psi_rev=FORMAL_MENU_COST_USD / 100_000.0)
+    ss = compute_steady_state(p_ref)
+    model_cfg = {
+        "deepseek-v4-pro": ("LOW", 0.7),
+        "gemini-4-carbon": ("MEDIUM", None),
+    }
+    tm_utc = time.gmtime()
+    ds_peak = (tm_utc.tm_wday < 5) and ((1 <= tm_utc.tm_hour < 4) or (6 <= tm_utc.tm_hour < 10))
+    print(
+        f"=== Step 6B Grid Refinement Dry-Run | tier={tier} ({len(cells)} cells), reps={reps} | "
+        f"DeepSeek off-peak 50% off NOW = {not ds_peak} (UTC {tm_utc.tm_hour:02d}:{tm_utc.tm_min:02d}) ==="
+    )
+    for model in models:
+        t_lvl, temp = model_cfg[model]
+        safe_model = model.replace("/", "_")
+        c_reg = CachedGeminiClient(model=model, cache_name=f"track1_v41_armB_grid_{safe_model}_{t_lvl.lower()}_regular")
+        c_pro = CachedGeminiClient(model=model, cache_name=f"track1_v41_armB_grid_{safe_model}_{t_lvl.lower()}_proactive")
+        it_reg, _ = _build_grid_items(cells, "regular", True, t_lvl, temp, p_ref, ss, reps=reps)
+        it_pro, _ = _build_grid_items(cells, "proactive", True, t_lvl, temp, p_ref, ss, reps=reps)
+        hit_reg = sum(1 for r, _ in it_reg if c_reg._make_key(r) in c_reg._cache)
+        hit_pro = sum(1 for r, _ in it_pro if c_pro._make_key(r) in c_pro._cache)
+        new_reg, new_pro = len(it_reg) - hit_reg, len(it_pro) - hit_pro
+        # Empirical off-peak 50% cost estimates from Step 6A ledger
+        if "deepseek" in model:
+            est_off = new_reg * 0.0038 + new_pro * 0.0072
+            est_now = est_off * (2.0 if ds_peak else 1.0)
+            cost_note = f"est_offpeak=${est_off:.2f} (est_now=${est_now:.2f})"
+        else:
+            est_batch = new_reg * 0.0127 + new_pro * 0.0251
+            cost_note = f"est_batch50=${est_batch:.2f}"
+        print(
+            f"  [{model:16s}] regular: {hit_reg}/{len(it_reg)} cached ({new_reg} new) | "
+            f"proactive: {hit_pro}/{len(it_pro)} cached ({new_pro} new) | "
+            f"TOTAL NEW = {new_reg + new_pro} | {cost_note}"
+        )
+
+
+def run_step6b_grid(
+    models: Sequence[str],
+    tier: str = "mid",
+    reps: int = 3,
+    workers: int = 60,
+    roles: str = "both",
+    chunk_size: int = 250,
+) -> None:
+    """步骤 6B 网格加密（版本 B 锁定，100% 复用既有缓存，支持分阶段仅跑 regular/proactive 并安全合并历史日志）。"""
+    cells = build_grid_cells_for_tier(tier)
+    p_ref = model_c_rho099_params(psi_rev=FORMAL_MENU_COST_USD / 100_000.0)
+    ss = compute_steady_state(p_ref)
+    model_cfg = {
+        "deepseek-v4-pro": ("LOW", 0.7, False),
+        "gemini-4-carbon": ("MEDIUM", None, True),
+    }
+    out_path = OUT_DIR / f"track1_v41_step6b_{tier}_run_log.json"
+    if out_path.exists():
+        run_log = json.loads(out_path.read_text(encoding="utf-8"))
+        run_log.setdefault("models", {})
+        run_log["meta"]["last_updated"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    else:
+        run_log = {
+            "meta": {
+                "experiment": f"Track 1 Step 6B Grid Refinement — tier={tier} ({len(cells)} cells, Version B)",
+                "tier": tier,
+                "n_cells": len(cells),
+                "reps": reps,
+                "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+            },
+            "models": {},
+        }
+    do_reg = roles in ("both", "regular")
+    do_pro = roles in ("both", "proactive")
+    for model in models:
+        t0 = time.perf_counter()
+        t_lvl, temp, use_batch = model_cfg[model]
+        print(
+            f"\n================ Step 6B ({tier}, roles={roles}, chunk={chunk_size}): "
+            f"{model} ({t_lvl}, batch={use_batch}) ================",
+            flush=True,
+        )
+        prev_m = dict(run_log["models"].get(model, {}))
+        prev_m["tier"] = tier
+        inc_cost = 0.0
+        if do_reg:
+            recs_reg, stats_reg, _ = _run_model_arm(
+                model, t_lvl, temp, "armB", True, cells, p_ref, ss,
+                reps=reps, workers=workers, use_gemini_batch=use_batch, manager_type="regular",
+                chunk_size=chunk_size,
+            )
+            prev_m["regular_ok"] = f"{sum(1 for r in recs_reg if r.get('ok'))}/{len(recs_reg)}"
+            prev_m["stats_regular"] = stats_reg
+            inc_cost += float(stats_reg.get("est_cost_usd", 0.0))
+            run_log["models"][model] = prev_m
+            out_path.write_text(json.dumps(run_log, ensure_ascii=False, indent=2), encoding="utf-8")
+        if do_pro:
+            recs_pro, stats_pro, _ = _run_model_arm(
+                model, t_lvl, temp, "armB", True, cells, p_ref, ss,
+                reps=reps, workers=workers, use_gemini_batch=use_batch, manager_type="proactive",
+                chunk_size=chunk_size,
+            )
+            prev_m["proactive_ok"] = f"{sum(1 for r in recs_pro if r.get('ok'))}/{len(recs_pro)}"
+            prev_m["stats_proactive"] = stats_pro
+            inc_cost += float(stats_pro.get("est_cost_usd", 0.0))
+        prev_m["last_run_incremental_cost_usd"] = round(inc_cost, 4)
+        prev_m["incremental_est_cost_usd"] = round(
+            float((prev_m.get("stats_regular") or {}).get("est_cost_usd", 0.0))
+            + float((prev_m.get("stats_proactive") or {}).get("est_cost_usd", 0.0)),
+            4,
+        )
+        prev_m["elapsed_seconds"] = round(time.perf_counter() - t0, 1)
+        run_log["models"][model] = prev_m
+        print(
+            f"[{model}] STEP 6B ({tier}, roles={roles}) DONE in {prev_m['elapsed_seconds']}s | "
+            f"reg={prev_m.get('regular_ok', 'skipped')} pro={prev_m.get('proactive_ok', 'skipped')} | "
+            f"last_inc_cost=${inc_cost:.4f}",
+            flush=True,
+        )
+    out_path.write_text(json.dumps(run_log, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Saved merged Step 6B run log -> {out_path}", flush=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Track 1 SPP v4.1 Cross-Family Runner")
     parser.add_argument(
-        "--mode", choices=("dry-run", "module1-ab", "dry-run-6a", "step6a-run"), required=True
+        "--mode",
+        choices=("dry-run", "module1-ab", "dry-run-6a", "step6a-run", "dry-run-6b", "step6b-grid"),
+        required=True,
     )
     parser.add_argument(
         "--models",
@@ -812,6 +966,9 @@ def main() -> None:
         default=["deepseek-v4-pro", "gemini-4-carbon"],
         help="Models to run",
     )
+    parser.add_argument("--tier", choices=("skel", "mid", "full"), default="mid")
+    parser.add_argument("--roles", choices=("both", "regular", "proactive"), default="both")
+    parser.add_argument("--chunk-size", type=int, default=250)
     parser.add_argument("--reps", type=int, default=3)
     parser.add_argument("--workers", type=int, default=60)
     args = parser.parse_args()
@@ -824,6 +981,13 @@ def main() -> None:
         run_dry_run_6a(args.models, reps=args.reps)
     elif args.mode == "step6a-run":
         run_step6a(args.models, reps=args.reps, workers=args.workers)
+    elif args.mode == "dry-run-6b":
+        run_dry_run_6b(args.models, tier=args.tier, reps=args.reps)
+    elif args.mode == "step6b-grid":
+        run_step6b_grid(
+            args.models, tier=args.tier, reps=args.reps, workers=args.workers,
+            roles=args.roles, chunk_size=args.chunk_size,
+        )
 
 
 if __name__ == "__main__":

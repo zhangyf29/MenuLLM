@@ -234,7 +234,8 @@ class CachedGeminiClient:
 
     def _build_gemini_request_body(self, req: LLMRequest) -> Dict[str, Any]:
         tl_up = (req.thinking_level or "").upper()
-        eff_max_tok = max(req.max_output_tokens, 16384) if tl_up in ("MEDIUM", "HIGH") else req.max_output_tokens
+        # 32768 eliminates MNAR truncation on Gemini MEDIUM/HIGH edge deliberations (zero cache_key change)
+        eff_max_tok = max(req.max_output_tokens, 32768) if tl_up in ("MEDIUM", "HIGH") else req.max_output_tokens
         gen_cfg: Dict[str, Any] = {
             "responseMimeType": "application/json",
             "maxOutputTokens": eff_max_tok,
@@ -615,6 +616,7 @@ class CachedGeminiClient:
         pending: List[Tuple[int, str, LLMRequest]],
         validator: Optional[Callable[[Dict[str, Any]], bool]] = None,
         batch_name: str = "",
+        validators_by_key: Optional[Dict[str, Callable[[Dict[str, Any]], bool]]] = None,
     ) -> Tuple[int, int]:
         """解析已完成的 Batch API 响应，无损保存原始 op、完整 raw_response 与思考过程，按 5 折增量核算费用。"""
         self.batch_raw_dir.mkdir(parents=True, exist_ok=True)
@@ -643,7 +645,7 @@ class CachedGeminiClient:
             key = str(meta.get("key", ""))
             if key in by_key:
                 req = by_key[key]
-            elif pos < len(pending):
+            elif (not key) and len(pending) == len(items) and pos < len(pending):
                 _, key, req = pending[pos]
             else:
                 continue
@@ -693,8 +695,9 @@ class CachedGeminiClient:
                     raw_response,
                 ) = self._parse_gemini_candidate_response(gen_resp, req, req_body)
                 parsed = extract_json_object(raw_text)
-                valid = (parsed is not None) and (validator(parsed) if validator else True)
-                last_err = "" if valid else f"Invalid JSON schema (finish_reason={finish_reason}): {raw_text[:180]}"
+                item_val = (validators_by_key.get(key) if validators_by_key else None) or validator
+                valid = (parsed is not None) and (item_val(parsed) if item_val else True)
+                last_err = "" if valid else f"Invalid JSON schema/consistency (finish_reason={finish_reason}): {raw_text[:180]}"
             except Exception as exc:
                 raw_text, p_tok, o_tok, th_tok, cache_tok = "", 0, 0, 0, 0
                 reasoning_text, finish_reason = "", ""
@@ -752,6 +755,7 @@ class CachedGeminiClient:
         max_wait_s: float = 7200.0,
         chunk_size: int = 300,
         max_backfill_direct: int = 10,
+        validators_by_key: Optional[Dict[str, Callable[[Dict[str, Any]], bool]]] = None,
     ) -> List[Dict[str, Any]]:
         """完整执行 Gemini Batch API（5 折）；若为 DeepSeek 等 OpenAI 兼容模型，自动转用高并发直连。"""
         if self.provider != "gemini":
@@ -763,35 +767,110 @@ class CachedGeminiClient:
             )
         # Filter uncached unique requests
         uncached_reqs: List[LLMRequest] = []
+        req_by_key: Dict[str, LLMRequest] = {}
         seen: set = set()
         for req in requests:
             key = self._make_key(req)
+            req_by_key[key] = req
             if key not in self._cache and key not in seen:
                 seen.add(key)
                 uncached_reqs.append(req)
 
         if uncached_reqs:
             job_record_path = self.cache_path.with_suffix(".batch_jobs.json")
-            saved_jobs: Dict[str, str] = (
+            raw_saved: Dict[str, Any] = (
                 json.loads(job_record_path.read_text(encoding="utf-8"))
                 if job_record_path.exists()
                 else {}
             )
+            # Normalize saved_jobs entries to {"batch_name": str, "keys": List[str]} (backward-compatible)
+            saved_jobs: Dict[str, Dict[str, Any]] = {}
+            for sig, entry in raw_saved.items():
+                if isinstance(entry, str):
+                    saved_jobs[sig] = {"batch_name": entry, "keys": []}
+                elif isinstance(entry, dict) and entry.get("batch_name"):
+                    saved_jobs[sig] = {"batch_name": str(entry["batch_name"]), "keys": list(entry.get("keys") or [])}
+
+            term_fail_states = (
+                "JOB_STATE_FAILED", "BATCH_STATE_FAILED",
+                "JOB_STATE_CANCELLED", "BATCH_STATE_CANCELLED",
+                "JOB_STATE_EXPIRED", "BATCH_STATE_EXPIRED",
+            )
+            term_ok_states = ("JOB_STATE_SUCCEEDED", "BATCH_STATE_SUCCEEDED")
+
+            def _poll_and_ingest(
+                sig_key: str,
+                b_name: str,
+                pend_list: List[Tuple[int, str, LLMRequest]],
+                tag: str,
+                pop_on_done: bool = True,
+            ) -> None:
+                t0 = time.perf_counter()
+                while True:
+                    op = self.poll_batch_api(b_name)
+                    done = bool(op.get("done", False))
+                    meta = op.get("metadata") or {}
+                    state = str(meta.get("state") or op.get("state") or "UNKNOWN")
+                    bstats = meta.get("batchStats") or {}
+                    if done or state in term_ok_states or state in term_fail_states:
+                        if state in term_fail_states:
+                            # Pop dead job BEFORE raising so retries never get stuck in a dead-job loop
+                            saved_jobs.pop(sig_key, None)
+                            job_record_path.write_text(json.dumps(saved_jobs, indent=2), encoding="utf-8")
+                            raise RuntimeError(f"Batch job {b_name} ended with {state}: {str(op)[:400]}")
+                        ok_c, err_c = self.ingest_batch_api_result(
+                            op, pend_list, validator=validator, batch_name=b_name, validators_by_key=validators_by_key
+                        )
+                        print(
+                            f"  [BatchAPI {tag}] {state} in {time.perf_counter() - t0:.1f}s | "
+                            f"ok={ok_c}, err={err_c}, th_tok={self.stats['thoughts_tokens']}, "
+                            f"est_batch=${self.stats['est_cost_usd']:.4f}",
+                            flush=True,
+                        )
+                        if pop_on_done:
+                            saved_jobs.pop(sig_key, None)
+                            job_record_path.write_text(json.dumps(saved_jobs, indent=2), encoding="utf-8")
+                        break
+                    if time.perf_counter() - t0 > max_wait_s:
+                        raise TimeoutError(f"Batch job {b_name} still {state} after {max_wait_s:.0f}s (saved for resume)")
+                    print(
+                        f"  [BatchAPI {tag}] {state} ({time.perf_counter() - t0:.0f}s) stats={bstats}",
+                        flush=True,
+                    )
+                    time.sleep(poll_interval_s)
+
+            # Anti-double-billing recovery: resume any previously submitted in-flight job whose keys overlap uncached_reqs
+            uncached_key_set = {self._make_key(r) for r in uncached_reqs}
+            for sig_k, entry in list(saved_jobs.items()):
+                all_entry_keys = list(entry.get("keys", []))
+                job_keys = [k for k in all_entry_keys if k in req_by_key]
+                if job_keys and any(k in uncached_key_set for k in job_keys):
+                    pend_rec = [(idx, k, req_by_key[k]) for idx, k in enumerate(job_keys)]
+                    full_cover = (not all_entry_keys) or set(all_entry_keys).issubset(req_by_key)
+                    print(
+                        f"  [BatchAPI resume] Recovering overlapping in-flight job {entry['batch_name']} "
+                        f"({len(pend_rec)}/{len(all_entry_keys)} reqs, pop={full_cover})",
+                        flush=True,
+                    )
+                    _poll_and_ingest(sig_k, entry["batch_name"], pend_rec, "resume", pop_on_done=full_cover)
+
+            # Re-filter remaining uncached requests after any recovered in-flight jobs
+            uncached_reqs = [r for r in uncached_reqs if self._make_key(r) not in self._cache]
             n_chunks = (len(uncached_reqs) + chunk_size - 1) // chunk_size
             for ci in range(n_chunks):
                 sub_reqs = uncached_reqs[ci * chunk_size : (ci + 1) * chunk_size]
-                chunk_sig = hashlib.sha256(
-                    "|".join(self._make_key(r) for r in sub_reqs).encode("utf-8")
-                ).hexdigest()[:16]
-                pending = [(i, self._make_key(r), r) for i, r in enumerate(sub_reqs)]
-                batch_name = saved_jobs.get(chunk_sig, "")
+                sub_keys = [self._make_key(r) for r in sub_reqs]
+                chunk_sig = hashlib.sha256("|".join(sub_keys).encode("utf-8")).hexdigest()[:16]
+                pending = [(i, sub_keys[i], sub_reqs[i]) for i in range(len(sub_reqs))]
+                entry = saved_jobs.get(chunk_sig)
+                batch_name = entry["batch_name"] if entry else ""
                 if not batch_name:
                     batch_name, pending = self.submit_batch_api(
                         sub_reqs, display_name=f"{display_name}_c{ci + 1}of{n_chunks}"
                     )
                     if not batch_name:
                         continue
-                    saved_jobs[chunk_sig] = batch_name
+                    saved_jobs[chunk_sig] = {"batch_name": batch_name, "keys": sub_keys}
                     job_record_path.write_text(json.dumps(saved_jobs, indent=2), encoding="utf-8")
                     print(
                         f"  [BatchAPI {ci + 1}/{n_chunks}] Submitted {len(pending)} requests -> {batch_name}",
@@ -802,36 +881,7 @@ class CachedGeminiClient:
                         f"  [BatchAPI {ci + 1}/{n_chunks}] Resuming existing job {batch_name} ({len(pending)} reqs)",
                         flush=True,
                     )
-
-                t0 = time.perf_counter()
-                while True:
-                    op = self.poll_batch_api(batch_name)
-                    done = bool(op.get("done", False))
-                    meta = op.get("metadata") or {}
-                    state = str(meta.get("state") or op.get("state") or "UNKNOWN")
-                    bstats = meta.get("batchStats") or {}
-                    if done or state in ("JOB_STATE_SUCCEEDED", "BATCH_STATE_SUCCEEDED", "JOB_STATE_FAILED", "BATCH_STATE_FAILED", "JOB_STATE_CANCELLED", "BATCH_STATE_CANCELLED"):
-                        if state in ("JOB_STATE_FAILED", "BATCH_STATE_FAILED", "JOB_STATE_CANCELLED", "BATCH_STATE_CANCELLED"):
-                            raise RuntimeError(f"Batch job {batch_name} ended with {state}: {str(op)[:400]}")
-                        ok_c, err_c = self.ingest_batch_api_result(
-                            op, pending, validator=validator, batch_name=batch_name
-                        )
-                        print(
-                            f"  [BatchAPI {ci + 1}/{n_chunks}] {state} in {time.perf_counter() - t0:.1f}s | "
-                            f"ok={ok_c}, err={err_c}, th_tok={self.stats['thoughts_tokens']}, "
-                            f"est_batch=${self.stats['est_cost_usd']:.4f}",
-                            flush=True,
-                        )
-                        saved_jobs.pop(chunk_sig, None)
-                        job_record_path.write_text(json.dumps(saved_jobs, indent=2), encoding="utf-8")
-                        break
-                    if time.perf_counter() - t0 > max_wait_s:
-                        raise TimeoutError(f"Batch job {batch_name} still {state} after {max_wait_s:.0f}s (saved for resume)")
-                    print(
-                        f"  [BatchAPI {ci + 1}/{n_chunks}] {state} ({time.perf_counter() - t0:.0f}s) stats={bstats}",
-                        flush=True,
-                    )
-                    time.sleep(poll_interval_s)
+                _poll_and_ingest(chunk_sig, batch_name, pending, f"{ci + 1}/{n_chunks}")
 
             # Optional direct backfill circuit breaker for rare batch item failures
             missing_reqs = [r for r in uncached_reqs if self._make_key(r) not in self._cache]

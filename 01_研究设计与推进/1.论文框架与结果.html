@@ -4472,7 +4472,7 @@ th.col-target {
       <div class="callout-title">小样本骨架（70 / 312 格）的两处诚实边界与全量加密意义</div>
       <div>
         <strong>① 粗步长插值导致的局部斜率边界：</strong>步骤 6A 仅抽样 3 档通胀（0%/3%/10%，跳过 6%）与 6 档 6% 步长缺口，致使 DeepSeek 前瞻型在 3%→10% 上插值斜率偏陡（Werning 传递 1.547，而 Gemini 为稳健的 0.689），DeepSeek 在 4 档粗景气度下 <code>raw_beta_c</code> 偏小（0.052/0.021，托底物理值 0.30）；Gemini 则在极端 -5% 紧缩时受 6 档粗上界插值影响首月降价偏快。<br/>
-        <strong>② 100% 缓存复用零返工路径：</strong>上述 70 格全部是正式 312 格的精确子集，后续只需按预算选择性加密（补上 6% 通胀档、±6% 成本档与 3% 细缺口，并给 Gemini 前瞻型加设 <code>maxOutputTokens=4096</code> 截断防线），即可在零重复消耗下平滑升级至论文终稿主表。
+        <strong>② 100% 缓存复用零返工路径：</strong>上述 70 格全部是正式 164 格（中密度 `mid`）与 312 格的精确子集，后续只需按预算补齐 6% 通胀档、3% 细缺口与全量 32 格景气度（Gemini `MEDIUM` 须用 <code>maxOutputTokens=32768</code> 防止边界思考截断且零缓存失效），即可在零重复消耗下平滑升级至对称跨家族主表。
       </div>
     </div>
   </div>
@@ -4561,7 +4561,7 @@ th.col-target {
         <span class="wf-title">步骤 6B · 网格加密补齐、第三家族与赛道二附录</span>
         <span class="status-pill st-next">待按预算择机推进</span>
       </div>
-      <p>100% 复用步骤 6A 已有 1,009 条缓存，按需补齐剩余正式网格（加入 6% 通胀档、±6% 成本档与 3% 步长细缺口，并给 Gemini 前瞻型设 <code>maxOutputTokens=4096</code> 控费防线）或引入第三模型家族（GPT / Claude），消除粗插值边界；待赛道一主线封版并绘图后，再按需将赛道二（微观私人信号考场）作为稳健性附录补测并同步更新英文稿 Table 9。</p>
+      <p>100% 复用步骤 6A 已有 1,009 条缓存，统一对齐中密度 164 格正式网格（补齐 6% 通胀档、3% 细缺口与全量 32 格景气度；Gemini <code>MEDIUM</code> 设 <code>maxOutputTokens=32768</code> 消除边界格信息性截断并分阶段提交），同步评估双家族 <code>mod3 reps=5</code> 与第三模型家族（GPT / Claude）；待赛道一对称封版并绘图后，再按需将赛道二（微观私人信号考场）作为稳健性附录补测并同步更新英文稿 Table 9。</p>
       <div class="wf-meta">待确认项：网格加密档位（中密度 vs 全量 312 格）、是否接入第三模型家族、英文稿与图表封版时机</div>
     </div>
   </div>

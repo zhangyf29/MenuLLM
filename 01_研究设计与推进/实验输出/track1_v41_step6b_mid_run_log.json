@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "experiment": "Track 1 Step 6B Grid Refinement — tier=mid (164 cells, Version B)",
+    "tier": "mid",
+    "n_cells": 164,
+    "reps": 3,
+    "timestamp": "2026-12-28 12:02:49"
+  },
+  "models": {
+    "deepseek-v4-pro": {
+      "tier": "mid",
+      "regular_ok": "492/492",
+      "proactive_ok": "490/492",
+      "stats_regular": {
+        "cache_hits": 210,
+        "api_calls": 282,
+        "errors": 0,
+        "prompt_tokens": 468504,
+        "cached_tokens": 425472,
+        "output_tokens": 504396,
+        "thoughts_tokens": 498409,
+        "est_cost_usd": 1.036456
+      },
+      "stats_proactive": {
+        "cache_hits": 210,
+        "api_calls": 282,
+        "errors": 2,
+        "prompt_tokens": 484578,
+        "cached_tokens": 434432,
+        "output_tokens": 979980,
+        "thoughts_tokens": 974145,
+        "est_cost_usd": 1.983007
+      },
+      "incremental_est_cost_usd": 3.0195,
+      "elapsed_seconds": 706.5
+    }
+  }
+}
